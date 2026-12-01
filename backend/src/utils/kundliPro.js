@@ -6,7 +6,6 @@
  * Older setups have one KUNDLI_PRO_API_KEY (kp_<id>_<secret>); it is split into the two.
  * The credentials never leave the backend; apps call /api/kundli/* which proxies here.
  */
-const crypto = require('crypto');
 const db = require('../config/database');
 
 const BASE = () => (process.env.KUNDLI_PRO_URL || '').replace(/\/+$/, '');
@@ -18,7 +17,6 @@ function credentials() {
   return m ? { id: m[1], secret: m[2] } : null;
 }
 const TIMEOUT_MS = parseInt(process.env.KUNDLI_PRO_TIMEOUT_MS || '20000', 10);
-const CACHE_HOURS = 24;
 
 class KundliError extends Error {
   constructor(message, status = 502, code = 'kundli_unavailable') {
@@ -110,20 +108,12 @@ async function locate(intake) {
   return hit ? { ...intake, ...hit } : intake;
 }
 
-/** The complete kundli (chart, vargas, dashas, panchang, transits, ashtakavarga, findings, report). Cached for a day. */
+/** The complete kundli (chart, vargas, dashas, panchang, transits, ashtakavarga, findings, report).
+ * Always asks KundliPro (no Grahvarta-side cache), so every request shows in KundliPro's console. */
 async function fullKundli(intake, { tenantUser, lang = 'en' } = {}) {
   const birth = birthFromIntake(await locate(intake));
-  const key = crypto.createHash('sha256').update(JSON.stringify({ birth, lang, v: 1 })).digest('hex');
-  const hit = await db.query(`SELECT data FROM kundli_cache WHERE cache_key = $1 AND created_at > NOW() - make_interval(hours => $2)`, [key, CACHE_HOURS]).catch(() => ({ rows: [] }));
-  if (hit.rows.length) return hit.rows[0].data;
   const out = await call('/v1/tenant/kundli', { method: 'POST', body: { birth, include_dasha_tree: true }, tenantUser, lang });
-  const data = { ...out.data, meta: out.meta };
-  await db.query(
-    `INSERT INTO kundli_cache (cache_key, data) VALUES ($1, $2)
-     ON CONFLICT (cache_key) DO UPDATE SET data = EXCLUDED.data, created_at = NOW()`,
-    [key, JSON.stringify(data)]
-  ).catch(err => console.error('[kundli] cache write:', err.message));
-  return data;
+  return { ...out.data, meta: out.meta };
 }
 
 async function chartImage(intake, { division = 1, style = 'north', theme = 'light', tenantUser, lang = 'en' } = {}) {
@@ -135,22 +125,23 @@ async function chartImage(intake, { division = 1, style = 'north', theme = 'ligh
 
 /**
  * Kundli matching (Ashtakoota Guna Milan out of 36, the eight kootas, verdict, Manglik) for two
- * births. KundliPro names them bride/groom. Nothing is stored there. Cached for a day.
+ * births. KundliPro names them bride/groom. Always asks KundliPro (no Grahvarta-side cache).
  */
 async function matching(girl, boy, { tenantUser, lang = 'en' } = {}) {
   const bride = birthFromIntake(await locate(girl));
   const groom = birthFromIntake(await locate(boy));
-  const key = crypto.createHash('sha256').update(JSON.stringify({ bride, groom, lang, kind: 'matching', v: 1 })).digest('hex');
-  const hit = await db.query(`SELECT data FROM kundli_cache WHERE cache_key = $1 AND created_at > NOW() - make_interval(hours => $2)`, [key, CACHE_HOURS]).catch(() => ({ rows: [] }));
-  if (hit.rows.length) return hit.rows[0].data;
   const out = await call('/v1/tenant/matching', { method: 'POST', body: { bride, groom }, tenantUser, lang });
-  const data = out.data;
-  await db.query(
-    `INSERT INTO kundli_cache (cache_key, data) VALUES ($1, $2)
-     ON CONFLICT (cache_key) DO UPDATE SET data = EXCLUDED.data, created_at = NOW()`,
-    [key, JSON.stringify(data)]
-  ).catch(err => console.error('[kundli] cache write:', err.message));
-  return data;
+  return out.data;
+}
+
+/**
+ * KundliPro's horoscope for a Moon sign (Vedic, from current transits): overall and per-area
+ * scores, summary, lucky colour / number / time, dos and don'ts. period: daily | weekly | monthly.
+ * Always asks KundliPro (no Grahvarta-side cache).
+ */
+async function horoscope(signKey, { period = 'daily', lang = 'en' } = {}) {
+  const out = await call(`/v1/horoscope/${encodeURIComponent(signKey)}?period=${encodeURIComponent(period)}`, { lang });
+  return out.data;
 }
 
 async function searchPlaces(q, { lang = 'en', limit = 10 } = {}) {
@@ -158,4 +149,4 @@ async function searchPlaces(q, { lang = 'en', limit = 10 } = {}) {
   return out.data?.items || [];
 }
 
-module.exports = { KundliError, configured, fullKundli, chartImage, matching, searchPlaces, birthFromIntake, locate };
+module.exports = { KundliError, configured, fullKundli, chartImage, matching, horoscope, searchPlaces, birthFromIntake, locate };

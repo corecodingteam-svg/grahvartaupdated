@@ -108,16 +108,76 @@ exports.getHoroscope = async (req, res) => {
   }
 };
 
-exports.getUserHoroscope = async (req, res) => {
-  try {
-    const { period } = req.query;
-    const sign = req.user.sun_sign || 'Aries';
-    const validPeriod = period || 'daily';
+const K = require('../utils/kundliPro');
+const { summarize } = require('../utils/kundliSummary');
+const SIGN_KEYS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
+const moonCache = new Map(); // "dob|tob|place" -> moon sign key
 
-    req.params = { sign, period: validPeriod };
-    return exports.getHoroscope(req, res);
+/** The user's Moon sign (rashi) from KundliPro, from the profile's birth details; null if unknown. */
+async function moonSignFor(userId) {
+  const r = await db.query('SELECT name, date_of_birth, time_of_birth, birth_place FROM users WHERE id = $1', [userId]);
+  const u = r.rows[0];
+  if (!u?.date_of_birth || !String(u.birth_place || '').trim()) return null;
+  const dob = new Date(u.date_of_birth);
+  const dobStr = Number.isNaN(dob.getTime()) ? String(u.date_of_birth).slice(0, 10)
+    : `${dob.getFullYear()}-${String(dob.getMonth() + 1).padStart(2, '0')}-${String(dob.getDate()).padStart(2, '0')}`;
+  const tob = /^\d{2}:\d{2}/.test(String(u.time_of_birth || '')) ? String(u.time_of_birth).slice(0, 5) : null;
+  const key = `${dobStr}|${tob}|${u.birth_place}`;
+  if (moonCache.has(key)) return moonCache.get(key);
+  const intake = { name: u.name || 'Me', dob: dobStr, tob, place: String(u.birth_place).trim() };
+  const data = await K.fullKundli(intake, { tenantUser: userId });
+  const moon = String(summarize(data, intake)?.basics?.moon_sign || '').split(' ')[0].toLowerCase();
+  const sign = SIGN_KEYS.includes(moon) ? moon : null;
+  if (moonCache.size > 5000) moonCache.clear();
+  moonCache.set(key, sign);
+  return sign;
+}
+
+/**
+ * GET /api/horoscope/my?period=daily|weekly|monthly — the signed-in user's horoscope from
+ * KundliPro: by Moon sign when the profile has birth date + place (Vedic), else by Sun sign.
+ * Falls back to the old template horoscope if KundliPro is unavailable.
+ */
+exports.getUserHoroscope = async (req, res) => {
+  const period = ['daily', 'weekly', 'monthly'].includes(req.query.period) ? req.query.period : 'daily';
+  try {
+    if (!K.configured()) throw new Error('kundli not configured');
+    let basis = 'moon';
+    let signKey = await moonSignFor(req.user.id).catch(() => null);
+    if (!signKey) {
+      basis = 'sun';
+      signKey = SIGN_KEYS.includes(String(req.user.sun_sign || '').toLowerCase()) ? String(req.user.sun_sign).toLowerCase() : 'aries';
+    }
+    const h = await K.horoscope(signKey, { period });
+    const area = (k) => (h.areas || []).find(a => a.area === k);
+    const lt = h.lucky?.time_window;
+    return res.json({
+      success: true,
+      data: {
+        source: 'kundlipro',
+        sign_basis: basis, // 'moon' (rashi, Vedic) | 'sun'
+        zodiac_sign: h.moon_sign_name,
+        period_type: h.period,
+        content: h.summary,
+        overall_score: h.overall_score,
+        overall_band: h.overall_band,
+        areas: (h.areas || []).map(a => ({ key: a.area, name: a.name, score: a.score, band: a.band, text: a.text })),
+        dos: h.dos || [],
+        donts: h.donts || [],
+        lucky_color: h.lucky?.colour || null,
+        lucky_number: h.lucky?.number ?? null,
+        lucky_time: lt ? `${String(lt.start).slice(0, 5)}–${String(lt.end).slice(0, 5)}` : null,
+        // Older app versions show three rings: real KundliPro area scores now
+        love_score: area('love_marriage')?.score ?? null,
+        friendship_score: area('family')?.score ?? null,
+        work_score: area('career')?.score ?? null,
+        disclaimer: h.disclaimer,
+      },
+    });
   } catch (err) {
-    res.status(500).json({ success: false, message: 'Server error' });
+    console.error('[horoscope] KundliPro unavailable, using templates:', err.message);
+    req.params = { sign: req.user.sun_sign || 'Aries', period };
+    return exports.getHoroscope(req, res);
   }
 };
 
