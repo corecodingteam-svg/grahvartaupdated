@@ -111,9 +111,9 @@ exports.getHoroscope = async (req, res) => {
 const K = require('../utils/kundliPro');
 const { summarize } = require('../utils/kundliSummary');
 const SIGN_KEYS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
-const moonCache = new Map(); // "dob|tob|place" -> moon sign key
 
-/** The user's Moon sign (rashi) from KundliPro, from the profile's birth details; null if unknown. */
+/** The user's Moon sign (rashi) from KundliPro, from the profile's birth details; null if unknown.
+ * Asked of KundliPro every time (no cache). */
 async function moonSignFor(userId) {
   const r = await db.query('SELECT name, date_of_birth, time_of_birth, birth_place FROM users WHERE id = $1', [userId]);
   const u = r.rows[0];
@@ -122,15 +122,10 @@ async function moonSignFor(userId) {
   const dobStr = Number.isNaN(dob.getTime()) ? String(u.date_of_birth).slice(0, 10)
     : `${dob.getFullYear()}-${String(dob.getMonth() + 1).padStart(2, '0')}-${String(dob.getDate()).padStart(2, '0')}`;
   const tob = /^\d{2}:\d{2}/.test(String(u.time_of_birth || '')) ? String(u.time_of_birth).slice(0, 5) : null;
-  const key = `${dobStr}|${tob}|${u.birth_place}`;
-  if (moonCache.has(key)) return moonCache.get(key);
   const intake = { name: u.name || 'Me', dob: dobStr, tob, place: String(u.birth_place).trim() };
   const data = await K.fullKundli(intake, { tenantUser: userId });
   const moon = String(summarize(data, intake)?.basics?.moon_sign || '').split(' ')[0].toLowerCase();
-  const sign = SIGN_KEYS.includes(moon) ? moon : null;
-  if (moonCache.size > 5000) moonCache.clear();
-  moonCache.set(key, sign);
-  return sign;
+  return SIGN_KEYS.includes(moon) ? moon : null;
 }
 
 /**
