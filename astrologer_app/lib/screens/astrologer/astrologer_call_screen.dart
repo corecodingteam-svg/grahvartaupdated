@@ -71,7 +71,17 @@ class _AstrologerCallScreenState extends State<AstrologerCallScreen> {
         ? [Permission.microphone, Permission.camera]
         : [Permission.microphone];
     final results = await perms.request();
-    if (results.values.any((s) => s.isDenied || s.isPermanentlyDenied)) return;
+    if (results.values.any((s) => s.isDenied || s.isPermanentlyDenied)) {
+      // The astrologer can't be heard/seen: end the session so the user isn't billed
+      SocketService.instance.astrologerEndConsultation(widget.consultationId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: const Text('Microphone/Camera permission required for calls. Allow it in Settings and try again.'), backgroundColor: context.clr.error),
+        );
+        Navigator.of(context).maybePop();
+      }
+      return;
+    }
 
     try {
       // Astrologer uses uid: 1

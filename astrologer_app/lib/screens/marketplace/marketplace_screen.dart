@@ -53,16 +53,10 @@ class _MarketplaceScreenState extends State<MarketplaceScreen> with SingleTicker
       );
       if (mounted) setState(() { _astrologers = data; _isLoading = false; });
     } catch (_) {
-      if (mounted) setState(() { _astrologers = _demoAstrologers(); _isLoading = false; });
+      if (mounted) setState(() { _astrologers = []; _isLoading = false; }); // no sample astrologers
     }
   }
 
-  List<Astrologer> _demoAstrologers() => [
-    Astrologer(id: '1', userId: 'u1', displayName: 'Pandit Raj Sharma', bio: 'Expert in Vedic astrology with 20+ years of experience helping people navigate life\'s challenges.', experienceYears: 20, languages: ['Hindi', 'English'], specializations: ['Vedic', 'KP System'], rating: 4.8, reviewCount: 2340, totalConsultations: 8900, perMinuteRateChat: 12, perMinuteRateCall: 18, isOnline: true, isVerified: true),
-    Astrologer(id: '2', userId: 'u2', displayName: 'Dr. Priya Nair', bio: 'Tarot and numerology specialist. Bringing clarity to your life journey through ancient wisdom.', experienceYears: 12, languages: ['English', 'Malayalam'], specializations: ['Tarot', 'Numerology'], rating: 4.9, reviewCount: 1876, totalConsultations: 5600, perMinuteRateChat: 15, perMinuteRateCall: 22, isOnline: true, isVerified: true),
-    Astrologer(id: '3', userId: 'u3', displayName: 'Acharya Vikram', bio: 'Vastu and palmistry expert. Transform your space and understand your destiny through ancient sciences.', experienceYears: 18, languages: ['Hindi', 'Gujarati'], specializations: ['Vastu', 'Palmistry'], rating: 4.7, reviewCount: 3201, totalConsultations: 12000, perMinuteRateChat: 10, perMinuteRateCall: 15, isOnline: false, isVerified: true),
-    Astrologer(id: '4', userId: 'u4', displayName: 'Meera Joshi', bio: 'Western astrology specialist focusing on psychological astrology and life coaching.', experienceYears: 8, languages: ['English'], specializations: ['Western', 'Tarot'], rating: 4.6, reviewCount: 987, totalConsultations: 3400, perMinuteRateChat: 20, perMinuteRateCall: 28, isOnline: true, isVerified: false),
-  ];
 
   @override
   Widget build(BuildContext context) {

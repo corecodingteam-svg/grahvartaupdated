@@ -1,3 +1,6 @@
+import '../booking/my_bookings_screen.dart';
+import '../pooja/pooja_screens.dart';
+import '../offers/coupons_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -122,6 +125,12 @@ class ProfileScreen extends StatelessWidget {
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FamilyMembersScreen()))),
               _buildTile(context, Icons.chat_bubble_outline_rounded, s.chatHistory, s.allConversations, accentColor, accentColor,
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatHistoryScreen()))),
+              _buildTile(context, Icons.event_available_rounded, 'My session bookings', 'Advance chat / call bookings and their status', accentColor, accentColor,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyBookingsScreen()))),
+              _buildTile(context, Icons.local_florist_outlined, 'My pooja bookings', 'Pooja bookings and their status', accentColor, accentColor,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyPoojaBookingsScreen()))),
+              _buildTile(context, Icons.local_offer_outlined, 'My coupons', 'Offers you can use', accentColor, accentColor,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CouponsScreen()))),
               _buildTile(context, Icons.privacy_tip_outlined, s.privacy, '', textMuted, accentColor,
                   onTap: () => _showPrivacyPolicy(context, cardColor, accentColor, textMuted)),
               _buildLanguageTile(context, s, accentColor, textMuted),

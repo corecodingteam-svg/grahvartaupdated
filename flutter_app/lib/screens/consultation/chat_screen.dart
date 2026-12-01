@@ -17,6 +17,7 @@ import '../../widgets/encrypted_image.dart';
 import '../../services/chat_crypto.dart';
 import '../../utils/contact_filter.dart';
 import 'chat_history_screen.dart';
+import '../kundli/kundli_view_screen.dart';
 
 class ChatMessage {
   final String id;
@@ -171,7 +172,16 @@ class _ChatScreenState extends State<ChatScreen> {
     _socket.on('consultation_started', (data) {
       _bloc.add(ChatConsultationStarted());
       _refreshPeerKey();
-      _bloc.add(ChatSystemMessage('Consultation started. You are being charged ₹${widget.astrologer.perMinuteRateChat.toInt()}/min'));
+      final m = data is Map ? data : const {};
+      final prepaid = m['prepaid_seconds'] as num?;
+      final couponInfo = m['coupon'];
+      final coupon = couponInfo is Map ? couponInfo['summary'] as String? : null;
+      if (prepaid != null) {
+        _bloc.add(ChatSystemMessage('Your booked session has started (${(prepaid / 60).ceil()} min, already paid).'));
+      } else {
+        _bloc.add(ChatSystemMessage('Consultation started. You are being charged ₹${widget.astrologer.perMinuteRateChat.toInt()}/min'));
+        if (coupon != null) _bloc.add(ChatSystemMessage('🎟️ Coupon applied: $coupon'));
+      }
       // Fetch current wallet balance to display in billing bar
       ApiService.getWallet().then((wallet) {
         _bloc.add(ChatBillingCharged(wallet.balance));
@@ -234,6 +244,16 @@ class _ChatScreenState extends State<ChatScreen> {
     _socket.on('error', (data) {
       final msg = data['message'] ?? 'Something went wrong.';
       _bloc.add(ChatSystemMessage('⚠️ $msg'));
+    });
+
+    _socket.on('coupon_invalid', (data) {
+      _bloc.add(ChatSystemMessage('⚠️ ${data is Map ? data['message'] : 'Coupon could not be applied'}'));
+    });
+    _socket.on('coupon_dropped', (data) {
+      _bloc.add(ChatSystemMessage('⚠️ ${data is Map ? data['message'] : 'Coupon could not be applied. Normal rates apply.'}'));
+    });
+    _socket.on('session_time_warning', (_) {
+      _bloc.add(ChatSystemMessage('⏰ 2 minutes left in your booked session.'));
     });
 
     _socket.on('insufficient_balance', (data) {
@@ -517,6 +537,9 @@ class _ChatScreenState extends State<ChatScreen> {
     _socket.off('consultation_ended');
     _socket.off('consultation_rejected');
     _socket.off('insufficient_balance');
+    _socket.off('coupon_invalid');
+    _socket.off('coupon_dropped');
+    _socket.off('session_time_warning');
     _socket.off('error');
     _socket.off('message_blocked');
     _socket.off('e2e_key_stale');
@@ -653,6 +676,19 @@ class _ChatScreenState extends State<ChatScreen> {
         ]),
       ),
       actions: [
+        // "Open Kundli": the full kundli from the birth details shared for this session
+        BlocBuilder<ChatBloc, ChatState>(
+          buildWhen: (prev, curr) => prev.consultationId != curr.consultationId,
+          builder: (_, state) => state.consultationId == null
+              ? const SizedBox.shrink()
+              : IconButton(
+                  tooltip: 'Open Kundli',
+                  icon: Icon(Icons.auto_awesome, color: context.clr.accent),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => KundliViewScreen(source: 'consultation', id: state.consultationId!, title: 'Your Kundli'),
+                  )),
+                ),
+        ),
         BlocBuilder<ChatBloc, ChatState>(
           buildWhen: (prev, curr) =>
               prev.isConnected != curr.isConnected || prev.isEnded != curr.isEnded || prev.consultationId != curr.consultationId,

@@ -44,6 +44,8 @@ const migrations = [
   '037_absolute_photo_urls.sql',
   '038_astrologer_online_sessions.sql',
   '039_astrologer_weekly_schedule.sql',
+  '040_coupons_bookings_pooja.sql',
+  '041_seed_poojas.sql',
 ];
 
 // Migrations that existed before the _migrations tracking table was introduced.

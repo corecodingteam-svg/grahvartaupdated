@@ -146,8 +146,14 @@ class SocketService {
   }
 
   // ── Consultation ──────────────────────────────────────────────
+  /// Birth details / coupon / booking for the next request to an astrologer, set by the
+  /// pre-chat sheet (or My Bookings → Join) just before the chat or call screen opens.
+  static final Map<String, Map<String, dynamic>> pendingExtras = {};
+
   void requestConsultation(String astrologerId, String type) {
-    emit('request_consultation', {'astrologer_id': astrologerId, 'type': type});
+    // Kept (not removed) so a re-request after a reconnect carries the same details
+    final extras = pendingExtras[astrologerId] ?? const {};
+    emit('request_consultation', {'astrologer_id': astrologerId, 'type': type, ...extras});
     AnalyticsService.instance.log('request_consultation', {'astrologer_id': astrologerId, 'consultation_type': type});
   }
 

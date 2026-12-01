@@ -365,6 +365,9 @@ exports.registerPushToken = async (req, res) => {
   try {
     const { token, platform, app_type = 'user_app' } = req.body;
     if (!token) return res.status(400).json({ success: false, message: 'Token required' });
+    if (!['user_app', 'astrologer_app'].includes(app_type)) {
+      return res.status(400).json({ success: false, message: "app_type must be 'user_app' or 'astrologer_app'" });
+    }
 
     // Remove all old tokens for this user+app_type, then insert fresh
     await db.query('DELETE FROM push_tokens WHERE user_id = $1 AND app_type = $2', [req.user.id, app_type]);

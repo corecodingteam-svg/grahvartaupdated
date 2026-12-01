@@ -220,7 +220,11 @@ class _HomeScreenState extends State<HomeScreen> {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(s.onlineAstrologers, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
+          // Flexible + ellipsis so large system text can't push the buttons off-screen
+          Flexible(
+            child: Text(s.onlineAstrologers, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
+          ),
           Row(children: [
             GestureDetector(
               onTap: _loadOnlineAstrologers,

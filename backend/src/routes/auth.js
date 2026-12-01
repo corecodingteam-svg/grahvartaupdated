@@ -17,7 +17,12 @@ const avatarStorage = multer.diskStorage({
     cb(null, `user_${req.user.id}_${Date.now()}${ext}`);
   },
 });
-const uploadAvatar = multer({ storage: avatarStorage, limits: { fileSize: 5 * 1024 * 1024 } });
+const uploadAvatar = multer({
+  storage: avatarStorage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_, file, cb) => (/^image\//.test(file.mimetype) || file.mimetype === 'application/octet-stream')
+    ? cb(null, true) : cb(new Error('Only images are allowed')),
+});
 
 router.post('/register', [
   body('email').trim().isEmail().withMessage('Enter a valid email address').normalizeEmail(),
@@ -34,7 +39,13 @@ router.post('/login', [
 
 router.get('/profile', authenticate, authController.getProfile);
 router.put('/profile', authenticate, authController.updateProfile);
-router.post('/avatar', authenticate, uploadAvatar.single('avatar'), authController.uploadAvatar);
+router.post('/avatar', authenticate, (req, res, next) => {
+  uploadAvatar.single('avatar')(req, res, (err) => {
+    if (!err) return next();
+    const message = err.code === 'LIMIT_FILE_SIZE' ? 'Image is too large (max 5 MB)' : (err.message || 'Upload failed');
+    return res.status(400).json({ success: false, message });
+  });
+}, authController.uploadAvatar);
 router.post('/change-password', authenticate, authController.changePassword);
 
 module.exports = router;

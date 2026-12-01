@@ -43,6 +43,11 @@ const SECTION_PERMISSIONS = [
   ['/agent-messages', 'hirings'],
   ['/recharge-offers', 'recharge_offers'],
   ['/moderation', 'moderation'],
+  ['/coupons', 'coupons'],
+  ['/scheduled-sessions', 'scheduled_sessions'],
+  ['/session-prices', 'scheduled_sessions'],
+  ['/poojas', 'poojas'],
+  ['/pooja-bookings', 'poojas'],
 ];
 router.use((req, res, next) => {
   if (req.admin?.isSuperAdmin) return next();
@@ -132,6 +137,55 @@ router.get('/recharge-offers', walletCtrl.adminListOffers);
 router.post('/recharge-offers', walletCtrl.adminCreateOffer);
 router.put('/recharge-offers/:id', walletCtrl.adminUpdateOffer);
 router.delete('/recharge-offers/:id', walletCtrl.adminDeleteOffer);
+
+// Coupons
+const coupons = require('../controllers/couponController');
+router.get('/coupons', coupons.adminList);
+router.post('/coupons', coupons.adminCreate);
+router.put('/coupons/:id', coupons.adminUpdate);
+router.delete('/coupons/:id', coupons.adminDelete);
+router.get('/coupons/:id/redemptions', coupons.adminRedemptions);
+
+// Advance (scheduled) sessions + their prices
+const sched = require('../controllers/scheduledSessionController');
+router.get('/scheduled-sessions', sched.adminList);
+router.get('/scheduled-sessions/:id', sched.adminGet);
+router.post('/scheduled-sessions/:id/assign', sched.adminAssign);
+router.post('/scheduled-sessions/:id/cancel', sched.adminCancel);
+router.post('/scheduled-sessions/:id/complete', sched.adminComplete);
+router.get('/session-prices', sched.adminListPrices);
+router.post('/session-prices', sched.adminCreatePrice);
+router.put('/session-prices/:id', sched.adminUpdatePrice);
+router.delete('/session-prices/:id', sched.adminDeletePrice);
+
+// Pooja catalog + bookings
+const pooja = require('../controllers/poojaController');
+{
+  // Pooja pictures (images only; SVG excluded — it can carry script)
+  const path = require('path');
+  const fs = require('fs');
+  const multer = require('multer');
+  const { v4: uuidv4 } = require('uuid');
+  const dir = path.join(__dirname, '../../uploads/pooja');
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
+  const up = multer({
+    storage: multer.diskStorage({ destination: (_, __, cb) => cb(null, dir), filename: (_, f, cb) => cb(null, `${uuidv4()}${EXT[f.mimetype]}`) }),
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: (_, f, cb) => (EXT[f.mimetype] ? cb(null, true) : cb(new Error('Only JPG, PNG or WebP images'))),
+  });
+  router.post('/poojas/upload-image', (req, res, next) => up.single('image')(req, res, (err) => (err ? res.status(400).json({ success: false, message: err.message }) : next())), (req, res) => {
+    if (!req.file) return res.status(400).json({ success: false, message: 'No image received' });
+    const base = process.env.APP_URL || 'https://api.grahvarta.com';
+    res.json({ success: true, data: { url: `${base}/uploads/pooja/${req.file.filename}` } });
+  });
+}
+router.get('/poojas', pooja.adminList);
+router.post('/poojas', pooja.adminCreate);
+router.put('/poojas/:id', pooja.adminUpdate);
+router.delete('/poojas/:id', pooja.adminDelete);
+router.get('/pooja-bookings', pooja.adminListBookings);
+router.patch('/pooja-bookings/:id', pooja.adminUpdateBooking);
 
 // Rule violators: astrologers / users who tried to share contact details
 router.get('/moderation/violators', moderation.listViolators);

@@ -10,9 +10,11 @@ import '../../widgets/secure_chat_notice.dart';
 import '../../widgets/chat_pin_sheet.dart';
 import '../../widgets/encrypted_image.dart';
 import '../../services/chat_tools_service.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/sound_service.dart';
 import '../../utils/block_user.dart';
 import '../../utils/contact_filter.dart';
+import '../kundli/kundli_view_screen.dart';
 
 class AstrologerChatScreen extends StatefulWidget {
   final String consultationId;
@@ -61,7 +63,8 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
       final tools = await ChatToolsService.instance.load();
       if (!mounted || !tools.welcomeEnabled || tools.welcomeMessage.trim().isEmpty) return;
       if (_cubit.state.isEnded || _cubit.astrologerHasSpoken) return;
-      final text = ChatToolsService.fillWelcome(tools.welcomeMessage, userName: widget.userName, astrologerName: '');
+      final astroName = context.read<AuthProvider>().astrologerProfile?.displayName ?? '';
+      final text = ChatToolsService.fillWelcome(tools.welcomeMessage, userName: widget.userName, astrologerName: astroName);
       if (ContactFilter.detect(text).isNotEmpty) return; // never auto-send contact details
       _cubit.sendTextMessage(text);
       _scrollBottom();
@@ -389,6 +392,14 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
                 ],
               ),
               actions: [
+                // The client's full kundli from the birth details they shared
+                IconButton(
+                  tooltip: 'Open Kundli',
+                  icon: Icon(Icons.auto_awesome, color: context.clr.accent),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => KundliViewScreen(source: 'consultation', id: widget.consultationId, title: 'Kundli · ${widget.userName}'),
+                  )),
+                ),
                 TextButton.icon(
                   onPressed: _endConsultation,
                   icon: Icon(Icons.call_end, color: context.clr.error, size: 18),

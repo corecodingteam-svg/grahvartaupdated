@@ -8,6 +8,10 @@ const { parseEnvelope, partyKeys } = require('../utils/chatE2e');
 const { recordEnd } = require('../utils/consultationEnd');
 const { recordPresence, closeAllOpen } = require('../utils/presenceLog');
 const transcription = require('../utils/transcription');
+const coupons = require('../utils/coupons');
+const Sched = require('../utils/scheduledSessions');
+const { cleanIntake } = require('../utils/intake');
+const { tx } = require('../utils/walletOps');
 
 const billingEngines = new Map(); // consultationId -> BillingEngine
 const activeRooms = new Map();    // consultationId -> { userId, astrologerId, type }
@@ -137,11 +141,14 @@ function initSocket(io) {
         total_amount: consult.total_amount,
       });
 
+      const booked = !!consult.scheduled_session_id;
       if (consult.user_id) {
         await sendPushNotification(
           [consult.user_id],
           'Consultation Ended',
-          `Your consultation has ended. Duration: ${durationMin} min | ₹${amount} charged.`,
+          booked
+            ? `Your booked session has ended. Duration: ${durationMin} min.`
+            : `Your consultation has ended. Duration: ${durationMin} min | ₹${amount} charged.`,
           { type: 'call_ended', consultation_id }
         );
       }
@@ -150,11 +157,13 @@ function initSocket(io) {
       if (consult.astrologer_id) {
         const astroUser = await db.query('SELECT user_id FROM astrologers WHERE id = $1', [consult.astrologer_id]);
         if (astroUser.rows.length) {
-          const earned = (parseFloat(consult.total_amount || 0) * 0.8).toFixed(2);
+          const earned = parseFloat(consult.astrologer_earning || 0).toFixed(2);
           await sendPushNotification(
             [astroUser.rows[0].user_id],
             'Session Completed',
-            `Session ended. Duration: ${durationMin} min | ₹${earned} earned.`,
+            booked
+              ? `Booked session ended. Duration: ${durationMin} min.`
+              : `Session ended. Duration: ${durationMin} min | ₹${earned} earned.`,
             { type: 'session_ended', consultation_id }
           );
         }
@@ -239,6 +248,7 @@ function initSocket(io) {
           const astro = result.rows[0];
           socket.astrologerId = astro.id;
           socket.join(astroRoom(astro.id));
+          socket.join('astrologers'); // broadcast room: new / taken scheduled sessions
           const pending = offlineTimers.get(astro.id);
           if (pending) { clearTimeout(pending); offlineTimers.delete(astro.id); }
           console.log(`Astrologer registered: ${socket.user.name} (astrologer_id=${socket.astrologerId}, socket=${socket.id})`);
@@ -263,6 +273,8 @@ function initSocket(io) {
               user: { id: c.user_id, name: c.user_name },
               type: c.type,
               rate: c.per_minute_rate,
+              intake: c.intake || null,
+              scheduled_session_id: c.scheduled_session_id || null,
             });
           }
         }
@@ -275,9 +287,47 @@ function initSocket(io) {
     socket.on('request_consultation', async (args = {}) => {
       socket.cancelledRequest = null;
       return withLock(`consult_user:${userId}`, async () => {
-      const { astrologer_id, type } = args;
+      let { astrologer_id, type } = args;
       try {
-        console.log(`[request_consultation] user=${userId} astrologer_id=${astrologer_id} type=${type}`);
+        // Advance booking: the astrologer and type come from the booking, and it is already paid
+        let booked = null;
+        if (args.scheduled_session_id) {
+          const sr = await db.query('SELECT * FROM scheduled_sessions WHERE id = $1 AND user_id = $2', [args.scheduled_session_id, userId]);
+          const s = sr.rows[0] ? Sched.decorate(sr.rows[0]) : null;
+          if (!s) return socket.emit('error', { message: 'Booking not found', code: 'booking_not_found' });
+          if (!s.can_join) {
+            const msg = s.status !== 'assigned'
+              ? 'This booking cannot be joined right now'
+              : new Date() < new Date(s.join_opens_at)
+                ? `You can join from ${Sched.fmtWhen(s.join_opens_at)}`
+                : 'The time for this booking is over';
+            socket.emit('consultation_unavailable', { reason: 'booking_not_joinable', message: msg, scheduled_session_id: s.id });
+            return socket.emit('error', { message: msg, code: 'booking_not_joinable' });
+          }
+          booked = s;
+          astrologer_id = s.astrologer_id;
+          type = s.type;
+        }
+        console.log(`[request_consultation] user=${userId} astrologer_id=${astrologer_id} type=${type}${booked ? ` booking=${booked.id}` : ''}`);
+
+        // Birth details for the astrologer ("Open Kundli")
+        const [intake, intakeErr] = cleanIntake(args.intake, { required: false });
+        if (intakeErr) return socket.emit('error', { message: intakeErr, code: 'invalid_intake' });
+
+        // One coupon per call/chat (not for already-paid bookings)
+        let couponRow = null;
+        let couponBenefit = null;
+        if (args.coupon_code && !booked) {
+          try {
+            const v = await coupons.validateCoupon({ code: args.coupon_code, userId, context: 'consultation', consultationType: type });
+            couponRow = v.coupon;
+            couponBenefit = v.benefit;
+          } catch (e) {
+            if (!(e instanceof coupons.CouponError)) throw e;
+            socket.emit('coupon_invalid', { code: e.code, message: e.message });
+            return socket.emit('error', { message: e.message, code: e.code });
+          }
+        }
 
         // Reuse existing active/queued consultation if one exists
         const existing = await db.query(
@@ -327,6 +377,8 @@ function initSocket(io) {
                 user: socket.user,
                 type: c.type,
                 rate: c.per_minute_rate,
+                intake: c.intake || null,
+                scheduled_session_id: c.scheduled_session_id || null,
               });
               console.log(`Re-notified astrologer ${c.astrologer_id} of existing queued consultation ${c.id}`);
             }
@@ -364,21 +416,33 @@ function initSocket(io) {
         else if (astro.blocked) unavailable = { reason: 'blocked', message: `${astro.display_name} is not available for consultations with you.` };
         else if (astro.is_banned || isOnHold(astro.astro_hold_until)) unavailable = { reason: 'astrologer_unavailable', message: `${astro.display_name} is not available right now.` };
         else if (!astro.is_online || !astro.is_available) unavailable = { reason: 'astrologer_offline', message: `${astro.display_name} is offline right now. Please try again later.` };
-        else if (!astro.channel_available) unavailable = { reason: 'channel_unavailable', message: `${astro.display_name} is not taking ${typeLabel} right now.` };
+        else if (!astro.channel_available && !booked) unavailable = { reason: 'channel_unavailable', message: `${astro.display_name} is not taking ${typeLabel} right now.` };
+        if (unavailable && booked && unavailable.reason === 'astrologer_offline') {
+          // Nudge the booked astrologer
+          const au = await db.query('SELECT user_id FROM astrologers WHERE id = $1', [astrologer_id]);
+          if (au.rows.length) sendPushNotification([au.rows[0].user_id], 'Your client is waiting ⏰', `${socket.user.name} is ready for the booked ${typeLabel.replace(/s$/, '')} session. Please go online now.`, { type: 'scheduled_session', session_id: booked.id }).catch(() => {});
+          unavailable.message = `${astro.display_name} is not online yet. We have notified them — please try again in a minute.`;
+        }
         if (unavailable) {
           socket.emit('consultation_unavailable', { astrologer_id, type, ...unavailable });
           return socket.emit('error', { message: unavailable.message, code: unavailable.reason });
         }
 
-        if (balance < rate) {
-          return socket.emit('insufficient_balance', { required: rate, balance });
+        // Balance for the first minute after the coupon (booked sessions are already paid)
+        let firstMinute = rate;
+        if (couponBenefit?.kind === 'free_minutes') firstMinute = 0;
+        else if (couponBenefit?.kind === 'percent') firstMinute = rate - Math.min((rate * couponBenefit.percent) / 100, couponBenefit.cap ?? Infinity);
+        else if (couponBenefit?.kind === 'flat') firstMinute = rate - Math.min(rate, couponBenefit.flat);
+        if (!booked && balance < firstMinute) {
+          return socket.emit('insufficient_balance', { required: firstMinute, balance });
         }
 
-        // Create consultation record
+        // Create consultation record (a booked session is prepaid: rate 0)
         const consultation = await db.query(
-          `INSERT INTO consultations (user_id, astrologer_id, type, status, per_minute_rate, session_token)
-           VALUES ($1, $2, $3, 'queued', $4, $5) RETURNING *`,
-          [userId, astrologer_id, type, astro.rate, require('uuid').v4()]
+          `INSERT INTO consultations (user_id, astrologer_id, type, status, per_minute_rate, session_token, coupon_id, intake, scheduled_session_id)
+           VALUES ($1, $2, $3, 'queued', $4, $5, $6, $7, $8) RETURNING *`,
+          [userId, astrologer_id, type, booked ? 0 : astro.rate, require('uuid').v4(), couponRow?.id || null,
+           JSON.stringify(intake || booked?.intake || null), booked?.id || null]
         );
         const consultationId = consultation.rows[0].id;
 
@@ -405,6 +469,8 @@ function initSocket(io) {
           position: queuePos.rows[0].position,
           estimated_wait: queuePos.rows[0].position * 5,
           astrologer: astro,
+          coupon: couponRow ? { code: couponRow.code, summary: couponBenefit.summary } : null,
+          scheduled_session_id: booked?.id || null,
         });
 
         // Notify astrologer via socket (if online) — retry once after 2s in case set_role is still resolving
@@ -419,7 +485,10 @@ function initSocket(io) {
               consultation_id: consultationId,
               user: socket.user,
               type,
-              rate: astro.rate,
+              rate: booked ? 0 : astro.rate,
+              intake: intake || booked?.intake || null,
+              scheduled_session_id: booked?.id || null,
+              booked_minutes: booked ? Math.ceil(booked.seconds_remaining / 60) : null,
             });
             return true;
           }
@@ -536,8 +605,41 @@ function initSocket(io) {
           rate: consult.rows[0].per_minute_rate,
         });
 
+        // Coupon: used now that the session really starts (each user once, within its use limit)
+        const c0 = consult.rows[0];
+        let engineCoupon = null;
+        if (c0.coupon_id) {
+          const cr = await db.query('SELECT * FROM coupons WHERE id = $1', [c0.coupon_id]);
+          const cpn = cr.rows[0];
+          try {
+            if (!cpn) throw new coupons.CouponError('This coupon is no longer available');
+            await tx(db, (client) => coupons.redeem(client, { couponId: cpn.id, userId: c0.user_id, context: 'consultation', referenceId: consultation_id }));
+            engineCoupon = { id: cpn.id, ...coupons.computeBenefit(cpn, 'consultation') };
+          } catch (e) {
+            if (!(e instanceof coupons.CouponError)) console.error('[coupon] redeem failed:', e.message);
+            await db.query('UPDATE consultations SET coupon_id = NULL WHERE id = $1', [consultation_id]);
+            io.to(`user:${c0.user_id}`).emit('coupon_dropped', { consultation_id, message: `${e.message}. Normal rates apply.` });
+          }
+        }
+
+        // Advance booking: prepaid, ends after the booked minutes still left
+        let prepaid = null;
+        if (c0.scheduled_session_id) {
+          const sr = await db.query(
+            `UPDATE scheduled_sessions SET status = 'in_progress', consultation_id = $2, updated_at = NOW()
+             WHERE id = $1 AND status = 'assigned' RETURNING *`,
+            [c0.scheduled_session_id, consultation_id]
+          );
+          if (sr.rows.length) {
+            const bs = sr.rows[0];
+            await Sched.addEvent(db, bs.id, 'in_progress', 'astrologer', c0.astrologer_id, 'Session started.');
+            Sched.broadcast(bs.id).catch(() => {});
+            prepaid = { scheduledSessionId: bs.id, maxSeconds: Math.max(60, bs.duration_minutes * 60 - bs.used_seconds) };
+          }
+        }
+
         // Start billing engine
-        const billing = new BillingEngine(consultation_id, consult.rows[0].per_minute_rate, db, io, sendPushNotification);
+        const billing = new BillingEngine(consultation_id, consult.rows[0].per_minute_rate, db, io, sendPushNotification, { coupon: engineCoupon, prepaid });
         billing.start(consult.rows[0].user_id, consult.rows[0].astrologer_id);
         billingEngines.set(consultation_id, billing);
 
@@ -556,6 +658,10 @@ function initSocket(io) {
           started_at: now,
           type: consult.rows[0].type,
           webrtc_room: consultation_id,
+          intake: c0.intake || null,
+          coupon: engineCoupon ? { summary: engineCoupon.summary } : null,
+          prepaid_seconds: prepaid ? prepaid.maxSeconds : null,
+          scheduled_session_id: prepaid?.scheduledSessionId || null,
         });
 
         // Voice/video: start Agora speech-to-text so the call gets a transcript
@@ -897,6 +1003,15 @@ function initSocket(io) {
             if (isAstrologerConnected(astrologerId)) return;
             await db.query('UPDATE astrologers SET is_online = false WHERE id = $1', [astrologerId]).catch(() => {});
             await broadcastAstrologerStatus(astrologerId).catch(() => {});
+            // Host app gone for good: close their live session(s) so it isn't left
+            // listed as live (and taking tips) with nobody broadcasting.
+            const lives = await db.query(
+              `UPDATE live_sessions SET status = 'ended', ended_at = NOW(),
+                 duration_seconds = EXTRACT(EPOCH FROM (NOW() - COALESCE(started_at, NOW())))::INTEGER
+               WHERE astrologer_id = $1 AND status = 'live' RETURNING id`,
+              [astrologerId]
+            ).catch(() => ({ rows: [] }));
+            for (const { id } of lives.rows) io.to(`live:${id}`).emit('live_ended', { session_id: id, reason: 'host_disconnected' });
           }, OFFLINE_GRACE_MS));
         }
 

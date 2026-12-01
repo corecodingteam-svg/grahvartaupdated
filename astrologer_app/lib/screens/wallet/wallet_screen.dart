@@ -96,29 +96,15 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
         _isLoading = false;
       });
     } catch (_) {
-      if (mounted) setState(() {
-        _wallet = WalletData(id: 'demo', balance: 250, totalAdded: 500, totalSpent: 250);
-        _transactions = _demoTransactions();
-        _plans = _demoPlans();
-        _isLoading = false;
-      });
+      // Never show sample data in place of the real wallet
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't load your wallet. Check your connection and try again.")));
+      }
     }
   }
 
-  List<WalletTransaction> _demoTransactions() => [
-    WalletTransaction(id: '1', type: 'credit', amount: 500, description: 'Wallet recharge via Razorpay', status: 'success', createdAt: DateTime.now().subtract(const Duration(days: 2)).toIso8601String()),
-    WalletTransaction(id: '2', type: 'debit', amount: 144, description: 'Consultation - Pandit Raj Sharma (12 min)', status: 'success', createdAt: DateTime.now().subtract(const Duration(days: 1)).toIso8601String()),
-    WalletTransaction(id: '3', type: 'debit', amount: 45, description: 'Consultation - Dr. Priya Nair (3 min)', status: 'success', createdAt: DateTime.now().toIso8601String()),
-    WalletTransaction(id: '4', type: 'credit', amount: 200, description: 'Wallet recharge via UPI', status: 'success', createdAt: DateTime.now().subtract(const Duration(days: 5)).toIso8601String()),
-    WalletTransaction(id: '5', type: 'refund', amount: 50, description: 'Refund for cancelled consultation', status: 'success', createdAt: DateTime.now().subtract(const Duration(days: 7)).toIso8601String()),
-  ];
 
-  List<SubscriptionPlan> _demoPlans() => [
-    SubscriptionPlan(id: '1', name: 'Basic', price: 0, durationDays: 0, features: ['5 free daily predictions', 'Basic horoscope', 'Community access']),
-    SubscriptionPlan(id: '2', name: 'Silver', price: 299, durationDays: 30, freeMinutes: 5, discountPercent: 10, features: ['Unlimited horoscopes', '5 free chat minutes', 'Priority queue', 'Ad-free']),
-    SubscriptionPlan(id: '3', name: 'Gold', price: 599, durationDays: 30, freeMinutes: 15, discountPercent: 20, features: ['All Silver features', '15 free chat minutes', '10% call discount', 'Birth chart PDF']),
-    SubscriptionPlan(id: '4', name: 'Platinum', price: 999, durationDays: 30, freeMinutes: 30, discountPercent: 30, features: ['All Gold features', '30 free minutes', '20% discount', 'Exclusive live sessions', 'Personal astrologer']),
-  ];
 
   void _showAddMoneySheet({double? presetAmount}) {
     double _selectedAmount = presetAmount ?? 200;

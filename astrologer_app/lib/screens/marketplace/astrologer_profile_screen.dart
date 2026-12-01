@@ -66,15 +66,10 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
       final data = await ApiService.getAstrologerReviews(widget.astrologer.id);
       if (mounted) setState(() { _reviews = data; _loadingReviews = false; });
     } catch (_) {
-      if (mounted) setState(() { _reviews = _demoReviews(); _loadingReviews = false; });
+      if (mounted) setState(() { _reviews = []; _loadingReviews = false; }); // no sample reviews
     }
   }
 
-  List<Review> _demoReviews() => [
-    Review(id: '1', userName: 'Rahul M.', rating: 5, reviewText: 'Absolutely amazing! The reading was spot-on and gave me clarity I needed.', createdAt: '2024-01-15'),
-    Review(id: '2', userName: 'Priya S.', rating: 5, reviewText: 'Very insightful session. Pandit ji explained everything clearly and the predictions came true!', createdAt: '2024-01-10'),
-    Review(id: '3', userName: 'Anonymous', rating: 4, reviewText: 'Good consultation. Would recommend to others looking for genuine astrological guidance.', createdAt: '2024-01-05'),
-  ];
 
   Future<void> _startConsultation(String type) async {
     HapticFeedback.mediumImpact();

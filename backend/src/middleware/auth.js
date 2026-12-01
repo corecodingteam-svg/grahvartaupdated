@@ -30,6 +30,19 @@ const authenticate = async (req, res, next) => {
   }
 };
 
+/** Sets req.user when a valid token is sent; carries on as a guest otherwise. */
+const optionalAuthenticate = async (req, _res, next) => {
+  try {
+    const h = req.headers.authorization;
+    if (h && h.startsWith('Bearer ')) {
+      const decoded = jwt.verify(h.split(' ')[1], process.env.JWT_SECRET);
+      const r = await db.query('SELECT id, email, name, role, is_banned FROM users WHERE id = $1', [decoded.userId]);
+      if (r.rows.length && !r.rows[0].is_banned) req.user = r.rows[0];
+    }
+  } catch { /* guest */ }
+  next();
+};
+
 const requirePremium = (req, res, next) => {
   if (req.user.subscription_plan === 'free') {
     return res.status(403).json({ success: false, message: 'Premium subscription required' });
@@ -37,4 +50,4 @@ const requirePremium = (req, res, next) => {
   next();
 };
 
-module.exports = { authenticate, requirePremium };
+module.exports = { authenticate, optionalAuthenticate, requirePremium };

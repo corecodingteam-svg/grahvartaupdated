@@ -38,7 +38,22 @@ class ApiService {
     return h;
   }
 
+  /// Called once when an authenticated request comes back 401 (token expired or
+  /// revoked). main.dart signs the user out and returns to Login.
+  static Future<void> Function()? onSessionExpired;
+  static bool _expiring = false;
+
   static Future<Map<String, dynamic>> _handle(http.Response r) async {
+    if (r.statusCode == 401 && r.request?.headers['Authorization'] != null && !_expiring) {
+      _expiring = true;
+      Future(() async {
+        try {
+          await onSessionExpired?.call();
+        } finally {
+          _expiring = false;
+        }
+      });
+    }
     // Guard against HTML error pages / empty responses (nginx 502, 503, etc.)
     final body = r.body.trim();
     if (body.isEmpty) {
@@ -554,6 +569,47 @@ class ApiService {
   static Future<Map<String, dynamic>> getPerformance(int days) async {
     final r = await http.get(Uri.parse('$baseUrl/astrologers/me/performance?days=$days'), headers: await _headers(auth: true));
     return _handle(r);
+  }
+
+  // ── Kundli (birth details shared by the user, computed by the kundli engine) ──
+  static Future<Map<String, dynamic>> getConsultationKundli(String consultationId) async {
+    final r = await http.get(Uri.parse('$baseUrl/kundli/consultation/$consultationId'), headers: await _headers(auth: true));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  static Future<Map<String, dynamic>> getScheduledKundli(String sessionId) async {
+    final r = await http.get(Uri.parse('$baseUrl/kundli/scheduled/$sessionId'), headers: await _headers(auth: true));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  /// Chart image URL (SVG; needs the Authorization header). source: 'consultation' | 'scheduled'
+  static String kundliImageUrl(String source, String id, {int division = 1, String style = 'north', bool dark = false}) =>
+      '$baseUrl/kundli/$source/$id/image?division=$division&style=$style&theme=${dark ? 'dark' : 'light'}';
+
+  static Future<Map<String, String>> authHeaders() => _headers(auth: true);
+
+  // ── Advance (scheduled) sessions ─────────────────────────────
+  static Future<List<dynamic>> openScheduledSessions() async {
+    final r = await http.get(Uri.parse('$baseUrl/scheduled-sessions/astrologer/open'), headers: await _headers(auth: true));
+    return (await _handle(r))['data'] as List? ?? [];
+  }
+
+  /// scope: 'upcoming' (confirmed / in progress) | 'past'
+  static Future<List<dynamic>> myScheduledSessions({String scope = 'upcoming'}) async {
+    final r = await http.get(Uri.parse('$baseUrl/scheduled-sessions/astrologer/mine?scope=$scope'), headers: await _headers(auth: true));
+    return (await _handle(r))['data'] as List? ?? [];
+  }
+
+  /// Takes the session. Throws ApiException 409 when another astrologer was faster
+  /// (or it clashes with one of your booked sessions).
+  static Future<String> applyScheduledSession(String id) async {
+    final r = await http.post(Uri.parse('$baseUrl/scheduled-sessions/$id/apply'), headers: await _headers(auth: true), body: '{}');
+    return (await _handle(r))['message'] as String? ?? 'Session confirmed';
+  }
+
+  static Future<String> withdrawScheduledSession(String id) async {
+    final r = await http.post(Uri.parse('$baseUrl/scheduled-sessions/$id/withdraw'), headers: await _headers(auth: true), body: '{}');
+    return (await _handle(r))['message'] as String? ?? 'Session withdrawn';
   }
 }
 

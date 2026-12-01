@@ -18,6 +18,9 @@ import RechargeOffersPage from './pages/RechargeOffersPage';
 import SubadminsPage from './pages/SubadminsPage';
 import ViolatorsPage from './pages/ViolatorsPage';
 import AuditLogsPage from './pages/AuditLogsPage';
+import CouponsPage from './pages/CouponsPage';
+import ScheduledSessionsPage from './pages/ScheduledSessionsPage';
+import PoojasPage from './pages/PoojasPage';
 
 function ProtectedRoute({ children }) {
   const { admin, loading } = useAuth();
@@ -51,6 +54,9 @@ function AppRoutes() {
         <Route path="agent-messages" element={<AgentMessagesPage />} />
         <Route path="recharge-offers" element={<RechargeOffersPage />} />
         <Route path="violators" element={<ViolatorsPage />} />
+        <Route path="coupons" element={<CouponsPage />} />
+        <Route path="scheduled-sessions" element={<ScheduledSessionsPage />} />
+        <Route path="poojas" element={<PoojasPage />} />
         <Route path="sub-admins" element={<SuperAdminRoute><SubadminsPage /></SuperAdminRoute>} />
         <Route path="audit-logs" element={<SuperAdminRoute><AuditLogsPage /></SuperAdminRoute>} />
       </Route>

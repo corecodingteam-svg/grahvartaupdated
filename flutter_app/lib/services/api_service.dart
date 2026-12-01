@@ -38,7 +38,22 @@ class ApiService {
     return h;
   }
 
+  /// Called once when an authenticated request comes back 401 (token expired or
+  /// revoked). main.dart signs the user out and returns to Login.
+  static Future<void> Function()? onSessionExpired;
+  static bool _expiring = false;
+
   static Future<Map<String, dynamic>> _handle(http.Response r) async {
+    if (r.statusCode == 401 && r.request?.headers['Authorization'] != null && !_expiring) {
+      _expiring = true;
+      Future(() async {
+        try {
+          await onSessionExpired?.call();
+        } finally {
+          _expiring = false;
+        }
+      });
+    }
     // Guard against HTML error pages / empty responses (nginx 502, 503, etc.)
     final body = r.body.trim();
     if (body.isEmpty) {
@@ -211,8 +226,8 @@ class ApiService {
     return ((await _handle(r))['data'] as List).map((e) => RechargeOffer.fromJson(e)).toList();
   }
 
-  static Future<Map<String, dynamic>> createAddMoneyOrder(double amount) async {
-    final r = await http.post(Uri.parse('$baseUrl/wallet/add-money/order'), headers: await _headers(auth: true), body: jsonEncode({'amount': amount}));
+  static Future<Map<String, dynamic>> createAddMoneyOrder(double amount, {String? couponCode}) async {
+    final r = await http.post(Uri.parse('$baseUrl/wallet/add-money/order'), headers: await _headers(auth: true), body: jsonEncode({'amount': amount, if (couponCode != null && couponCode.isNotEmpty) 'coupon_code': couponCode}));
     final res = await _handle(r);
     AnalyticsService.instance.logBeginCheckout(amount: amount, orderId: res['data']?['order_id']?.toString());
     return res;
@@ -480,6 +495,111 @@ class ApiService {
     if (before != null) url += '&before=${Uri.encodeComponent(before)}';
     final r = await http.get(Uri.parse(url), headers: await _headers(auth: true));
     return await _handle(r);
+  }
+
+  // ── Coupons ───────────────────────────────────────────────────
+  static Future<List<dynamic>> getHomeCoupons() async {
+    final r = await http.get(Uri.parse('$baseUrl/coupons/home'), headers: await _headers(auth: true));
+    return (await _handle(r))['data'] as List? ?? [];
+  }
+
+  /// {available: [...], upcoming: [...], used: [...]}
+  static Future<Map<String, dynamic>> getCoupons() async {
+    final r = await http.get(Uri.parse('$baseUrl/coupons'), headers: await _headers(auth: true));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  /// context: recharge | consultation | scheduled_session | pooja. Throws ApiException with the reason.
+  static Future<Map<String, dynamic>> validateCoupon(String code, String context, {double amount = 0, String? consultationType}) async {
+    final r = await http.post(Uri.parse('$baseUrl/coupons/validate'), headers: await _headers(auth: true),
+        body: jsonEncode({'code': code, 'context': context, 'amount': amount, if (consultationType != null) 'consultation_type': consultationType}));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  // ── Kundli (birth details, KundliPro) ─────────────────────────
+  static Future<List<dynamic>> searchPlaces(String q) async {
+    final r = await http.get(Uri.parse('$baseUrl/kundli/places?q=${Uri.encodeQueryComponent(q)}'), headers: await _headers(auth: true));
+    return (await _handle(r))['data'] as List? ?? [];
+  }
+
+  static Future<Map<String, dynamic>> getConsultationKundli(String consultationId) async {
+    final r = await http.get(Uri.parse('$baseUrl/kundli/consultation/$consultationId'), headers: await _headers(auth: true));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  static Future<Map<String, dynamic>> getScheduledKundli(String sessionId) async {
+    final r = await http.get(Uri.parse('$baseUrl/kundli/scheduled/$sessionId'), headers: await _headers(auth: true));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  static Future<Map<String, dynamic>> getKundliForDetails(Map<String, dynamic> intake) async {
+    final r = await http.post(Uri.parse('$baseUrl/kundli'), headers: await _headers(auth: true), body: jsonEncode(intake));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  /// Chart image URL (SVG; needs the Authorization header). source: 'consultation' | 'scheduled'
+  static String kundliImageUrl(String source, String id, {int division = 1, String style = 'north', bool dark = false}) =>
+      '$baseUrl/kundli/$source/$id/image?division=$division&style=$style&theme=${dark ? 'dark' : 'light'}';
+
+  static Future<Map<String, String>> authHeaders() => _headers(auth: true);
+
+  static Future<void> updateConsultationIntake(String consultationId, Map<String, dynamic> intake) async {
+    final r = await http.put(Uri.parse('$baseUrl/kundli/consultation/$consultationId/intake'), headers: await _headers(auth: true), body: jsonEncode(intake));
+    await _handle(r);
+  }
+
+  // ── Advance (scheduled) sessions ─────────────────────────────
+  static Future<Map<String, dynamic>> getSessionPrices() async {
+    final r = await http.get(Uri.parse('$baseUrl/scheduled-sessions/prices'), headers: await _headers());
+    return _handle(r);
+  }
+
+  static Future<Map<String, dynamic>> quoteSession(String type, int duration, {String? couponCode}) async {
+    final r = await http.post(Uri.parse('$baseUrl/scheduled-sessions/quote'), headers: await _headers(auth: true),
+        body: jsonEncode({'type': type, 'duration_minutes': duration, if (couponCode != null && couponCode.isNotEmpty) 'coupon_code': couponCode}));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  static Future<Map<String, dynamic>> bookSession(Map<String, dynamic> body) async {
+    final r = await http.post(Uri.parse('$baseUrl/scheduled-sessions'), headers: await _headers(auth: true), body: jsonEncode(body));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  static Future<List<dynamic>> mySessions() async {
+    final r = await http.get(Uri.parse('$baseUrl/scheduled-sessions/mine'), headers: await _headers(auth: true));
+    return (await _handle(r))['data'] as List? ?? [];
+  }
+
+  static Future<Map<String, dynamic>> getSession(String id) async {
+    final r = await http.get(Uri.parse('$baseUrl/scheduled-sessions/$id'), headers: await _headers(auth: true));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  static Future<String> cancelSession(String id) async {
+    final r = await http.post(Uri.parse('$baseUrl/scheduled-sessions/$id/cancel'), headers: await _headers(auth: true), body: '{}');
+    return (await _handle(r))['message'] as String? ?? 'Booking cancelled';
+  }
+
+  // ── Pooja ─────────────────────────────────────────────────────
+  static Future<Map<String, dynamic>> getPoojas({String? category}) async {
+    final q = category == null ? '' : '?category=${Uri.encodeQueryComponent(category)}';
+    final r = await http.get(Uri.parse('$baseUrl/poojas$q'), headers: await _headers());
+    return _handle(r);
+  }
+
+  static Future<Map<String, dynamic>> bookPooja(int poojaId, Map<String, dynamic> body) async {
+    final r = await http.post(Uri.parse('$baseUrl/poojas/$poojaId/book'), headers: await _headers(auth: true), body: jsonEncode(body));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  static Future<List<dynamic>> myPoojaBookings() async {
+    final r = await http.get(Uri.parse('$baseUrl/poojas/bookings/mine'), headers: await _headers(auth: true));
+    return (await _handle(r))['data'] as List? ?? [];
+  }
+
+  static Future<String> cancelPoojaBooking(String id) async {
+    final r = await http.post(Uri.parse('$baseUrl/poojas/bookings/$id/cancel'), headers: await _headers(auth: true), body: '{}');
+    return (await _handle(r))['message'] as String? ?? 'Booking cancelled';
   }
 }
 

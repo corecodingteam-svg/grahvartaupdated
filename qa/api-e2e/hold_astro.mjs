@@ -8,4 +8,4 @@ const u = await L.registerUser('Screens QA');
 const name = L.sql(`SELECT display_name FROM astrologers WHERE id='${a.astroId}'`);
 fs.writeFileSync(new URL('./sim_data.json', import.meta.url), JSON.stringify({ astroName: name, astroEmail: a.email, userEmail: u.email, password: 'Passw0rd!' }));
 console.log('holding', name, 'online; user', u.email);
-setTimeout(() => process.exit(0), 20 * 60 * 1000);
+setTimeout(() => process.exit(0), 60 * 60 * 1000);

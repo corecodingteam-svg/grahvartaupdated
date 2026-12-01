@@ -1,3 +1,4 @@
+import 'scheduled_sessions_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:provider/provider.dart';
@@ -124,6 +125,8 @@ class _AstrologerDashboardView extends StatelessWidget {
                             child: const AvailabilityPanel(),
                           ),
                         WeekEarningsCard(earningsChart: state.data?['earnings_chart'] as List<dynamic>?),
+                        _scheduledSessionsCard(context),
+                        const SizedBox(height: 12),
                         _performanceCard(context),
                         const SizedBox(height: 20),
                         _buildRecentConsultations(context, state.data),
@@ -226,6 +229,32 @@ class _AstrologerDashboardView extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Dashboard shortcut to advance bookings: open sessions to apply for, and your confirmed ones.
+Widget _scheduledSessionsCard(BuildContext context) {
+  return InkWell(
+    borderRadius: BorderRadius.circular(16),
+    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ScheduledSessionsScreen())),
+    child: Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.accent.withValues(alpha: 0.4))),
+      child: Row(children: [
+        Container(
+          width: 44, height: 44,
+          decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+          child: Icon(Icons.event_available_rounded, color: context.clr.accent),
+        ),
+        const SizedBox(width: 14),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Advance sessions', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
+          Text('Booked sessions waiting for an astrologer — apply to take one, and see your confirmed sessions',
+              style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+        ])),
+        Icon(Icons.chevron_right_rounded, color: context.clr.txtMuted),
+      ]),
+    ),
+  );
 }
 
 /// Dashboard shortcut to the detailed performance report.

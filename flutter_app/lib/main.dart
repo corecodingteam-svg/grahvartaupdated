@@ -1,3 +1,5 @@
+import 'screens/booking/my_bookings_screen.dart';
+import 'screens/pooja/pooja_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -6,6 +8,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'providers/auth_provider.dart';
+import 'screens/auth/login_screen.dart';
+import 'services/api_service.dart';
 import 'providers/locale_provider.dart';
 import 'providers/theme_provider.dart';
 import 'theme/app_theme.dart';
@@ -83,6 +87,18 @@ void _listenForegroundMessages(BuildContext context) {
   });
 }
 
+/// Opens the screen a tapped push is about (advance bookings, pooja bookings).
+void _openFromPush(Map<String, dynamic> data) {
+  final nav = navigatorKey.currentState;
+  if (nav == null) return;
+  switch (data['type']) {
+    case 'scheduled_session':
+      nav.push(MaterialPageRoute(builder: (_) => const MyBookingsScreen()));
+    case 'pooja_booking':
+      nav.push(MaterialPageRoute(builder: (_) => const MyPoojaBookingsScreen()));
+  }
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -105,7 +121,10 @@ void main() async {
     final initialMessage = await FirebaseMessaging.instance.getInitialMessage();
     if (initialMessage != null) {
       debugPrint('[FCM] App opened from terminated state via notification: ${initialMessage.data}');
+      // After the first frames (splash → home), open the screen the push is about
+      Future.delayed(const Duration(seconds: 3), () => _openFromPush(initialMessage.data));
     }
+    FirebaseMessaging.onMessageOpenedApp.listen((m) => _openFromPush(m.data));
   } catch (e) {
     debugPrint('Firebase init failed (non-fatal): $e');
   }
@@ -116,6 +135,18 @@ void main() async {
     systemNavigationBarColor: AppColors.background,
   ));
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+
+  // Expired/revoked session mid-use: sign out and go back to Login
+  ApiService.onSessionExpired = () async {
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null) return;
+    await ctx.read<AuthProvider>().logout();
+    navigatorKey.currentState?.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
+    final messengerCtx = navigatorKey.currentContext;
+    if (messengerCtx != null && messengerCtx.mounted) {
+      ScaffoldMessenger.maybeOf(messengerCtx)?.showSnackBar(const SnackBar(content: Text('Your session has expired. Please sign in again.')));
+    }
+  };
 
   runApp(const AstroTalkApp());
 }

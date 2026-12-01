@@ -106,12 +106,16 @@ class KundliScreen extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: context.clr.border)),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(s['symbol']!, style: const TextStyle(fontSize: 24)),
-            const SizedBox(height: 4),
-            Text(s['sign']!, style: TextStyle(color: context.clr.txtPrimary, fontSize: 12, fontWeight: FontWeight.w600)),
-            Text(s['dates']!, style: TextStyle(color: context.clr.txtMuted, fontSize: 9), textAlign: TextAlign.center),
-          ]),
+          // Fixed-size grid cell: scale the content down rather than overflow at large text sizes
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(s['symbol']!, style: const TextStyle(fontSize: 24)),
+              const SizedBox(height: 4),
+              Text(s['sign']!, style: TextStyle(color: context.clr.txtPrimary, fontSize: 12, fontWeight: FontWeight.w600)),
+              Text(s['dates']!, style: TextStyle(color: context.clr.txtMuted, fontSize: 9), textAlign: TextAlign.center),
+            ]),
+          ),
         );
       },
     );

@@ -87,10 +87,17 @@ class _AstrologerBroadcastScreenState extends State<AstrologerBroadcastScreen> {
     // Request permissions
     final results = await [Permission.microphone, Permission.camera].request();
     final denied = results.values.any((s) => s.isDenied || s.isPermanentlyDenied);
-    if (denied && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Camera & Microphone permission required'), backgroundColor: context.clr.error),
-      );
+    if (denied) {
+      // The session was already started on the server; don't leave it listed as live with no video
+      try {
+        await ApiService.endLiveSession(widget.session.id);
+      } catch (_) {}
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: const Text('Camera & Microphone permission required to go live. Allow it in Settings and try again.'), backgroundColor: context.clr.error),
+        );
+        Navigator.of(context).maybePop();
+      }
       return;
     }
 

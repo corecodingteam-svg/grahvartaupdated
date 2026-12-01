@@ -71,10 +71,13 @@ class _CallScreenState extends State<CallScreen> {
     final results = await perms.request();
     final denied = results.values.any((s) => s.isDenied || s.isPermanentlyDenied);
     if (denied) {
+      // Without mic/camera the call can't happen: end it so the user isn't billed for silence
+      _socket.endConsultation(channelName);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Microphone/Camera permission required for calls'), backgroundColor: context.clr.error),
+          SnackBar(content: const Text('Microphone/Camera permission required for calls. Allow it in Settings and try again.'), backgroundColor: context.clr.error),
         );
+        Navigator.of(context).maybePop();
       }
       return;
     }

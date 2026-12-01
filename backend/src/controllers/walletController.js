@@ -1,6 +1,7 @@
 const db = require('../config/database');
 const Razorpay = require('razorpay');
 const { sendPushNotification } = require('./liveController');
+const coupons = require('../utils/coupons');
 
 const razorpay = process.env.RAZORPAY_KEY_ID ? new Razorpay({
   key_id: process.env.RAZORPAY_KEY_ID,
@@ -176,15 +177,33 @@ exports.createAddMoneyOrder = async (req, res) => {
       [amount]
     );
     const bonusPercent = offerResult.rows[0]?.bonus_percent || 0;
-    const bonusAmount = Math.round(amount * bonusPercent) / 100;
+    const offerBonus = Math.round(amount * bonusPercent) / 100;
+
+    // One coupon per recharge: its bonus is added on top of the amount-based offer.
+    // The coupon is only marked used when the payment is credited (creditOrder).
+    let couponId = null;
+    let couponBonus = 0;
+    let couponInfo = null;
+    if (req.body.coupon_code) {
+      try {
+        const { coupon, benefit } = await coupons.validateCoupon({ code: req.body.coupon_code, userId: req.user.id, context: 'recharge', amount });
+        couponId = coupon.id;
+        couponBonus = benefit.bonus;
+        couponInfo = { code: coupon.code, bonus: couponBonus, summary: benefit.summary };
+      } catch (e) {
+        if (e instanceof coupons.CouponError) return res.status(400).json({ success: false, code: e.code, message: e.message });
+        throw e;
+      }
+    }
+    const bonusAmount = coupons.round2(offerBonus + couponBonus);
     const walletCredit = amount + bonusAmount;
 
     if (!razorpay) {
       // Dev mode: simulate
       const orderId = `order_demo_${Date.now()}`;
       await db.query(
-        'INSERT INTO wallet_orders (order_id, user_id, amount_paid, wallet_credit, bonus_amount) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (order_id) DO NOTHING',
-        [orderId, req.user.id, amount, walletCredit, bonusAmount]
+        'INSERT INTO wallet_orders (order_id, user_id, amount_paid, wallet_credit, bonus_amount, coupon_id, coupon_bonus) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (order_id) DO NOTHING',
+        [orderId, req.user.id, amount, walletCredit, bonusAmount, couponId, couponBonus]
       );
       return res.json({
         success: true,
@@ -196,6 +215,7 @@ exports.createAddMoneyOrder = async (req, res) => {
           wallet_credit: walletCredit,
           bonus_amount: bonusAmount,
           bonus_percent: bonusPercent,
+          coupon: couponInfo,
         }
       });
     }
@@ -209,11 +229,11 @@ exports.createAddMoneyOrder = async (req, res) => {
     });
 
     await db.query(
-      'INSERT INTO wallet_orders (order_id, user_id, amount_paid, wallet_credit, bonus_amount) VALUES ($1, $2, $3, $4, $5)',
-      [order.id, req.user.id, amount, walletCredit, bonusAmount]
+      'INSERT INTO wallet_orders (order_id, user_id, amount_paid, wallet_credit, bonus_amount, coupon_id, coupon_bonus) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+      [order.id, req.user.id, amount, walletCredit, bonusAmount, couponId, couponBonus]
     );
 
-    res.json({ success: true, data: { order_id: order.id, amount: order.amount, currency: order.currency, key: process.env.RAZORPAY_KEY_ID, wallet_credit: walletCredit, bonus_amount: bonusAmount, bonus_percent: bonusPercent } });
+    res.json({ success: true, data: { order_id: order.id, amount: order.amount, currency: order.currency, key: process.env.RAZORPAY_KEY_ID, wallet_credit: walletCredit, bonus_amount: bonusAmount, bonus_percent: bonusPercent, coupon: couponInfo } });
   } catch (err) {
     console.error('Order error:', err);
     res.status(500).json({ success: false, message: 'Payment gateway error' });
@@ -246,8 +266,26 @@ async function creditOrder(orderId, { paymentId = null, method = null } = {}) {
     if (!o.rows.length) { await client.query('ROLLBACK'); return null; } // unknown or already credited
     const order = o.rows[0];
     const userId = order.user_id;
-    const creditAmount = parseFloat(order.wallet_credit);
-    const bonusAmount = parseFloat(order.bonus_amount || 0);
+    let creditAmount = parseFloat(order.wallet_credit);
+    let bonusAmount = parseFloat(order.bonus_amount || 0);
+
+    // Coupon bonus: redeemed now (each user once, within the coupon's use limit). If it was
+    // used up meanwhile (or used on another top-up), the payment is still credited without it.
+    const couponBonus = parseFloat(order.coupon_bonus || 0);
+    if (order.coupon_id && couponBonus > 0) {
+      await client.query('SAVEPOINT coupon');
+      try {
+        await coupons.redeem(client, { couponId: order.coupon_id, userId, context: 'recharge', referenceId: orderId, discountAmount: couponBonus });
+        await client.query('RELEASE SAVEPOINT coupon');
+      } catch (e) {
+        await client.query('ROLLBACK TO SAVEPOINT coupon');
+        if (!(e instanceof coupons.CouponError)) throw e;
+        creditAmount = coupons.round2(creditAmount - couponBonus);
+        bonusAmount = coupons.round2(bonusAmount - couponBonus);
+        await client.query('UPDATE wallet_orders SET coupon_bonus = 0, wallet_credit = $2, bonus_amount = $3 WHERE order_id = $1', [orderId, creditAmount, bonusAmount]);
+        console.warn(`[wallet] coupon ${order.coupon_id} dropped on ${orderId}: ${e.message}`);
+      }
+    }
 
     await client.query('INSERT INTO wallets (user_id) VALUES ($1::uuid) ON CONFLICT (user_id) DO NOTHING', [userId]);
     const w = await client.query('SELECT id, balance FROM wallets WHERE user_id = $1::uuid FOR UPDATE', [userId]);

@@ -1,3 +1,4 @@
+import '../../widgets/coupon_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
@@ -123,48 +124,41 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
     _reconcile(attempts: 3);
   }
 
-  Future<void> _loadData() async {
+  static Future<T?> _orNull<T>(Future<T> f) async {
     try {
-      final results = await Future.wait([
-        ApiService.getWallet(),
-        ApiService.getTransactions(),
-        ApiService.getRechargeOffers(),
-      ]);
-      if (mounted) setState(() {
-        _wallet = results[0] as WalletData;
-        _transactions = results[1] as List<WalletTransaction>;
-        _offers = results[2] as List<RechargeOffer>;
-        _isLoading = false;
-      });
+      return await f;
     } catch (_) {
-      if (mounted) setState(() {
-        _wallet = WalletData(id: 'demo', balance: 250, totalAdded: 500, totalSpent: 250);
-        _transactions = _demoTransactions();
-        _offers = _demoOffers();
-        _isLoading = false;
-      });
+      return null;
     }
   }
 
-  List<RechargeOffer> _demoOffers() => [
-    RechargeOffer(id: 1, amount: 50,   bonusPercent: 50, label: '50% Extra'),
-    RechargeOffer(id: 2, amount: 100,  bonusPercent: 50, label: '50% Extra'),
-    RechargeOffer(id: 3, amount: 200,  bonusPercent: 25, label: '25% Extra'),
-    RechargeOffer(id: 4, amount: 500,  bonusPercent: 20, label: '20% Extra'),
-    RechargeOffer(id: 5, amount: 1000, bonusPercent: 15, label: '15% Extra'),
-  ];
+  // Each part loads on its own: a failed history request must not hide the real
+  // balance, and nothing is ever replaced with sample data.
+  Future<void> _loadData() async {
+    final results = await Future.wait<Object?>([
+      _orNull(ApiService.getWallet()),
+      _orNull(ApiService.getTransactions()),
+      _orNull(ApiService.getRechargeOffers()),
+    ]);
+    if (!mounted) return;
+    final failed = results.any((r) => r == null);
+    setState(() {
+      _wallet = (results[0] as WalletData?) ?? _wallet;
+      _transactions = (results[1] as List<WalletTransaction>?) ?? _transactions;
+      _offers = (results[2] as List<RechargeOffer>?) ?? _offers;
+      _isLoading = false;
+    });
+    if (failed) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Couldn't load all wallet details. Check your connection and pull down to retry.")));
+    }
+  }
 
-  List<WalletTransaction> _demoTransactions() => [
-    WalletTransaction(id: '1', type: 'credit', amount: 500, description: 'Wallet recharge via Razorpay', status: 'success', createdAt: DateTime.now().subtract(const Duration(days: 2)).toIso8601String()),
-    WalletTransaction(id: '2', type: 'debit', amount: 144, description: 'Consultation - Pandit Raj Sharma (12 min)', status: 'success', createdAt: DateTime.now().subtract(const Duration(days: 1)).toIso8601String()),
-    WalletTransaction(id: '3', type: 'debit', amount: 45, description: 'Consultation - Dr. Priya Nair (3 min)', status: 'success', createdAt: DateTime.now().toIso8601String()),
-    WalletTransaction(id: '4', type: 'credit', amount: 200, description: 'Wallet recharge via UPI', status: 'success', createdAt: DateTime.now().subtract(const Duration(days: 5)).toIso8601String()),
-    WalletTransaction(id: '5', type: 'refund', amount: 50, description: 'Refund for cancelled consultation', status: 'success', createdAt: DateTime.now().subtract(const Duration(days: 7)).toIso8601String()),
-  ];
+
 
 
   void _showAddMoneySheet({double? presetAmount}) {
     double selectedAmount = presetAmount ?? (_offers.isNotEmpty ? _offers[0].amount : 100);
+    AppliedCoupon? coupon; // one coupon per recharge
     final customCtrl = TextEditingController(
       text: presetAmount != null && !_offers.any((o) => o.amount == presetAmount)
           ? presetAmount.toInt().toString()
@@ -228,9 +222,11 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                 ]),
               ),
             ],
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
+            CouponField(couponContext: 'recharge', amount: selectedAmount, onChanged: (c) => setS(() => coupon = c)),
+            const SizedBox(height: 12),
             ElevatedButton.icon(
-              onPressed: () { Navigator.pop(ctx); _confirmAndPay(selectedAmount); },
+              onPressed: () { Navigator.pop(ctx); _confirmAndPay(selectedAmount, coupon: coupon); },
               icon: const Icon(Icons.payment),
               label: Text('Pay ₹${selectedAmount.toInt()}'),
             ),
@@ -246,9 +242,10 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
     );
   }
 
-  Future<void> _confirmAndPay(double amount) async {
+  Future<void> _confirmAndPay(double amount, {AppliedCoupon? coupon}) async {
     final offer = _offers.where((o) => o.amount == amount).firstOrNull;
-    final bonusAmount = offer?.bonusAmount ?? 0;
+    final couponBonus = ((coupon?.benefit['bonus'] as num?) ?? 0).toDouble();
+    final bonusAmount = (offer?.bonusAmount ?? 0) + couponBonus;
     final walletCredit = amount + bonusAmount;
     final gst = amount * 0.18;
     final total = amount + gst;
@@ -263,7 +260,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
           _payRow('Base amount', '₹${amount.toStringAsFixed(2)}', context.clr.txtPrimary),
           if (bonusAmount > 0) ...[
             const SizedBox(height: 8),
-            _payRow('Bonus 🎁', '+₹${bonusAmount.toStringAsFixed(2)}', context.clr.success),
+            _payRow(couponBonus > 0 ? 'Bonus 🎁 (incl. ${coupon!.code})' : 'Bonus 🎁', '+₹${bonusAmount.toStringAsFixed(2)}', context.clr.success),
             const SizedBox(height: 8),
             _payRow('Wallet credit', '₹${walletCredit.toStringAsFixed(2)}', context.clr.txtPrimary, bold: true),
           ],
@@ -300,7 +297,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
         ],
       ),
     );
-    if (confirmed == true) _processPayment(amount);
+    if (confirmed == true) _processPayment(amount, couponCode: coupon?.code);
   }
 
   Widget _payRow(String label, String value, Color valueColor, {bool bold = false}) => Row(
@@ -311,9 +308,9 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
     ],
   );
 
-  Future<void> _processPayment(double amount) async {
+  Future<void> _processPayment(double amount, {String? couponCode}) async {
     try {
-      final order = await ApiService.createAddMoneyOrder(amount);
+      final order = await ApiService.createAddMoneyOrder(amount, couponCode: couponCode);
       final data = order['data'];
       // Use server-determined wallet_credit (includes bonus if applicable)
       _pendingAmount = (data['wallet_credit'] as num?)?.toDouble() ?? amount;
@@ -387,12 +384,12 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
           child: Column(children: [
             Text(context.s.availableBalance, style: TextStyle(color: context.clr.txtSecondary, fontSize: 14)),
             const SizedBox(height: 8),
-            Text('₹${_wallet?.balance.toStringAsFixed(2) ?? '0.00'}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 36, fontWeight: FontWeight.bold)),
+            Text(_wallet == null ? '—' : '₹${_wallet!.balance.toStringAsFixed(2)}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 36, fontWeight: FontWeight.bold)),
             const SizedBox(height: 20),
             Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
-              _statCol(context.s.totalAdded, '₹${_wallet?.totalAdded.toStringAsFixed(0) ?? 0}', context.clr.success),
+              _statCol(context.s.totalAdded, _wallet == null ? '—' : '₹${_wallet!.totalAdded.toStringAsFixed(0)}', context.clr.success),
               Container(height: 40, width: 1, color: context.clr.border),
-              _statCol(context.s.totalSpent, '₹${_wallet?.totalSpent.toStringAsFixed(0) ?? 0}', context.clr.error),
+              _statCol(context.s.totalSpent, _wallet == null ? '—' : '₹${_wallet!.totalSpent.toStringAsFixed(0)}', context.clr.error),
             ]),
           ]),
         ),

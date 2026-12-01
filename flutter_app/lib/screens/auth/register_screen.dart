@@ -157,7 +157,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           controller: _nameCtrl,
           style: TextStyle(color: context.clr.txtPrimary),
           decoration: InputDecoration(labelText: s.fullName, prefixIcon: Icon(Icons.person_outline, color: context.clr.txtMuted)),
-          validator: (v) => v!.length >= 2 ? null : s.name,
+          validator: (v) => v!.trim().length >= 2 ? null : 'Please enter your name',
         ),
         const SizedBox(height: 16),
         TextFormField(
@@ -165,7 +165,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           keyboardType: TextInputType.emailAddress,
           style: TextStyle(color: context.clr.txtPrimary),
           decoration: InputDecoration(labelText: s.emailAddress, prefixIcon: Icon(Icons.email_outlined, color: context.clr.txtMuted)),
-          validator: (v) => v!.contains('@') ? null : s.email,
+          validator: (v) => RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(v!.trim()) ? null : 'Enter a valid email',
         ),
         const SizedBox(height: 16),
         TextFormField(
@@ -180,7 +180,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
             ),
           ),
-          validator: (v) => v!.length >= 6 ? null : s.password,
+          validator: (v) => v!.length >= 6 ? null : 'Password must be at least 6 characters',
         ),
         const SizedBox(height: 32),
         ElevatedButton(

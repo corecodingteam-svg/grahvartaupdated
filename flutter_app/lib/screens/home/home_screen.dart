@@ -14,6 +14,10 @@ import '../marketplace/astrologer_profile_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../wallet/wallet_screen.dart';
 import '../profile/profile_screen.dart';
+import '../../widgets/coupon_widgets.dart';
+import '../booking/book_session_screen.dart';
+import '../booking/my_bookings_screen.dart';
+import '../pooja/pooja_screens.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -23,6 +27,35 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  Key _bannerKey = UniqueKey();
+
+  Widget _buildQuickActions() {
+    Widget item(IconData icon, String label, Color color, Widget screen) => Expanded(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => screen)),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              margin: const EdgeInsets.symmetric(horizontal: 5),
+              decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
+              child: Column(children: [
+                CircleAvatar(radius: 20, backgroundColor: color.withValues(alpha: 0.15), child: Icon(icon, color: color, size: 20)),
+                const SizedBox(height: 8),
+                Text(label, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtPrimary, fontSize: 12, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(15, 8, 15, 8),
+      child: Row(children: [
+        item(Icons.event_available_rounded, 'Book a\nsession', context.clr.accent, const BookSessionScreen()),
+        item(Icons.local_florist_rounded, 'Book a\npooja', context.clr.mystic, const PoojaListScreen()),
+        item(Icons.calendar_month_rounded, 'My\nbookings', context.clr.video, const MyBookingsScreen()),
+      ]),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -38,12 +71,18 @@ class _HomeScreenState extends State<HomeScreen> {
       body: BlocBuilder<HomeCubit, HomeState>(
         builder: (context, state) {
           return RefreshIndicator(
-            onRefresh: () => context.read<HomeCubit>().refresh(),
+            onRefresh: () {
+              setState(() => _bannerKey = UniqueKey()); // reload the coupon banner too
+              return context.read<HomeCubit>().refresh();
+            },
             color: context.clr.accent,
             backgroundColor: context.clr.card,
             child: CustomScrollView(
               slivers: [
                 SliverToBoxAdapter(child: _buildHeader(user, s)),
+                // Active coupons with copy-code; "Get coupons" opens the Coupons tab
+                SliverToBoxAdapter(child: CouponBanner(key: _bannerKey, onViewAll: () => mainTabNotifier.value = MainTabs.coupons)),
+                SliverToBoxAdapter(child: _buildQuickActions()),
                 if (state is HomeLoading)
                   SliverToBoxAdapter(child: _buildShimmer())
                 else if (state is HomeError)
@@ -216,7 +255,11 @@ class _HomeScreenState extends State<HomeScreen> {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
         child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(s.onlineAstrologers, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
+          // Flexible + ellipsis so large system text can't push the buttons off-screen
+          Flexible(
+            child: Text(s.onlineAstrologers, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
+          ),
           Row(children: [
             GestureDetector(
               onTap: () => context.read<HomeCubit>().refreshAstrologers(),

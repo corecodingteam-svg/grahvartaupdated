@@ -1,3 +1,4 @@
+import 'screens/astrologer/scheduled_sessions_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -6,6 +7,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'providers/auth_provider.dart';
+import 'screens/auth/login_screen.dart';
+import 'services/api_service.dart';
 import 'providers/locale_provider.dart';
 import 'providers/theme_provider.dart';
 import 'theme/app_theme.dart';
@@ -161,6 +164,8 @@ void _listenForegroundMessages(BuildContext context) {
     final type = message.data['type'] as String?;
     if (type == 'astrologer_approved' || type == 'astrologer_rejected') {
       _handleAstrologerStatusNotification(type!, message.data['reason'], null);
+    } else if (type == 'scheduled_session' || type == 'scheduled_session_open') {
+      navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const ScheduledSessionsScreen()));
     }
   });
 }
@@ -191,6 +196,8 @@ void main() async {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _handleAstrologerStatusNotification(type!, initialMessage.data['reason'], null);
         });
+      } else if (type == 'scheduled_session' || type == 'scheduled_session_open') {
+        Future.delayed(const Duration(seconds: 3), () => navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const ScheduledSessionsScreen())));
       }
     }
   } catch (e) {
@@ -203,6 +210,18 @@ void main() async {
     systemNavigationBarColor: AppColors.background,
   ));
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+
+  // Expired/revoked session mid-use: sign out and go back to Login
+  ApiService.onSessionExpired = () async {
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null) return;
+    await ctx.read<AuthProvider>().logout();
+    navigatorKey.currentState?.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen(isAstrologerMode: true)), (_) => false);
+    final messengerCtx = navigatorKey.currentContext;
+    if (messengerCtx != null && messengerCtx.mounted) {
+      ScaffoldMessenger.maybeOf(messengerCtx)?.showSnackBar(const SnackBar(content: Text('Your session has expired. Please sign in again.')));
+    }
+  };
 
   runApp(const AstroTalkApp());
 }

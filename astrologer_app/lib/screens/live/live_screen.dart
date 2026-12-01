@@ -68,8 +68,8 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       });
     } catch (_) {
       if (mounted) setState(() {
-        _sessions = _demoSessions();
-        _posts = _demoPosts();
+        _sessions = []; // no sample sessions
+        _posts = [];
         _isLoading = false;
       });
     }
@@ -81,22 +81,11 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       final posts = await ApiService.getCommunityPosts(category: _filterCategory);
       if (mounted) setState(() { _posts = posts; _postsLoading = false; });
     } catch (_) {
-      if (mounted) setState(() { _posts = _demoPosts(); _postsLoading = false; });
+      if (mounted) setState(() { _posts = []; _postsLoading = false; });
     }
   }
 
-  List<LiveSession> _demoSessions() => [
-    LiveSession(id: '1', astrologerId: 'a1', astrologerName: 'Pandit Raj Sharma', title: 'Mercury Retrograde Survival Guide', description: 'Learn how to navigate this challenging period', status: 'live', viewerCount: 234, totalTips: 1250, startedAt: DateTime.now().subtract(const Duration(minutes: 15)).toIso8601String()),
-    LiveSession(id: '2', astrologerId: 'a2', astrologerName: 'Dr. Priya Nair', title: 'Full Moon Tarot Reading', description: 'Special reading for all signs during full moon', status: 'scheduled', viewerCount: 0, totalTips: 0, scheduledAt: DateTime.now().add(const Duration(hours: 2)).toIso8601String()),
-    LiveSession(id: '3', astrologerId: 'a3', astrologerName: 'Acharya Vikram', title: 'Vastu Tips for Home & Office', description: 'Transform your space with ancient Vastu wisdom', status: 'scheduled', viewerCount: 0, totalTips: 0, scheduledAt: DateTime.now().add(const Duration(hours: 5)).toIso8601String()),
-  ];
 
-  List<CommunityPost> _demoPosts() => [
-    CommunityPost(id: '1', authorName: 'Pandit Raj Sharma', authorSign: 'Aries', astrologerName: 'Pandit Raj Sharma', isVerified: true, content: 'Mercury retrograde ends this week! Time to move forward with clarity and confidence. The cosmic energy is shifting — embrace new beginnings. ✨🔮', likesCount: 342, commentsCount: 45, isLiked: false, createdAt: DateTime.now().subtract(const Duration(hours: 2)).toIso8601String()),
-    CommunityPost(id: '2', authorName: 'Priya_Scorpio', authorSign: 'Scorpio', content: 'My consultation with Pandit Raj was incredibly insightful. He predicted my job change 3 months in advance! Highly recommend 🌟', likesCount: 128, commentsCount: 23, isLiked: true, createdAt: DateTime.now().subtract(const Duration(hours: 5)).toIso8601String()),
-    CommunityPost(id: '3', authorName: 'Dr. Priya Nair', astrologerName: 'Dr. Priya Nair', isVerified: true, content: 'Full Moon in Scorpio this weekend — powerful time for transformation, releasing old patterns, and deep healing. Journal your intentions tonight 🌕', likesCount: 567, commentsCount: 89, isLiked: false, createdAt: DateTime.now().subtract(const Duration(hours: 8)).toIso8601String()),
-    CommunityPost(id: '4', authorName: 'AstroLover_Rahul', authorSign: 'Leo', content: 'Which zodiac sign are you and how has your week been? Drop it below! My Leo energy is on fire this week 🔥', likesCount: 234, commentsCount: 156, isLiked: false, createdAt: DateTime.now().subtract(const Duration(days: 1)).toIso8601String()),
-  ];
 
   @override
   Widget build(BuildContext context) {

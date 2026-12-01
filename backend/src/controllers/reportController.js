@@ -189,8 +189,9 @@ exports.unlockReport = async (req, res) => {
     }
 
     // Get report info
-    const reportResult = await client.query('SELECT * FROM reports WHERE id=$1', [report_id]);
-    if (reportResult.rows.length === 0) return res.status(404).json({ success: false, message: 'Report not found' });
+    // Inactive (admin-disabled) reports can't be unlocked any more
+    const reportResult = await client.query('SELECT * FROM reports WHERE id=$1 AND is_active = TRUE', [report_id]);
+    if (reportResult.rows.length === 0) return res.status(404).json({ success: false, message: 'This report is no longer available' });
     const report = reportResult.rows[0];
 
     // Get person details
@@ -298,8 +299,16 @@ exports.getUnlockedReports = async (req, res) => {
 // ── Submit review ─────────────────────────────────────────────────────────────
 exports.submitReview = async (req, res) => {
   try {
-    const { report_id, rating, review_text } = req.body;
-    if (!report_id || !rating) return res.status(400).json({ success: false, message: 'report_id and rating required' });
+    const { report_id, review_text } = req.body;
+    const rating = Number(req.body.rating);
+    if (!report_id || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return res.status(400).json({ success: false, message: 'report_id and a rating from 1 to 5 are required' });
+    }
+    if (review_text != null && String(review_text).length > 2000) {
+      return res.status(400).json({ success: false, message: 'Review is too long (max 2000 characters)' });
+    }
+    const owns = await db.query('SELECT 1 FROM report_unlocks WHERE user_id=$1 AND report_id=$2 LIMIT 1', [req.user.id, report_id]);
+    if (!owns.rows.length) return res.status(403).json({ success: false, message: 'You can only review reports you have unlocked' });
 
     const user = await db.query('SELECT name FROM users WHERE id=$1', [req.user.id]);
     const reviewerName = user.rows[0]?.name || 'Anonymous';

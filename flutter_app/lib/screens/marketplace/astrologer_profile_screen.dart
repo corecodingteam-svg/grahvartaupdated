@@ -7,6 +7,7 @@ import '../../services/socket_service.dart';
 import '../../theme/app_theme.dart';
 import '../consultation/chat_screen.dart';
 import '../consultation/call_screen.dart';
+import '../consultation/consultation_start_sheet.dart';
 import '../../utils/weekly_schedule.dart';
 import '../wallet/wallet_screen.dart';
 
@@ -115,15 +116,10 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
       final data = await ApiService.getAstrologerReviews(_astro.id);
       if (mounted) setState(() { _reviews = data; _loadingReviews = false; });
     } catch (_) {
-      if (mounted) setState(() { _reviews = _demoReviews(); _loadingReviews = false; });
+      if (mounted) setState(() { _reviews = []; _loadingReviews = false; }); // no sample reviews
     }
   }
 
-  List<Review> _demoReviews() => [
-    Review(id: '1', userName: 'Rahul M.', rating: 5, reviewText: 'Absolutely amazing! The reading was spot-on and gave me clarity I needed.', createdAt: '2024-01-15'),
-    Review(id: '2', userName: 'Priya S.', rating: 5, reviewText: 'Very insightful session. Pandit ji explained everything clearly and the predictions came true!', createdAt: '2024-01-10'),
-    Review(id: '3', userName: 'Anonymous', rating: 4, reviewText: 'Good consultation. Would recommend to others looking for genuine astrological guidance.', createdAt: '2024-01-05'),
-  ];
 
   Future<void> _startConsultation(String type) async {
     HapticFeedback.mediumImpact();
@@ -139,6 +135,10 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
       return;
     }
 
+    // Birth details (for the astrologer's kundli) and an optional coupon
+    final start = await showConsultationStartSheet(context, _astro, type);
+    if (start == null || !mounted) return;
+
     // Check wallet balance before starting
     try {
       final walletData = await ApiService.getWallet();
@@ -149,7 +149,8 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
           : type == 'voice'
               ? a.perMinuteRateCall
               : a.perMinuteRateVideo;
-      final minRequired = rate; // minimum 1 minute of balance (same rule as the server)
+      // minimum 1 minute of balance (same rule as the server), after the coupon
+      final minRequired = start.firstMinute(rate);
 
       if (balance < minRequired) {
         if (!mounted) return;

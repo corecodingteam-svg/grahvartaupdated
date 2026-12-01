@@ -361,7 +361,12 @@ class _AstrologerMainScreenState extends State<AstrologerMainScreen> with Single
                     const SizedBox(height: 8),
                     Text(userName, style: TextStyle(color: context.clr.txtPrimary, fontSize: 22, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
-                    Text('₹$rate/min', style: TextStyle(color: context.clr.txtSecondary, fontSize: 14)),
+                    Text(req['scheduled_session_id'] != null ? 'Booked session · ${req['booked_minutes'] ?? ''} min (prepaid)' : '₹$rate/min',
+                        style: TextStyle(color: req['scheduled_session_id'] != null ? context.clr.success : context.clr.txtSecondary, fontSize: 14, fontWeight: FontWeight.w600)),
+                    if (req['intake'] is Map) ...[
+                      const SizedBox(height: 14),
+                      _intakeSummary(context, Map<String, dynamic>.from(req['intake'] as Map)),
+                    ],
                     const SizedBox(height: 24),
                     Row(children: [
                       Expanded(
@@ -403,6 +408,29 @@ class _AstrologerMainScreenState extends State<AstrologerMainScreen> with Single
           ),
         ),
       ),
+    );
+  }
+
+  /// Birth details the user shared with the request (name, age, date/time/place of birth).
+  Widget _intakeSummary(BuildContext context, Map<String, dynamic> i) {
+    Widget row(IconData icon, String text) => Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(children: [
+            Icon(icon, size: 14, color: context.clr.txtMuted),
+            const SizedBox(width: 6),
+            Expanded(child: Text(text, style: TextStyle(color: context.clr.txtSecondary, fontSize: 12))),
+          ]),
+        );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: context.clr.border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('${i['name'] ?? ''}${i['age'] != null ? ' · Age ${i['age']}' : ''}${i['gender'] != null ? ' · ${i['gender']}' : ''}',
+            style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: 13)),
+        row(Icons.cake_outlined, '${i['dob'] ?? ''}  ${i['tob'] ?? '(time not known)'}'),
+        row(Icons.location_on_outlined, '${i['place'] ?? ''}'),
+      ]),
     );
   }
 }

@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../config/database');
+const { uploadUrl } = require('../utils/publicUrl');
 
 const ZODIAC_SIGNS = [
   { name: 'Capricorn', start: [12, 22], end: [1, 19] },
@@ -149,13 +150,32 @@ exports.updateProfile = async (req, res) => {
     if (name !== undefined && (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 100)) {
       return res.status(400).json({ success: false, message: 'Name must be 2–100 characters' });
     }
-    const sunSign = date_of_birth ? getSunSign(date_of_birth) : req.user.sun_sign;
+    const { bio } = req.body;
+    if (bio !== undefined && (typeof bio !== 'string' || bio.length > 2000)) {
+      return res.status(400).json({ success: false, message: 'Bio must be text up to 2000 characters' });
+    }
 
+    // Only change the fields the client actually sent (a partial update such as
+    // the astrologer app's {bio} used to null out everything else and fail).
+    const sets = [];
+    const params = [];
+    const set = (col, val) => { params.push(val); sets.push(`${col}=$${params.length}`); };
+    if (name !== undefined) set('name', name.trim());
+    if (date_of_birth !== undefined) { set('date_of_birth', date_of_birth || null); set('sun_sign', date_of_birth ? getSunSign(date_of_birth) : null); }
+    if (time_of_birth !== undefined) set('time_of_birth', time_of_birth || null);
+    if (birth_place !== undefined) set('birth_place', birth_place || null);
+    if (avatar_url) set('avatar_url', avatar_url);
+    if (sets.length) {
+      params.push(req.user.id);
+      await db.query(`UPDATE users SET ${sets.join(', ')}, updated_at=NOW() WHERE id=$${params.length}`, params);
+    }
+    // The astrologer app edits its public bio through this same endpoint
+    if (bio !== undefined) {
+      await db.query('UPDATE astrologers SET bio=$1 WHERE user_id=$2', [bio.trim(), req.user.id]);
+    }
     const result = await db.query(
-      `UPDATE users SET name=$1, date_of_birth=$2, time_of_birth=$3, birth_place=$4, sun_sign=$5,
-       avatar_url=COALESCE($6, avatar_url), updated_at=NOW()
-       WHERE id=$7 RETURNING id, email, name, avatar_url, date_of_birth, time_of_birth, birth_place, sun_sign, subscription_plan`,
-      [name, date_of_birth || null, time_of_birth || null, birth_place || null, sunSign, avatar_url || null, req.user.id]
+      'SELECT id, email, name, avatar_url, date_of_birth, time_of_birth, birth_place, sun_sign, subscription_plan FROM users WHERE id=$1',
+      [req.user.id]
     );
 
     res.json({ success: true, data: result.rows[0] });
@@ -168,7 +188,7 @@ exports.uploadAvatar = async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ success: false, message: 'No file uploaded' });
 
-    const avatarUrl = `${process.env.BASE_URL || 'https://api.astrovaak.online'}/uploads/avatars/${req.file.filename}`;
+    const avatarUrl = uploadUrl('avatars', req.file.filename);
 
     await db.query('UPDATE users SET avatar_url=$1, updated_at=NOW() WHERE id=$2', [avatarUrl, req.user.id]);
     // Keep astrologers table in sync so a.* returns the correct avatar

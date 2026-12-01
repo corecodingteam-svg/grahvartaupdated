@@ -12,9 +12,15 @@ import '../marketplace/marketplace_screen.dart';
 import '../live/live_screen.dart';
 import '../kundli/kundli_screen.dart';
 import '../reports/reports_screen.dart';
+import '../offers/coupons_screen.dart';
 
 // Global notifier to switch tabs from anywhere
 final mainTabNotifier = ValueNotifier<int>(0);
+
+/// Tab indexes for [mainTabNotifier].
+class MainTabs {
+  static const coupons = 5;
+}
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -34,6 +40,7 @@ class _MainScreenState extends State<MainScreen> {
     ReportsScreen(),
     LiveScreen(),
     KundliScreen(),
+    CouponsScreen(),
   ];
 
   @override
@@ -117,6 +124,7 @@ class _MainScreenState extends State<MainScreen> {
               _navItem(icon: Icons.article_rounded, index: 2, label: 'Reports'),
               _navItem(icon: Icons.live_tv_rounded, index: 3, label: 'Live', badge: '2'),
               _navItem(icon: Icons.auto_awesome, index: 4, label: 'Kundli'),
+              _navItem(icon: Icons.local_offer_rounded, index: 5, label: 'Coupons'),
             ],
           ),
         ),
@@ -140,7 +148,7 @@ class _MainScreenState extends State<MainScreen> {
       onTap: () => setState(() { _visited.add(index); _currentIndex = index; mainTabNotifier.value = index; }),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected ? context.clr.accent : Colors.transparent,
           borderRadius: BorderRadius.circular(20),

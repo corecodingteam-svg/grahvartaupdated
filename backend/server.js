@@ -92,6 +92,10 @@ app.use('/api/family-members', require('./src/routes/familyMembers'));
 app.use('/api/reports', require('./src/routes/reports'));
 app.use('/api/admin', require('./src/routes/admin'));
 app.use('/api/hirings', require('./src/routes/hirings'));
+app.use('/api/coupons', require('./src/routes/coupons'));
+app.use('/api/scheduled-sessions', require('./src/routes/scheduledSessions'));
+app.use('/api/poojas', require('./src/routes/poojas'));
+app.use('/api/kundli', require('./src/routes/kundli'));
 
 // Health
 app.get('/health', (_, res) => res.json({ success: true, message: 'Astro Talk API v2', ts: new Date() }));
@@ -99,6 +103,12 @@ app.get('/health', (_, res) => res.json({ success: true, message: 'Astro Talk AP
 // Socket.io
 const { initSocket } = require('./src/socket/index');
 initSocket(io);
+require('./src/utils/scheduledSessions').setIo(io);
+
+// Advance bookings: reminders, expiry (refund) of unclaimed sessions, closing past slots
+cron.schedule('* * * * *', async () => {
+  await require('./src/utils/scheduledSessions').runScheduler();
+});
 
 // Cron: daily horoscope push at 7am
 cron.schedule('0 7 * * *', async () => {
