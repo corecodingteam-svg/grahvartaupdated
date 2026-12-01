@@ -261,8 +261,9 @@ function initSocket(io) {
 
           // Notify astrologer of any pending queued consultations
           const queued = await db.query(
-            `SELECT c.*, u.name as user_name FROM consultations c
+            `SELECT c.*, u.name as user_name, pb.pooja_name FROM consultations c
              JOIN users u ON c.user_id = u.id
+             LEFT JOIN pooja_bookings pb ON pb.id = c.pooja_booking_id
              WHERE c.astrologer_id = $1 AND c.status = 'queued'`,
             [socket.astrologerId]
           );
@@ -275,6 +276,8 @@ function initSocket(io) {
               rate: c.per_minute_rate,
               intake: c.intake || null,
               scheduled_session_id: c.scheduled_session_id || null,
+              pooja_booking_id: c.pooja_booking_id || null,
+              pooja_name: c.pooja_name || null,
             });
           }
         }
@@ -673,8 +676,12 @@ function initSocket(io) {
           }
         } else if (c0.pooja_booking_id) {
           // Pooja video call: charged upfront with the pooja, so no per-minute billing at all —
-          // only the call timer runs (safety limit 4 hours, the length of the join window)
-          prepaid = { poojaBookingId: c0.pooja_booking_id, maxSeconds: 4 * 3600 };
+          // only the call timer runs, and the call ends when the pooja's time is over
+          // (its duration set by the admin + 15 min grace; 4 h when no duration is set)
+          const pr = await db.query('SELECT * FROM pooja_bookings WHERE id = $1', [c0.pooja_booking_id]).catch(() => ({ rows: [] }));
+          const w = pr.rows[0] ? require('../controllers/poojaController').poojaJoinWindow(pr.rows[0]) : null;
+          const left = w?.join_closes_at ? Math.floor((new Date(w.join_closes_at).getTime() - Date.now()) / 1000) : 4 * 3600;
+          prepaid = { poojaBookingId: c0.pooja_booking_id, maxSeconds: Math.min(Math.max(left, 60), 10 * 3600) };
         }
 
         // Start billing engine

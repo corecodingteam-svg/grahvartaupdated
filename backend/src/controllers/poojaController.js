@@ -12,9 +12,10 @@ function push(...args) {
 }
 
 /**
- * When the user can join a pooja's video call: from 15 minutes before the set pooja time until
- * 4 hours after it; without a set time, all of the preferred day (India time). Needs an assigned
- * astrologer and a booking that is not cancelled / completed.
+ * When the user can join a pooja's video call: from 15 minutes before the set pooja time until the
+ * booking's duration (set by the admin) plus 15 minutes of grace — 4 hours when no duration is set;
+ * without a set time, all of the preferred day (India time). Needs an assigned astrologer and a
+ * booking that is not cancelled / completed.
  */
 const IST_MS = 5.5 * 3600e3;
 function poojaJoinWindow(b) {
@@ -23,7 +24,8 @@ function poojaJoinWindow(b) {
   if (b.scheduled_for) {
     const t = new Date(b.scheduled_for).getTime();
     opens = new Date(t - 15 * 60e3);
-    closes = new Date(t + 4 * 3600e3);
+    const mins = parseInt(b.duration_minutes, 10);
+    closes = new Date(t + (mins > 0 ? (mins + 15) * 60e3 : 4 * 3600e3));
   } else if (b.preferred_date) {
     const d = new Date(b.preferred_date);
     const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -36,6 +38,15 @@ function poojaJoinWindow(b) {
   return { join_opens_at: opens, join_closes_at: closes, can_join };
 }
 exports.poojaJoinWindow = poojaJoinWindow;
+
+/** "Approx 2.5 hours" / "90 min" → minutes (to pre-fill the admin's duration), else null. */
+function minutesFromText(t) {
+  const s = String(t || '').toLowerCase();
+  const h = /([\d.]+)\s*(hours?|hrs?)/.exec(s);
+  if (h) return Math.round(parseFloat(h[1]) * 60);
+  const m = /(\d+)\s*(minutes?|mins?)/.exec(s);
+  return m ? parseInt(m[1], 10) : null;
+}
 
 const lines = (t) => (t ? String(t).split('\n').map(s => s.trim()).filter(Boolean) : []);
 const publicPooja = (p) => ({ ...p, price: parseFloat(p.price), benefits: lines(p.benefits), includes: lines(p.includes) });
@@ -256,13 +267,14 @@ exports.adminListBookings = async (req, res) => {
     const lim = Math.min(parseInt(limit, 10) || 50, 200);
     const off = (Math.max(parseInt(page, 10) || 1, 1) - 1) * lim;
     const [rows, count, stats] = await Promise.all([
-      db.query(`SELECT b.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, a.display_name AS astrologer_name
-                FROM pooja_bookings b JOIN users u ON u.id = b.user_id LEFT JOIN astrologers a ON a.id = b.astrologer_id ${w}
+      db.query(`SELECT b.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, a.display_name AS astrologer_name, p.duration AS catalog_duration
+                FROM pooja_bookings b JOIN users u ON u.id = b.user_id LEFT JOIN astrologers a ON a.id = b.astrologer_id LEFT JOIN poojas p ON p.id = b.pooja_id ${w}
                 ORDER BY b.created_at DESC LIMIT ${lim} OFFSET ${off}`, params),
       db.query(`SELECT COUNT(*) FROM pooja_bookings b JOIN users u ON u.id = b.user_id ${w}`, params),
       db.query(`SELECT status, COUNT(*)::int AS n FROM pooja_bookings GROUP BY status`),
     ]);
-    res.json({ success: true, data: rows.rows, total: parseInt(count.rows[0].count, 10), stats: Object.fromEntries(stats.rows.map(r => [r.status, r.n])) });
+    const data = rows.rows.map(r => ({ ...r, catalog_duration_minutes: minutesFromText(r.catalog_duration) }));
+    res.json({ success: true, data, total: parseInt(count.rows[0].count, 10), stats: Object.fromEntries(stats.rows.map(r => [r.status, r.n])) });
   } catch (err) {
     console.error('admin pooja bookings:', err);
     res.status(500).json({ success: false, message: 'Server error' });
@@ -275,6 +287,10 @@ exports.adminUpdateBooking = async (req, res) => {
     const b = req.body || {};
     if (b.status && !['pending', 'confirmed', 'completed', 'cancelled'].includes(b.status)) return res.status(400).json({ success: false, message: 'Unknown status' });
     if (b.video_url && !/^https?:\/\//i.test(b.video_url)) return res.status(400).json({ success: false, message: 'Video link must be an http(s) URL' });
+    if (b.duration_minutes != null && b.duration_minutes !== '') {
+      const d = parseInt(b.duration_minutes, 10);
+      if (!(d >= 15 && d <= 600)) return res.status(400).json({ success: false, message: 'Duration must be 15 minutes to 10 hours' });
+    }
     let astro = null;
     if (b.astrologer_id) {
       const a = await db.query(`SELECT id, user_id, display_name FROM astrologers WHERE id = $1 AND status = 'approved' AND COALESCE(is_banned, FALSE) = FALSE`, [b.astrologer_id]);
@@ -293,6 +309,7 @@ exports.adminUpdateBooking = async (req, res) => {
       if (b.scheduled_for !== undefined) set('scheduled_for', b.scheduled_for ? new Date(b.scheduled_for) : null);
       if (b.admin_notes !== undefined) set('admin_notes', b.admin_notes ? String(b.admin_notes).slice(0, 2000) : null);
       if (b.video_url !== undefined) set('video_url', b.video_url || null);
+      if (b.duration_minutes !== undefined) set('duration_minutes', b.duration_minutes === null || b.duration_minutes === '' ? null : parseInt(b.duration_minutes, 10));
       if (b.astrologer_id !== undefined && (b.astrologer_id || null) !== (bk.astrologer_id || null)) {
         set('astrologer_id', b.astrologer_id || null);
         set('assigned_at', b.astrologer_id ? new Date() : null);
@@ -342,7 +359,7 @@ exports.assignedToMe = async (req, res) => {
     const past = req.query.scope === 'past';
     const r = await db.query(
       `SELECT b.id, b.booking_no, b.pooja_name, b.status, b.devotee_name, b.gotra, b.date_of_birth, b.birth_time, b.birth_place,
-              b.family_members, b.sankalp, b.preferred_date, b.scheduled_for, b.admin_notes, b.phone, b.created_at, b.assigned_at,
+              b.family_members, b.sankalp, b.preferred_date, b.scheduled_for, b.duration_minutes, b.admin_notes, b.phone, b.created_at, b.assigned_at,
               p.image_url, u.name AS user_name
        FROM pooja_bookings b LEFT JOIN poojas p ON p.id = b.pooja_id JOIN users u ON u.id = b.user_id
        WHERE b.astrologer_id = $1 AND b.status ${past ? "IN ('completed', 'cancelled')" : "IN ('pending', 'confirmed')"}
