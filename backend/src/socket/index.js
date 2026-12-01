@@ -585,7 +585,7 @@ function initSocket(io) {
           [consultation_id]
         );
         if (busy.rows.length) {
-          return socket.emit('error', { code: 'already_in_session', message: 'Finish your current consultation before accepting another.' });
+          return socket.emit('consultation_unavailable', { consultation_id, code: 'already_in_session', message: 'Finish your current consultation before accepting another.' });
         }
         const now = new Date();
         // Only a still-queued request can be accepted (also prevents a double
@@ -594,7 +594,10 @@ function initSocket(io) {
           `UPDATE consultations SET status='active', started_at=$1 WHERE id=$2 AND status='queued' RETURNING *`,
           [now, consultation_id]
         );
-        if (!consult.rows.length) return;
+        if (!consult.rows.length) {
+          // Already cancelled / accepted / timed out: say so instead of ignoring the tap
+          return socket.emit('consultation_unavailable', { consultation_id, message: 'This request is no longer available. The user may have left.' });
+        }
 
         await db.query(`UPDATE consultation_queue SET status='called' WHERE consultation_id=$1`, [consultation_id]);
 
