@@ -1,14 +1,22 @@
 /**
  * KundliPro client (multi-tenant API, server-to-server).
- *   KUNDLI_PRO_URL      e.g. https://kundli.grahvarta.com  (no trailing /v1)
- *   KUNDLI_PRO_API_KEY  the tenant key from `scripts/tenant.py create grahvarta "GrahVarta"`
- * The key never leaves the backend; apps call /api/kundli/* which proxies here.
+ *   KUNDLI_PRO_URL            e.g. https://kundli.grahvarta.com  (no trailing /v1)
+ *   KUNDLI_PRO_CLIENT_ID      the tenant's Client ID (kp_xxxxxxxx), from the KundliPro console's
+ *   KUNDLI_PRO_CLIENT_SECRET  Tenants page (the secret is shown once there)
+ * Older setups have one KUNDLI_PRO_API_KEY (kp_<id>_<secret>); it is split into the two.
+ * The credentials never leave the backend; apps call /api/kundli/* which proxies here.
  */
 const crypto = require('crypto');
 const db = require('../config/database');
 
 const BASE = () => (process.env.KUNDLI_PRO_URL || '').replace(/\/+$/, '');
-const KEY = () => process.env.KUNDLI_PRO_API_KEY || '';
+function credentials() {
+  const id = (process.env.KUNDLI_PRO_CLIENT_ID || '').trim();
+  const secret = (process.env.KUNDLI_PRO_CLIENT_SECRET || '').trim();
+  if (id && secret) return { id, secret };
+  const m = /^(kp_[0-9a-f]{8})_(.+)$/.exec((process.env.KUNDLI_PRO_API_KEY || '').trim());
+  return m ? { id: m[1], secret: m[2] } : null;
+}
 const TIMEOUT_MS = parseInt(process.env.KUNDLI_PRO_TIMEOUT_MS || '20000', 10);
 const CACHE_HOURS = 24;
 
@@ -20,17 +28,22 @@ class KundliError extends Error {
   }
 }
 
-const configured = () => !!(BASE() && KEY());
+const configured = () => !!(BASE() && credentials());
 
 async function call(path, { method = 'GET', body, tenantUser, lang = 'en', accept = 'application/json' } = {}) {
   if (!configured()) throw new KundliError('Kundli service is not configured', 503, 'kundli_not_configured');
+  const creds = credentials();
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
     const res = await fetch(`${BASE()}${path}`, {
       method,
       headers: {
-        'X-Api-Key': KEY(),
+        'X-Client-Id': creds.id,
+        'X-Client-Secret': creds.secret,
+        // Same credentials in the older single-key form, so this works with a KundliPro that
+        // still reads X-Api-Key (newer ones ignore it). Drop once every KundliPro is updated.
+        'X-Api-Key': `${creds.id}_${creds.secret}`,
         ...(tenantUser ? { 'X-Tenant-User': String(tenantUser).replace(/[^A-Za-z0-9_.:@-]/g, '').slice(0, 64) } : {}),
         'Accept-Language': lang,
         Accept: accept,
