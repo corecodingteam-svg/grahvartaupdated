@@ -179,10 +179,10 @@ function BookingModal({ b, onClose, onSaved }) {
           <div><label className="text-xs text-text-muted">Pooja duration (the video call can be joined from 15 min before the start until it ends, + 15 min grace)</label>
             <select className={input} value={f.duration_minutes} onChange={e => setF({ ...f, duration_minutes: e.target.value })}>
               <option value="">Not set (4 hours)</option>
-              {[30, 45, 60, 90, 120, 150, 180, 240, 300, 360].map(m => (
+              {[15, 20, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360].map(m => (
                 <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} hour${m === 60 ? '' : 's'}`}{b.catalog_duration_minutes === m ? ' (catalog)' : ''}</option>
               ))}
-              {f.duration_minutes && ![30, 45, 60, 90, 120, 150, 180, 240, 300, 360].includes(Number(f.duration_minutes)) && <option value={f.duration_minutes}>{f.duration_minutes} min</option>}
+              {f.duration_minutes && ![15, 20, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360].includes(Number(f.duration_minutes)) && <option value={f.duration_minutes}>{f.duration_minutes} min</option>}
             </select>
           </div>
           <div><label className="text-xs text-text-muted">Message to the user</label><textarea rows={3} className={input} value={f.admin_notes} onChange={e => setF({ ...f, admin_notes: e.target.value })} placeholder="e.g. Pandit ji will call you before the pooja" /></div>
