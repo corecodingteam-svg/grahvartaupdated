@@ -61,7 +61,7 @@ async function call(path, { method = 'GET', body, tenantUser, lang = 'en', accep
 function birthFromIntake(intake) {
   if (!intake?.dob) throw new KundliError('Date of birth is missing', 400, 'kundli_missing_birth');
   if (intake.lat == null || intake.lon == null) {
-    throw new KundliError('Birth place was not picked from the list, so its location is unknown. Ask the user to pick the place again.', 400, 'kundli_missing_place');
+    throw new KundliError('We could not find the birth place on the map. Ask the user to check the place of birth in their profile.', 400, 'kundli_missing_place');
   }
   return {
     date: intake.dob,
@@ -71,9 +71,35 @@ function birthFromIntake(intake) {
   };
 }
 
+/**
+ * Birth place typed as text (e.g. from the user's profile) has no location: look it up in
+ * KundliPro's place search and use the best match. Tries the full text, then the part before
+ * the first comma ("Jaipur, Rajasthan" → "Jaipur"). Remembered in memory per place text.
+ */
+const placeCache = new Map();
+async function locate(intake) {
+  if (!intake || (intake.lat != null && intake.lon != null) || !String(intake.place || '').trim()) return intake;
+  const text = String(intake.place).trim();
+  const keyText = text.toLowerCase();
+  let hit = placeCache.get(keyText);
+  if (hit === undefined) {
+    hit = null;
+    for (const q of [...new Set([text, text.split(',')[0].trim()])].filter(x => x.length >= 2)) {
+      const items = await searchPlaces(q.slice(0, 100), { limit: 1 }).catch(() => []);
+      if (items[0]?.latitude != null) {
+        hit = { lat: items[0].latitude, lon: items[0].longitude, tz: items[0].timezone || 'Asia/Kolkata' };
+        break;
+      }
+    }
+    if (placeCache.size > 5000) placeCache.clear();
+    placeCache.set(keyText, hit);
+  }
+  return hit ? { ...intake, ...hit } : intake;
+}
+
 /** The complete kundli (chart, vargas, dashas, panchang, transits, ashtakavarga, findings, report). Cached for a day. */
 async function fullKundli(intake, { tenantUser, lang = 'en' } = {}) {
-  const birth = birthFromIntake(intake);
+  const birth = birthFromIntake(await locate(intake));
   const key = crypto.createHash('sha256').update(JSON.stringify({ birth, lang, v: 1 })).digest('hex');
   const hit = await db.query(`SELECT data FROM kundli_cache WHERE cache_key = $1 AND created_at > NOW() - make_interval(hours => $2)`, [key, CACHE_HOURS]).catch(() => ({ rows: [] }));
   if (hit.rows.length) return hit.rows[0].data;
@@ -88,7 +114,7 @@ async function fullKundli(intake, { tenantUser, lang = 'en' } = {}) {
 }
 
 async function chartImage(intake, { division = 1, style = 'north', theme = 'light', tenantUser, lang = 'en' } = {}) {
-  const birth = birthFromIntake(intake);
+  const birth = birthFromIntake(await locate(intake));
   return call('/v1/tenant/kundli/image', {
     method: 'POST', body: { birth, division, style, theme, format: 'svg' }, tenantUser, lang, accept: 'image/svg+xml',
   });
@@ -99,4 +125,4 @@ async function searchPlaces(q, { lang = 'en', limit = 10 } = {}) {
   return out.data?.items || [];
 }
 
-module.exports = { KundliError, configured, fullKundli, chartImage, searchPlaces, birthFromIntake };
+module.exports = { KundliError, configured, fullKundli, chartImage, searchPlaces, birthFromIntake, locate };
