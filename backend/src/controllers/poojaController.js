@@ -289,7 +289,7 @@ exports.adminUpdateBooking = async (req, res) => {
     if (b.video_url && !/^https?:\/\//i.test(b.video_url)) return res.status(400).json({ success: false, message: 'Video link must be an http(s) URL' });
     if (b.duration_minutes != null && b.duration_minutes !== '') {
       const d = parseInt(b.duration_minutes, 10);
-      if (!(d >= 15 && d <= 600)) return res.status(400).json({ success: false, message: 'Duration must be 15 minutes to 10 hours' });
+      if (!(d >= 5 && d <= 600)) return res.status(400).json({ success: false, message: 'Duration must be 5 minutes to 10 hours' });
     }
     let astro = null;
     if (b.astrologer_id) {

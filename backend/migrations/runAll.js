@@ -50,6 +50,7 @@ const migrations = [
   '043_password_resets.sql',
   '044_consultation_pooja_link.sql',
   '045_pooja_booking_duration.sql',
+  '046_pooja_duration_min_5.sql',
 ];
 
 // Migrations that existed before the _migrations tracking table was introduced.
