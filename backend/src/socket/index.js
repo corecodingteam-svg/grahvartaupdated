@@ -308,7 +308,36 @@ function initSocket(io) {
           astrologer_id = s.astrologer_id;
           type = s.type;
         }
-        console.log(`[request_consultation] user=${userId} astrologer_id=${astrologer_id} type=${type}${booked ? ` booking=${booked.id}` : ''}`);
+        // Pooja video call: the user joins at the pooja time; the assigned astrologer accepts. Free (prepaid pooja).
+        let pooja = null;
+        if (!booked && args.pooja_booking_id) {
+          const pr = await db.query('SELECT * FROM pooja_bookings WHERE id = $1 AND user_id = $2', [args.pooja_booking_id, userId]);
+          const pb = pr.rows[0];
+          if (!pb) return socket.emit('error', { message: 'Pooja booking not found', code: 'booking_not_found' });
+          const w = require('../controllers/poojaController').poojaJoinWindow(pb);
+          if (!w.can_join) {
+            const msg = !pb.astrologer_id ? 'An astrologer has not been assigned to this pooja yet'
+              : !['pending', 'confirmed'].includes(pb.status) ? 'This pooja cannot be joined'
+              : w.join_opens_at && new Date() < w.join_opens_at ? `You can join from ${Sched.fmtWhen(w.join_opens_at)}`
+              : 'The time for this pooja is over';
+            socket.emit('consultation_unavailable', { reason: 'booking_not_joinable', message: msg, pooja_booking_id: pb.id });
+            return socket.emit('error', { message: msg, code: 'booking_not_joinable' });
+          }
+          const tob = pb.birth_time ? String(pb.birth_time).slice(0, 5) : null;
+          const dob = pb.date_of_birth ? new Date(pb.date_of_birth) : null;
+          pooja = {
+            ...pb,
+            intake: dob && pb.birth_place ? {
+              name: pb.devotee_name,
+              dob: `${dob.getFullYear()}-${String(dob.getMonth() + 1).padStart(2, '0')}-${String(dob.getDate()).padStart(2, '0')}`,
+              tob, place: pb.birth_place,
+            } : null,
+          };
+          astrologer_id = pb.astrologer_id;
+          type = 'video';
+        }
+        const prepaid = booked || pooja; // already paid: no per-minute charge, no balance check
+        console.log(`[request_consultation] user=${userId} astrologer_id=${astrologer_id} type=${type}${booked ? ` booking=${booked.id}` : ''}${pooja ? ` pooja=${pooja.id}` : ''}`);
 
         // Birth details for the astrologer ("Open Kundli")
         const [intake, intakeErr] = cleanIntake(args.intake, { required: false });
@@ -317,7 +346,7 @@ function initSocket(io) {
         // One coupon per call/chat (not for already-paid bookings)
         let couponRow = null;
         let couponBenefit = null;
-        if (args.coupon_code && !booked) {
+        if (args.coupon_code && !prepaid) {
           try {
             const v = await coupons.validateCoupon({ code: args.coupon_code, userId, context: 'consultation', consultationType: type });
             couponRow = v.coupon;
@@ -416,11 +445,11 @@ function initSocket(io) {
         else if (astro.blocked) unavailable = { reason: 'blocked', message: `${astro.display_name} is not available for consultations with you.` };
         else if (astro.is_banned || isOnHold(astro.astro_hold_until)) unavailable = { reason: 'astrologer_unavailable', message: `${astro.display_name} is not available right now.` };
         else if (!astro.is_online || !astro.is_available) unavailable = { reason: 'astrologer_offline', message: `${astro.display_name} is offline right now. Please try again later.` };
-        else if (!astro.channel_available && !booked) unavailable = { reason: 'channel_unavailable', message: `${astro.display_name} is not taking ${typeLabel} right now.` };
-        if (unavailable && booked && unavailable.reason === 'astrologer_offline') {
+        else if (!astro.channel_available && !prepaid) unavailable = { reason: 'channel_unavailable', message: `${astro.display_name} is not taking ${typeLabel} right now.` };
+        if (unavailable && prepaid && unavailable.reason === 'astrologer_offline') {
           // Nudge the booked astrologer
           const au = await db.query('SELECT user_id FROM astrologers WHERE id = $1', [astrologer_id]);
-          if (au.rows.length) sendPushNotification([au.rows[0].user_id], 'Your client is waiting ⏰', `${socket.user.name} is ready for the booked ${typeLabel.replace(/s$/, '')} session. Please go online now.`, { type: 'scheduled_session', session_id: booked.id }).catch(() => {});
+          if (au.rows.length) sendPushNotification([au.rows[0].user_id], 'Your client is waiting ⏰', `${socket.user.name} is ready for the ${pooja ? `${pooja.pooja_name} video call` : `booked ${typeLabel.replace(/s$/, '')} session`}. Please go online now.`, { type: 'scheduled_session', session_id: booked.id }).catch(() => {});
           unavailable.message = `${astro.display_name} is not online yet. We have notified them — please try again in a minute.`;
         }
         if (unavailable) {
@@ -433,16 +462,16 @@ function initSocket(io) {
         if (couponBenefit?.kind === 'free_minutes') firstMinute = 0;
         else if (couponBenefit?.kind === 'percent') firstMinute = rate - Math.min((rate * couponBenefit.percent) / 100, couponBenefit.cap ?? Infinity);
         else if (couponBenefit?.kind === 'flat') firstMinute = rate - Math.min(rate, couponBenefit.flat);
-        if (!booked && balance < firstMinute) {
+        if (!prepaid && balance < firstMinute) {
           return socket.emit('insufficient_balance', { required: firstMinute, balance });
         }
 
         // Create consultation record (a booked session is prepaid: rate 0)
         const consultation = await db.query(
-          `INSERT INTO consultations (user_id, astrologer_id, type, status, per_minute_rate, session_token, coupon_id, intake, scheduled_session_id)
-           VALUES ($1, $2, $3, 'queued', $4, $5, $6, $7, $8) RETURNING *`,
-          [userId, astrologer_id, type, booked ? 0 : astro.rate, require('uuid').v4(), couponRow?.id || null,
-           JSON.stringify(intake || booked?.intake || null), booked?.id || null]
+          `INSERT INTO consultations (user_id, astrologer_id, type, status, per_minute_rate, session_token, coupon_id, intake, scheduled_session_id, pooja_booking_id)
+           VALUES ($1, $2, $3, 'queued', $4, $5, $6, $7, $8, $9) RETURNING *`,
+          [userId, astrologer_id, type, prepaid ? 0 : astro.rate, require('uuid').v4(), couponRow?.id || null,
+           JSON.stringify(intake || prepaid?.intake || null), booked?.id || null, pooja?.id || null]
         );
         const consultationId = consultation.rows[0].id;
 
@@ -471,6 +500,7 @@ function initSocket(io) {
           astrologer: astro,
           coupon: couponRow ? { code: couponRow.code, summary: couponBenefit.summary } : null,
           scheduled_session_id: booked?.id || null,
+          pooja_booking_id: pooja?.id || null,
         });
 
         // Notify astrologer via socket (if online) — retry once after 2s in case set_role is still resolving
@@ -485,10 +515,12 @@ function initSocket(io) {
               consultation_id: consultationId,
               user: socket.user,
               type,
-              rate: booked ? 0 : astro.rate,
-              intake: intake || booked?.intake || null,
+              rate: prepaid ? 0 : astro.rate,
+              intake: intake || prepaid?.intake || null,
               scheduled_session_id: booked?.id || null,
               booked_minutes: booked ? Math.ceil(booked.seconds_remaining / 60) : null,
+              pooja_booking_id: pooja?.id || null,
+              pooja_name: pooja?.pooja_name || null,
             });
             return true;
           }
@@ -639,6 +671,10 @@ function initSocket(io) {
             Sched.broadcast(bs.id).catch(() => {});
             prepaid = { scheduledSessionId: bs.id, maxSeconds: Math.max(60, bs.duration_minutes * 60 - bs.used_seconds) };
           }
+        } else if (c0.pooja_booking_id) {
+          // Pooja video call: charged upfront with the pooja, so no per-minute billing at all —
+          // only the call timer runs (safety limit 4 hours, the length of the join window)
+          prepaid = { poojaBookingId: c0.pooja_booking_id, maxSeconds: 4 * 3600 };
         }
 
         // Start billing engine

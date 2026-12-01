@@ -8,7 +8,8 @@ class BillingEngine {
    * opts.coupon   { id, kind: 'free_minutes'|'percent'|'flat', free_minutes, percent, cap, flat }
    *               The user pays less; the astrologer still earns on the full rate (the platform
    *               bears the discount).
-   * opts.prepaid  { scheduledSessionId, maxSeconds } — a booked (already paid) session: nothing
+   * opts.prepaid  { scheduledSessionId | poojaBookingId, maxSeconds } — a booked or pooja (already
+   *               paid) call: nothing
    *               is charged per minute; it ends by itself after maxSeconds, and the astrologer is
    *               paid when the booking completes (utils/scheduledSessions).
    */
@@ -315,7 +316,7 @@ class BillingEngine {
       const durationMin = Math.ceil((durationSeconds || 0) / 60);
       const amount = parseFloat(totalCharged || 0).toFixed(2);
       const earned = this.prepaid
-        ? 'booked session'
+        ? (this.prepaid.poojaBookingId ? 'pooja (prepaid)' : 'booked session')
         : `₹${(this.astrologerEarned || parseFloat(totalCharged || 0) * 0.8).toFixed(2)}`;
 
       // Notify user

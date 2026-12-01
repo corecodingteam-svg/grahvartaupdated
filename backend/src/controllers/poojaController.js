@@ -11,6 +11,32 @@ function push(...args) {
   return sendPushNotification(...args).catch(() => {});
 }
 
+/**
+ * When the user can join a pooja's video call: from 15 minutes before the set pooja time until
+ * 4 hours after it; without a set time, all of the preferred day (India time). Needs an assigned
+ * astrologer and a booking that is not cancelled / completed.
+ */
+const IST_MS = 5.5 * 3600e3;
+function poojaJoinWindow(b) {
+  let opens = null;
+  let closes = null;
+  if (b.scheduled_for) {
+    const t = new Date(b.scheduled_for).getTime();
+    opens = new Date(t - 15 * 60e3);
+    closes = new Date(t + 4 * 3600e3);
+  } else if (b.preferred_date) {
+    const d = new Date(b.preferred_date);
+    const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const startIst = new Date(`${ymd}T00:00:00Z`).getTime() - IST_MS; // midnight in India
+    opens = new Date(startIst);
+    closes = new Date(startIst + 24 * 3600e3);
+  }
+  const now = Date.now();
+  const can_join = !!(b.astrologer_id && ['pending', 'confirmed'].includes(b.status) && opens && now >= opens.getTime() && now < closes.getTime());
+  return { join_opens_at: opens, join_closes_at: closes, can_join };
+}
+exports.poojaJoinWindow = poojaJoinWindow;
+
 const lines = (t) => (t ? String(t).split('\n').map(s => s.trim()).filter(Boolean) : []);
 const publicPooja = (p) => ({ ...p, price: parseFloat(p.price), benefits: lines(p.benefits), includes: lines(p.includes) });
 
@@ -109,12 +135,12 @@ exports.book = async (req, res) => {
 exports.myBookings = async (req, res) => {
   try {
     const r = await db.query(
-      `SELECT b.*, p.image_url, p.slug, a.display_name AS astrologer_name
+      `SELECT b.*, p.image_url, p.slug, a.display_name AS astrologer_name, a.avatar_url AS astrologer_avatar
        FROM pooja_bookings b LEFT JOIN poojas p ON p.id = b.pooja_id LEFT JOIN astrologers a ON a.id = b.astrologer_id
        WHERE b.user_id = $1 ORDER BY b.created_at DESC LIMIT 100`,
       [req.user.id]
     );
-    res.json({ success: true, data: r.rows });
+    res.json({ success: true, data: r.rows.map(b => ({ ...b, ...poojaJoinWindow(b) })) });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server error' });
   }
