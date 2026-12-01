@@ -118,6 +118,19 @@ exports.scheduledImage = async (req, res) => {
   }
 };
 
+/** GET /api/kundli/image?name&dob&tob&place&lat&lon&tz&division&style&theme — chart SVG for any
+ * birth details (Free Kundli in the user app; an image URL cannot carry a POST body). */
+exports.detailsImage = async (req, res) => {
+  try {
+    const q = req.query || {};
+    const [intake, error] = cleanIntake({ name: q.name || 'Kundli', dob: q.dob, tob: q.tob || null, place: q.place, lat: q.lat, lon: q.lon, tz: q.tz }, { required: true });
+    if (error) return res.status(400).json({ success: false, message: error });
+    await sendImage(req, res, intake, req.user.id);
+  } catch (err) {
+    fail(res, err, 'image');
+  }
+};
+
 async function sendImage(req, res, intake, tenantUser) {
   if (!intake) return res.status(404).json({ success: false, message: 'No birth details were shared' });
   const division = [1, 2, 3, 4, 7, 9, 10, 12, 16, 20, 24, 27, 30, 40, 45, 60].includes(parseInt(req.query.division, 10)) ? parseInt(req.query.division, 10) : 1;
@@ -144,5 +157,39 @@ exports.updateConsultationIntake = async (req, res) => {
     res.json({ success: true, data: intake });
   } catch (err) {
     fail(res, err, 'intake');
+  }
+};
+
+/**
+ * POST /api/kundli/matching — Kundli Matching in the user app: { boy: intake, girl: intake }.
+ * Returns the Guna Milan score out of 36, the eight kootas with explanations, the verdict and
+ * the Manglik check for both, in plain text from KundliPro.
+ */
+exports.matching = async (req, res) => {
+  try {
+    const [boy, e1] = cleanIntake(req.body?.boy, { required: true });
+    if (e1) return res.status(400).json({ success: false, message: `Boy: ${e1}` });
+    const [girl, e2] = cleanIntake(req.body?.girl, { required: true });
+    if (e2) return res.status(400).json({ success: false, message: `Girl: ${e2}` });
+    const m = await K.matching(girl, boy, { tenantUser: req.user.id, lang: lang(req) });
+    const t = m.text || {};
+    const manglik = (x, raw) => x && { status: x.status, severity: x.severity, present: !!raw?.present, manglik: !!raw?.manglik, cancellations: x.cancellation_texts || [] };
+    res.json({
+      success: true,
+      data: {
+        boy: { name: boy.name, dob: boy.dob, place: boy.place },
+        girl: { name: girl.name, dob: girl.dob, place: girl.place },
+        total: m.total,
+        max_total: m.max_total,
+        verdict: t.verdict,
+        verdict_key: m.verdict_key,
+        kootas: (t.kootas || []).map(k => ({ key: k.koota, name: k.name, points: k.points, max_points: k.max_points, explanation: k.explanation, cancellations: k.cancellation_texts || [] })),
+        flags: t.flags || [],
+        manglik: { girl: manglik(t.bride_manglik, m.bride_manglik), boy: manglik(t.groom_manglik, m.groom_manglik), both: t.manglik_both || null },
+        disclaimer: m.disclaimer,
+      },
+    });
+  } catch (err) {
+    fail(res, err, 'matching');
   }
 };

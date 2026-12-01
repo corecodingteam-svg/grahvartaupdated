@@ -120,9 +120,29 @@ async function chartImage(intake, { division = 1, style = 'north', theme = 'ligh
   });
 }
 
+/**
+ * Kundli matching (Ashtakoota Guna Milan out of 36, the eight kootas, verdict, Manglik) for two
+ * births. KundliPro names them bride/groom. Nothing is stored there. Cached for a day.
+ */
+async function matching(girl, boy, { tenantUser, lang = 'en' } = {}) {
+  const bride = birthFromIntake(await locate(girl));
+  const groom = birthFromIntake(await locate(boy));
+  const key = crypto.createHash('sha256').update(JSON.stringify({ bride, groom, lang, kind: 'matching', v: 1 })).digest('hex');
+  const hit = await db.query(`SELECT data FROM kundli_cache WHERE cache_key = $1 AND created_at > NOW() - make_interval(hours => $2)`, [key, CACHE_HOURS]).catch(() => ({ rows: [] }));
+  if (hit.rows.length) return hit.rows[0].data;
+  const out = await call('/v1/tenant/matching', { method: 'POST', body: { bride, groom }, tenantUser, lang });
+  const data = out.data;
+  await db.query(
+    `INSERT INTO kundli_cache (cache_key, data) VALUES ($1, $2)
+     ON CONFLICT (cache_key) DO UPDATE SET data = EXCLUDED.data, created_at = NOW()`,
+    [key, JSON.stringify(data)]
+  ).catch(err => console.error('[kundli] cache write:', err.message));
+  return data;
+}
+
 async function searchPlaces(q, { lang = 'en', limit = 10 } = {}) {
   const out = await call(`/v1/places/search?q=${encodeURIComponent(q)}&limit=${limit}`, { lang });
   return out.data?.items || [];
 }
 
-module.exports = { KundliError, configured, fullKundli, chartImage, searchPlaces, birthFromIntake, locate };
+module.exports = { KundliError, configured, fullKundli, chartImage, matching, searchPlaces, birthFromIntake, locate };
