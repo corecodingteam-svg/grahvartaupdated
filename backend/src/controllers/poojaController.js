@@ -109,7 +109,8 @@ exports.book = async (req, res) => {
 exports.myBookings = async (req, res) => {
   try {
     const r = await db.query(
-      `SELECT b.*, p.image_url, p.slug FROM pooja_bookings b LEFT JOIN poojas p ON p.id = b.pooja_id
+      `SELECT b.*, p.image_url, p.slug, a.display_name AS astrologer_name
+       FROM pooja_bookings b LEFT JOIN poojas p ON p.id = b.pooja_id LEFT JOIN astrologers a ON a.id = b.astrologer_id
        WHERE b.user_id = $1 ORDER BY b.created_at DESC LIMIT 100`,
       [req.user.id]
     );
@@ -229,7 +230,9 @@ exports.adminListBookings = async (req, res) => {
     const lim = Math.min(parseInt(limit, 10) || 50, 200);
     const off = (Math.max(parseInt(page, 10) || 1, 1) - 1) * lim;
     const [rows, count, stats] = await Promise.all([
-      db.query(`SELECT b.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone FROM pooja_bookings b JOIN users u ON u.id = b.user_id ${w} ORDER BY b.created_at DESC LIMIT ${lim} OFFSET ${off}`, params),
+      db.query(`SELECT b.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, a.display_name AS astrologer_name
+                FROM pooja_bookings b JOIN users u ON u.id = b.user_id LEFT JOIN astrologers a ON a.id = b.astrologer_id ${w}
+                ORDER BY b.created_at DESC LIMIT ${lim} OFFSET ${off}`, params),
       db.query(`SELECT COUNT(*) FROM pooja_bookings b JOIN users u ON u.id = b.user_id ${w}`, params),
       db.query(`SELECT status, COUNT(*)::int AS n FROM pooja_bookings GROUP BY status`),
     ]);
@@ -240,12 +243,18 @@ exports.adminListBookings = async (req, res) => {
   }
 };
 
-/** PATCH /api/admin/pooja-bookings/:id {status?, scheduled_for?, admin_notes?, video_url?} — cancel refunds. */
+/** PATCH /api/admin/pooja-bookings/:id {status?, scheduled_for?, admin_notes?, astrologer_id? (null unassigns)} — cancel refunds. */
 exports.adminUpdateBooking = async (req, res) => {
   try {
     const b = req.body || {};
     if (b.status && !['pending', 'confirmed', 'completed', 'cancelled'].includes(b.status)) return res.status(400).json({ success: false, message: 'Unknown status' });
     if (b.video_url && !/^https?:\/\//i.test(b.video_url)) return res.status(400).json({ success: false, message: 'Video link must be an http(s) URL' });
+    let astro = null;
+    if (b.astrologer_id) {
+      const a = await db.query(`SELECT id, user_id, display_name FROM astrologers WHERE id = $1 AND status = 'approved' AND COALESCE(is_banned, FALSE) = FALSE`, [b.astrologer_id]);
+      astro = a.rows[0];
+      if (!astro) return res.status(400).json({ success: false, message: 'Choose an approved astrologer' });
+    }
     const result = await tx(db, async (client) => {
       const cur = await client.query('SELECT * FROM pooja_bookings WHERE id = $1 FOR UPDATE', [req.params.id]);
       const bk = cur.rows[0];
@@ -258,6 +267,10 @@ exports.adminUpdateBooking = async (req, res) => {
       if (b.scheduled_for !== undefined) set('scheduled_for', b.scheduled_for ? new Date(b.scheduled_for) : null);
       if (b.admin_notes !== undefined) set('admin_notes', b.admin_notes ? String(b.admin_notes).slice(0, 2000) : null);
       if (b.video_url !== undefined) set('video_url', b.video_url || null);
+      if (b.astrologer_id !== undefined && (b.astrologer_id || null) !== (bk.astrologer_id || null)) {
+        set('astrologer_id', b.astrologer_id || null);
+        set('assigned_at', b.astrologer_id ? new Date() : null);
+      }
       if (!sets.length) return { status: 400, message: 'Nothing to update' };
       if (b.status === 'cancelled' && bk.status !== 'cancelled') {
         set('cancelled_by', 'admin');
@@ -274,6 +287,12 @@ exports.adminUpdateBooking = async (req, res) => {
     });
     if (result.status !== 200) return res.status(result.status).json({ success: false, message: result.message });
     const { before, after } = result;
+    // Newly assigned astrologer: tell them (and the user, if nothing else changed)
+    if (astro && astro.id !== before.astrologer_id) {
+      const when = after.scheduled_for ? new Date(after.scheduled_for).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : null;
+      push([astro.user_id], 'Pooja assigned to you 🪔', `${after.pooja_name} for ${after.devotee_name}${when ? ` on ${when}` : ''}. See it in your bookings.`, { type: 'pooja_booking', booking_id: after.id });
+      if (after.status === before.status) push([after.user_id], 'Pooja booking update 🙏', `${astro.display_name} will perform your ${after.pooja_name} (${after.booking_no}).`, { type: 'pooja_booking', booking_id: after.id });
+    }
     if (after.status !== before.status) {
       let msg = `Your ${after.pooja_name} booking ${after.booking_no} is ${STATUS_LABEL[after.status]}.`;
       if (after.status === 'confirmed' && after.scheduled_for) msg += ` Date: ${new Date(after.scheduled_for).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })}.`;
@@ -285,6 +304,28 @@ exports.adminUpdateBooking = async (req, res) => {
     res.json({ success: true, data: after });
   } catch (err) {
     console.error('admin update pooja booking:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+/** GET /api/poojas/bookings/assigned?scope=upcoming|past — pooja bookings assigned to the signed-in astrologer. */
+exports.assignedToMe = async (req, res) => {
+  try {
+    const a = await db.query('SELECT id FROM astrologers WHERE user_id = $1', [req.user.id]);
+    if (!a.rows.length) return res.status(403).json({ success: false, message: 'Astrologers only' });
+    const past = req.query.scope === 'past';
+    const r = await db.query(
+      `SELECT b.id, b.booking_no, b.pooja_name, b.status, b.devotee_name, b.gotra, b.date_of_birth, b.birth_time, b.birth_place,
+              b.family_members, b.sankalp, b.preferred_date, b.scheduled_for, b.admin_notes, b.phone, b.created_at, b.assigned_at,
+              p.image_url, u.name AS user_name
+       FROM pooja_bookings b LEFT JOIN poojas p ON p.id = b.pooja_id JOIN users u ON u.id = b.user_id
+       WHERE b.astrologer_id = $1 AND b.status ${past ? "IN ('completed', 'cancelled')" : "IN ('pending', 'confirmed')"}
+       ORDER BY COALESCE(b.scheduled_for, b.preferred_date::timestamptz, b.created_at) ${past ? 'DESC' : 'ASC'} LIMIT 100`,
+      [a.rows[0].id]
+    );
+    res.json({ success: true, data: r.rows });
+  } catch (err) {
+    console.error('assigned poojas:', err);
     res.status(500).json({ success: false, message: 'Server error' });
   }
 };

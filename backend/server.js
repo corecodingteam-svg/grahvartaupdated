@@ -52,7 +52,7 @@ const otpLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false,
   message: { success: false, message: 'Too many verification requests. Please try again in an hour.' },
 });
-app.use(['/api/auth/login', '/api/auth/register', '/api/admin/login', '/api/auth/change-password'], authLimiter);
+app.use(['/api/auth/login', '/api/auth/register', '/api/admin/login', '/api/auth/change-password', '/api/auth/forgot-password', '/api/auth/reset-password'], authLimiter);
 app.use(['/api/hirings/send-otp', '/api/hirings/verify-otp'], otpLimiter);
 app.use(morgan('dev'));
 // Razorpay webhook needs the raw body for signature verification — must be before express.json()

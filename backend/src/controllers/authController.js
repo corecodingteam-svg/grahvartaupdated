@@ -230,3 +230,66 @@ exports.changePassword = async (req, res) => {
     res.status(500).json({ success: false, message: 'Server error' });
   }
 };
+
+// ── Forgot password (email code) ─────────────────────────────────────────────
+const crypto = require('crypto');
+const RESET_TTL_MIN = 15;
+const RESET_MAX_ATTEMPTS = 5;
+const hashResetCode = (userId, code) => crypto.createHash('sha256').update(`${userId}:${code}`).digest('hex');
+
+/** POST /api/auth/forgot-password {email} — always the same answer, so it cannot be used to
+ * find out which emails have accounts. Sends a 6-digit code to a real account (at most once a minute). */
+exports.forgotPassword = async (req, res) => {
+  const generic = { success: true, message: 'If an account exists for this email, we have sent a 6-digit code to it.' };
+  try {
+    const r = await db.query('SELECT id, name, email FROM users WHERE email = $1', [req.body.email]);
+    const u = r.rows[0];
+    if (!u) return res.json(generic);
+    const recent = await db.query(`SELECT 1 FROM password_resets WHERE user_id = $1 AND created_at > NOW() - INTERVAL '60 seconds' LIMIT 1`, [u.id]);
+    if (recent.rows.length) return res.json(generic);
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+    await db.query('UPDATE password_resets SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL', [u.id]); // older codes stop working
+    await db.query(`INSERT INTO password_resets (user_id, code_hash, expires_at) VALUES ($1, $2, NOW() + make_interval(mins => $3))`, [u.id, hashResetCode(u.id, code), RESET_TTL_MIN]);
+    try {
+      await require('../utils/mailer').sendPasswordResetCode({ to: u.email, name: u.name, code });
+    } catch (mailErr) {
+      console.error('[forgot-password] email failed:', mailErr.message);
+      return res.status(502).json({ success: false, message: 'We could not send the email right now. Please try again in a few minutes.' });
+    }
+    res.json(generic);
+  } catch (err) {
+    console.error('forgotPassword:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+/** POST /api/auth/reset-password {email, code, new_password} */
+exports.resetPassword = async (req, res) => {
+  const bad = (message) => res.status(400).json({ success: false, message });
+  try {
+    const { email, code, new_password: pw } = req.body;
+    if (typeof pw !== 'string' || pw.length < 6) return bad('Password must be at least 6 characters');
+    const u = (await db.query('SELECT id FROM users WHERE email = $1', [email])).rows[0];
+    if (!u) return bad('That code is not valid. Request a new one.');
+    const r = await db.query(
+      `SELECT id, code_hash, attempts FROM password_resets
+       WHERE user_id = $1 AND used_at IS NULL AND expires_at > NOW() ORDER BY created_at DESC LIMIT 1`,
+      [u.id]
+    );
+    const row = r.rows[0];
+    if (!row || row.attempts >= RESET_MAX_ATTEMPTS) return bad('This code has expired or was tried too many times. Request a new one.');
+    const ok = /^\d{6}$/.test(String(code || '')) && crypto.timingSafeEqual(Buffer.from(row.code_hash), Buffer.from(hashResetCode(u.id, String(code))));
+    if (!ok) {
+      await db.query('UPDATE password_resets SET attempts = attempts + 1 WHERE id = $1', [row.id]);
+      const left = RESET_MAX_ATTEMPTS - row.attempts - 1;
+      return bad(left > 0 ? `That code is not right. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'That code is not right. Request a new one.');
+    }
+    const hash = await bcrypt.hash(pw, 10);
+    await db.query('UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2', [hash, u.id]);
+    await db.query('UPDATE password_resets SET used_at = NOW() WHERE id = $1', [row.id]);
+    res.json({ success: true, message: 'Your password has been changed. Sign in with your new password.' });
+  } catch (err) {
+    console.error('resetPassword:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};

@@ -128,13 +128,20 @@ function CatalogTab() {
 }
 
 function BookingModal({ b, onClose, onSaved }) {
-  const [f, setF] = useState({ status: b.status, scheduled_for: toLocalInput(b.scheduled_for), admin_notes: b.admin_notes || '', video_url: b.video_url || '' });
+  const [f, setF] = useState({ status: b.status, scheduled_for: toLocalInput(b.scheduled_for), admin_notes: b.admin_notes || '', astrologer_id: b.astrologer_id || '' });
   const [saving, setSaving] = useState(false);
+  // Approved astrologers to assign this pooja to (they then see it in their app's bookings)
+  const [astrologers, setAstrologers] = useState([]);
+  useEffect(() => {
+    api.get('/astrologers', { params: { status: 'approved', limit: 200 } })
+      .then(r => setAstrologers((r.data.data || []).filter(a => !a.is_banned)))
+      .catch(() => {});
+  }, []);
   const save = async () => {
     if (f.status === 'cancelled' && b.status !== 'cancelled' && !window.confirm(`Cancel and refund ₹${Number(b.amount_paid)} to the user's wallet?`)) return;
     setSaving(true);
     try {
-      await api.patch(`/pooja-bookings/${b.id}`, { status: f.status, scheduled_for: f.scheduled_for ? new Date(f.scheduled_for).toISOString() : null, admin_notes: f.admin_notes, video_url: f.video_url || null });
+      await api.patch(`/pooja-bookings/${b.id}`, { status: f.status, scheduled_for: f.scheduled_for ? new Date(f.scheduled_for).toISOString() : null, admin_notes: f.admin_notes, astrologer_id: f.astrologer_id || null });
       toast.success('Booking updated — the user is notified');
       onSaved(); onClose();
     } catch (err) { toast.error(err.response?.data?.message || 'Update failed'); } finally { setSaving(false); }
@@ -169,7 +176,13 @@ function BookingModal({ b, onClose, onSaved }) {
           </div>
           <div><label className="text-xs text-text-muted">Pooja date & time (shown to the user)</label><input type="datetime-local" className={input} value={f.scheduled_for} onChange={e => setF({ ...f, scheduled_for: e.target.value })} /></div>
           <div><label className="text-xs text-text-muted">Message to the user</label><textarea rows={3} className={input} value={f.admin_notes} onChange={e => setF({ ...f, admin_notes: e.target.value })} placeholder="e.g. Pandit ji will call you before the pooja" /></div>
-          <div><label className="text-xs text-text-muted">Video link (after completion)</label><input className={input} value={f.video_url} onChange={e => setF({ ...f, video_url: e.target.value })} placeholder="https://…" /></div>
+          <div><label className="text-xs text-text-muted">Assign astrologer (sees it in their app's bookings and gets notified)</label>
+            <select className={input} value={f.astrologer_id} disabled={b.status === 'cancelled'} onChange={e => setF({ ...f, astrologer_id: e.target.value })}>
+              <option value="">Not assigned</option>
+              {b.astrologer_id && !astrologers.some(a => a.id === b.astrologer_id) && <option value={b.astrologer_id}>{b.astrologer_name || 'Current astrologer'}</option>}
+              {astrologers.map(a => <option key={a.id} value={a.id}>{a.display_name || a.name}{a.phone ? ` · ${a.phone}` : ''}</option>)}
+            </select>
+          </div>
         </div>
         <div className="flex gap-3 mt-6">
           <button onClick={onClose} className="flex-1 py-2.5 rounded-xl border border-border text-text-secondary text-sm">Close</button>
@@ -201,13 +214,14 @@ function BookingsTab() {
       {rows.length === 0 ? <p className="text-center text-text-muted text-sm py-16">No pooja bookings.</p> : (
         <div className="bg-surface border border-border rounded-2xl overflow-x-auto">
           <table className="w-full text-sm">
-            <thead><tr className="text-text-muted text-left text-xs uppercase"><th className="px-4 py-3">Booking</th><th>Devotee</th><th>Preferred / set date</th><th>Paid</th><th>Status</th></tr></thead>
+            <thead><tr className="text-text-muted text-left text-xs uppercase"><th className="px-4 py-3">Booking</th><th>Devotee</th><th>Preferred / set date</th><th>Astrologer</th><th>Paid</th><th>Status</th></tr></thead>
             <tbody>
               {rows.map(b => (
                 <tr key={b.id} onClick={() => setOpen(b)} className="border-t border-border hover:bg-surface-light cursor-pointer">
                   <td className="px-4 py-3"><div className="text-white">{b.pooja_name}</div><div className="text-xs text-text-muted font-mono">{b.booking_no}</div></td>
                   <td><div className="text-white">{b.devotee_name}</div><div className="text-xs text-text-muted">{b.user_name}</div></td>
                   <td className="text-xs text-text-secondary">{b.scheduled_for ? fmt(b.scheduled_for) : fmtDate(b.preferred_date)}</td>
+                  <td className="text-xs">{b.astrologer_name ? <span className="text-white">{b.astrologer_name}</span> : <span className="text-text-muted">Not assigned</span>}</td>
                   <td className="text-white">₹{Number(b.amount_paid)}</td>
                   <td><Badge s={b.status} /></td>
                 </tr>

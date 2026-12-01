@@ -37,6 +37,16 @@ router.post('/login', [
   body('password').isString().notEmpty().withMessage('Password is required'),
 ], validate, authController.login);
 
+// Forgot password: a 6-digit code by email, then a new password
+router.post('/forgot-password', [
+  body('email').trim().isEmail().withMessage('Enter a valid email address').normalizeEmail(),
+], validate, authController.forgotPassword);
+router.post('/reset-password', [
+  body('email').trim().isEmail().withMessage('Enter a valid email address').normalizeEmail(),
+  body('code').trim().matches(/^\d{6}$/).withMessage('Enter the 6-digit code from the email'),
+  body('new_password').isString().isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
+], validate, authController.resetPassword);
+
 router.get('/profile', authenticate, authController.getProfile);
 router.put('/profile', authenticate, authController.updateProfile);
 router.post('/avatar', authenticate, (req, res, next) => {

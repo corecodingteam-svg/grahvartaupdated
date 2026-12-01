@@ -70,3 +70,22 @@ exports.sendAgentMessageToSupport = async ({ name, phone, email, tokenNo, messag
     text: `${message}\n\n— ${name || 'Agent'}\nMobile: ${phone}${email ? `\nEmail: ${email}` : ''}${tokenNo ? `\nApplication: ${tokenNo}` : ''}`,
   });
 };
+
+/** "Forgot password" code (6 digits, valid 15 minutes). */
+exports.sendPasswordResetCode = async ({ to, name, code }) => {
+  await transporter.sendMail({
+    from: '"Grahvarta" <support@grahvarta.com>',
+    to,
+    subject: `${code} is your Grahvarta password reset code`,
+    text: `Hi ${name || 'there'},\n\nYour Grahvarta password reset code is ${code}. It is valid for 15 minutes.\n\nIf you did not ask to reset your password, you can ignore this email; your password stays the same.\n\n— Grahvarta`,
+    html: `
+      <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;background:#FFF8F0;border-radius:12px;overflow:hidden;border:1px solid #F1E2CC">
+        <div style="background:#E8762A;padding:22px 28px;color:#fff"><h1 style="margin:0;font-size:20px">Reset your password</h1></div>
+        <div style="padding:28px;color:#3B2A1E">
+          <p style="font-size:14px">Hi ${name || 'there'}, use this code in the Grahvarta app to set a new password:</p>
+          <p style="font-size:32px;font-weight:bold;letter-spacing:8px;text-align:center;margin:24px 0;color:#C2410C">${code}</p>
+          <p style="font-size:13px;color:#7A6656">The code is valid for 15 minutes. If you did not ask to reset your password, ignore this email; your password stays the same.</p>
+        </div>
+      </div>`,
+  });
+};
