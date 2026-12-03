@@ -145,20 +145,29 @@ class _AstrologerBroadcastScreenState extends State<AstrologerBroadcastScreen> {
   }
 
   Future<void> _endSession() async {
+    if (_ending) return;
     setState(() => _ending = true);
     try {
-      await ApiService.endLiveSession(widget.session.id);
-      await _engine?.leaveChannel();
-      SocketService.instance.emit('end_broadcast', {'session_id': widget.session.id});
-      if (mounted) Navigator.pop(context);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: context.clr.error),
-        );
-        setState(() => _ending = false);
-      }
+      await ApiService.endLiveSession(widget.session.id).timeout(const Duration(seconds: 15));
+    } on ApiException catch (e) {
+      // 404 = the session is already over (an earlier tap ended it, or the server
+      // did): that is what the astrologer wants, so just close the screen.
+      if (e.statusCode != 404) return _endFailed(e.message);
+    } catch (_) {
+      return _endFailed('Could not end the session. Check your connection and try again.');
     }
+    SocketService.instance.emit('end_broadcast', {'session_id': widget.session.id});
+    // Don't wait on the video engine here: leaveChannel could hang and keep this
+    // screen open after the session had ended. dispose() leaves and releases it.
+    if (mounted) Navigator.pop(context);
+  }
+
+  void _endFailed(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: context.clr.error),
+    );
+    setState(() => _ending = false);
   }
 
   void _sendChat() {

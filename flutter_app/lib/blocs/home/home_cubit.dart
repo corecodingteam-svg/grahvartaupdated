@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../models/astrologer.dart';
 import '../../services/api_service.dart';
@@ -16,7 +17,12 @@ class HomeCubit extends Cubit<HomeState> {
     socket.on('astrologer_availability', _onPresence);
     socket.connection.addListener(_onConnectionChanged);
     socket.ensureConnected();
+    // iOS suspends the app without dropping the socket, so offline events sent
+    // meanwhile are lost: re-fetch the online list whenever the app returns.
+    _lifecycle = AppLifecycleListener(onResume: _scheduleRefetch);
   }
+
+  late final AppLifecycleListener _lifecycle;
 
   static const _maxShown = 10;
   Timer? _refetch;
@@ -72,6 +78,7 @@ class HomeCubit extends Cubit<HomeState> {
     socket.offHandler('astrologer_availability', _onPresence);
     socket.connection.removeListener(_onConnectionChanged);
     _refetch?.cancel();
+    _lifecycle.dispose();
     return super.close();
   }
 

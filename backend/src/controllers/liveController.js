@@ -45,7 +45,7 @@ const _channelIdByApp = {
 async function _sendToTokens(messagingInstance, tokenList, title, body, data, appLabel, opts = {}) {
   if (!messagingInstance || !tokenList.length) {
     console.log(`[FCM][${appLabel}] Skipping — no instance or no tokens (tokens=${tokenList.length}, instance=${!!messagingInstance})`);
-    return;
+    return 0;
   }
   // The astrologer app can pick its ringtone per request type (its own Android channels)
   const channelId = (appLabel === 'astrologer_app' && opts.astrologerChannelId) || _channelIdByApp[appLabel] || 'grahvarta_high_importance';
@@ -84,9 +84,32 @@ async function _sendToTokens(messagingInstance, tokenList, title, body, data, ap
       await db.query('DELETE FROM push_tokens WHERE token = ANY($1)', [staleTokens]);
       console.log(`[FCM][${appLabel}] Removed ${staleTokens.length} stale token(s) from DB`);
     }
+    return result.successCount;
   } catch (err) {
     console.error(`[FCM][${appLabel}] sendEachForMulticast threw:`, err.message || err);
+    return 0;
   }
+}
+
+// Push to raw push_tokens rows ({ token, app_type }), each through its own app's
+// Firebase instance, 500 tokens per request. Used by the admin broadcast/segment
+// sends and approve/reject. Returns how many devices FCM accepted.
+async function sendPushToTokenRows(rows, title, body, data = {}) {
+  if (!userAppFcm && !astrologerAppFcm) {
+    throw new Error('Push notifications are not configured (FIREBASE_SERVICE_ACCOUNT missing)');
+  }
+  const byApp = { user_app: [], astrologer_app: [] };
+  for (const r of rows) {
+    (r.app_type === 'astrologer_app' ? byApp.astrologer_app : byApp.user_app).push(r.token);
+  }
+  let delivered = 0;
+  for (const [appLabel, list] of Object.entries(byApp)) {
+    const instance = appLabel === 'astrologer_app' ? astrologerAppFcm : userAppFcm;
+    for (let i = 0; i < list.length; i += 500) {
+      delivered += await _sendToTokens(instance, list.slice(i, i + 500), title, body, data, appLabel);
+    }
+  }
+  return delivered;
 }
 
 async function sendPushNotification(userIds, title, body, data = {}, opts = {}) {
@@ -415,3 +438,4 @@ exports.sendDailyHoroscopePush = async () => {
 };
 
 module.exports.sendPushNotification = sendPushNotification;
+module.exports.sendPushToTokenRows = sendPushToTokenRows;

@@ -2,7 +2,6 @@ const db = require('../config/database');
 const { recordPresence } = require('../utils/presenceLog');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const admin = require('firebase-admin');
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 
@@ -268,17 +267,7 @@ exports.approveAstrologer = async (req, res) => {
 
     // Send FCM notification to the astrologer
     try {
-      const tokensRes = await db.query('SELECT token FROM push_tokens WHERE user_id = $1', [user_id]);
-      const tokens = tokensRes.rows.map(r => r.token);
-      if (tokens.length) {
-        await sendFCM(
-          tokens,
-          '🎉 Profile Approved!',
-          'Congratulations! Your astrologer profile has been approved. You can now go online and start accepting consultations.',
-          { type: 'astrologer_approved' }
-        );
-      }
-      // Persist to notification inbox
+      // Persist to notification inbox first, so it lands even if the push fails
       await persistNotifications(
         [user_id],
         '🎉 Profile Approved!',
@@ -286,6 +275,15 @@ exports.approveAstrologer = async (req, res) => {
         'astrologer_approved',
         { type: 'astrologer_approved' }
       );
+      const tokensRes = await db.query('SELECT token, app_type FROM push_tokens WHERE user_id = $1', [user_id]);
+      if (tokensRes.rows.length) {
+        await sendFCM(
+          tokensRes.rows,
+          '🎉 Profile Approved!',
+          'Congratulations! Your astrologer profile has been approved. You can now go online and start accepting consultations.',
+          { type: 'astrologer_approved' }
+        );
+      }
     } catch (notifErr) {
       console.error('FCM error (approve):', notifErr);
     }
@@ -311,14 +309,9 @@ exports.rejectAstrologer = async (req, res) => {
 
     // Send FCM notification to the astrologer
     try {
-      const tokensRes = await db.query('SELECT token FROM push_tokens WHERE user_id = $1', [user_id]);
-      const tokens = tokensRes.rows.map(r => r.token);
       const rejectMsg = reason
         ? `Your profile was not approved. Reason: ${reason}`
         : 'Your astrologer profile was not approved. Please contact support for more information.';
-      if (tokens.length) {
-        await sendFCM(tokens, 'Profile Not Approved', rejectMsg, { type: 'astrologer_rejected', reason: reason || '' });
-      }
       await persistNotifications(
         [user_id],
         'Profile Not Approved',
@@ -326,6 +319,10 @@ exports.rejectAstrologer = async (req, res) => {
         'astrologer_rejected',
         { type: 'astrologer_rejected', reason: reason || '' }
       );
+      const tokensRes = await db.query('SELECT token, app_type FROM push_tokens WHERE user_id = $1', [user_id]);
+      if (tokensRes.rows.length) {
+        await sendFCM(tokensRes.rows, 'Profile Not Approved', rejectMsg, { type: 'astrologer_rejected', reason: reason || '' });
+      }
     } catch (notifErr) {
       console.error('FCM error (reject):', notifErr);
     }
@@ -693,15 +690,11 @@ exports.refundTransaction = async (req, res) => {
 
 // ─── Push Notifications ───────────────────────────────────────────────────────
 
-async function sendFCM(tokens, title, body, data = {}) {
-  if (!admin.apps.length) throw new Error('Firebase not initialized');
-  await admin.messaging().sendEachForMulticast({
-    tokens,
-    notification: { title, body },
-    data: { ...data, click_action: 'FLUTTER_NOTIFICATION_CLICK' },
-    android: { priority: 'high' },
-    apns: { payload: { aps: { sound: 'default' } } },
-  });
+// rows: push_tokens rows ({ token, app_type }). Goes through the Firebase apps
+// set up in liveController (the default firebase-admin app is never initialised).
+function sendFCM(rows, title, body, data = {}) {
+  const { sendPushToTokenRows } = require('./liveController');
+  return sendPushToTokenRows(rows, title, body, { ...data, click_action: 'FLUTTER_NOTIFICATION_CLICK' });
 }
 
 async function persistNotifications(userIds, title, body, type = 'general', data = {}) {
@@ -723,15 +716,11 @@ exports.sendBroadcastNotification = async (req, res) => {
     const userIds = usersRes.rows.map(r => r.id);
     if (userIds.length) await persistNotifications(userIds, title, body, data?.type || 'broadcast', data || {});
 
-    const tokensRes = await db.query('SELECT DISTINCT token FROM push_tokens');
+    const tokensRes = await db.query('SELECT DISTINCT ON (token) token, app_type FROM push_tokens');
     if (!tokensRes.rows.length) return res.json({ success: true, message: 'No registered devices', sent: 0 });
 
-    const tokens = tokensRes.rows.map(r => r.token);
-    for (let i = 0; i < tokens.length; i += 500) {
-      await sendFCM(tokens.slice(i, i + 500), title, body, data || {});
-    }
-
-    res.json({ success: true, message: 'Broadcast sent', sent: tokens.length });
+    const delivered = await sendFCM(tokensRes.rows, title, body, data || {});
+    res.json({ success: true, message: `Broadcast sent to ${delivered} of ${tokensRes.rows.length} devices`, sent: delivered, devices: tokensRes.rows.length });
   } catch (err) {
     console.error(err);
     res.status(500).json({ success: false, message: 'Failed to send notification' });
@@ -754,7 +743,7 @@ exports.sendSegmentedNotification = async (req, res) => {
     const userIds = usersRes.rows.map(r => r.id);
     if (userIds.length) await persistNotifications(userIds, title, body, data?.type || 'broadcast', data || {});
 
-    let tokenQuery = 'SELECT DISTINCT pt.token FROM push_tokens pt JOIN users u ON pt.user_id = u.id WHERE 1=1';
+    let tokenQuery = 'SELECT DISTINCT ON (pt.token) pt.token, pt.app_type FROM push_tokens pt JOIN users u ON pt.user_id = u.id WHERE 1=1';
     const tokenParams = [];
 
     if (segment?.user_ids?.length) { tokenParams.push(segment.user_ids); tokenQuery += ` AND pt.user_id = ANY($${tokenParams.length})`; }
@@ -764,12 +753,8 @@ exports.sendSegmentedNotification = async (req, res) => {
     const tokensRes = await db.query(tokenQuery, tokenParams);
     if (!tokensRes.rows.length) return res.json({ success: true, message: 'No matching devices', sent: userIds.length });
 
-    const tokens = tokensRes.rows.map(r => r.token);
-    for (let i = 0; i < tokens.length; i += 500) {
-      await sendFCM(tokens.slice(i, i + 500), title, body, data || {});
-    }
-
-    res.json({ success: true, message: 'Segmented notification sent', sent: tokens.length });
+    const delivered = await sendFCM(tokensRes.rows, title, body, data || {});
+    res.json({ success: true, message: `Notification sent to ${delivered} of ${tokensRes.rows.length} devices`, sent: delivered, devices: tokensRes.rows.length });
   } catch (err) {
     console.error(err);
     res.status(500).json({ success: false, message: 'Failed to send notification' });

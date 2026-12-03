@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/chat_crypto.dart';
@@ -81,26 +83,35 @@ class _ChatPinSheetState extends State<_ChatPinSheet> {
       _error = null;
     });
     try {
-      switch (_mode) {
-        case _Mode.create:
-          await ChatCrypto.instance.setup(pin);
-        case _Mode.reset:
-          await ChatCrypto.instance.reset(pin);
-        case _Mode.unlock:
-          if (!await ChatCrypto.instance.unlock(pin)) {
-            setState(() {
-              _busy = false;
-              _error = 'Wrong PIN. Try again.';
-              _pin.clear();
-            });
-            return;
-          }
+      // Bounded: the network calls and the PIN key derivation must not leave the
+      // button spinning forever (seen on iPad).
+      final ok = await (switch (_mode) {
+        _Mode.create => ChatCrypto.instance.setup(pin).then((_) => true),
+        _Mode.reset => ChatCrypto.instance.reset(pin).then((_) => true),
+        _Mode.unlock => ChatCrypto.instance.unlock(pin),
+      })
+          .timeout(const Duration(seconds: 45));
+      if (!mounted) return;
+      if (!ok) {
+        setState(() {
+          _busy = false;
+          _error = 'Wrong PIN. Try again.';
+          _pin.clear();
+        });
+        return;
       }
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
+      Navigator.pop(context, true);
+    } on TimeoutException {
+      if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = e.toString();
+        _error = 'This is taking too long. Check your connection and try again.';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = e is ChatKeyException ? e.message : 'Something went wrong. Please try again.';
       });
     }
   }
@@ -151,11 +162,16 @@ class _ChatPinSheetState extends State<_ChatPinSheet> {
 
   @override
   Widget build(BuildContext context) {
+    // Keyboard inset outside, scroll inside: on iPad (and in landscape) the
+    // keyboard covers most of the sheet, so the Unlock button must stay reachable.
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, 16, 24, MediaQuery.of(context).viewInsets.bottom + 24),
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: SafeArea(
         top: false,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Center(
             child: Container(width: 40, height: 4, decoration: BoxDecoration(color: context.clr.border, borderRadius: BorderRadius.circular(2))),
           ),
@@ -193,7 +209,8 @@ class _ChatPinSheetState extends State<_ChatPinSheet> {
             TextButton(onPressed: _busy ? null : () => Navigator.pop(context, false), child: const Text('Not now')),
             if (_mode == _Mode.unlock) TextButton(onPressed: _busy ? null : _forgot, child: const Text('Forgot PIN?')),
           ]),
-        ]),
+          ]),
+        ),
       ),
     );
   }

@@ -70,7 +70,7 @@ class ChatCrypto {
   }
 
   Future<Map<String, dynamic>?> _fetchBackup() async {
-    final r = await http.get(Uri.parse('$apiBase/chat-keys/me'), headers: await _authHeaders());
+    final r = await http.get(Uri.parse('$apiBase/chat-keys/me'), headers: await _authHeaders()).timeout(const Duration(seconds: 10));
     if (r.statusCode != 200) throw ChatKeyException('Could not reach the server (${r.statusCode})');
     return (jsonDecode(r.body) as Map<String, dynamic>)['key'] as Map<String, dynamic>?;
   }
@@ -136,7 +136,7 @@ class ChatCrypto {
         'kdf': kdfParams,
         'reset': reset,
       }),
-    );
+    ).timeout(const Duration(seconds: 15));
     if (r.statusCode == 409) throw ChatKeyException('A chat PIN is already set for this account. Enter it to unlock.');
     if (r.statusCode != 200) throw ChatKeyException('Could not save your chat key (${r.statusCode})');
     await _saveLocal(priv);

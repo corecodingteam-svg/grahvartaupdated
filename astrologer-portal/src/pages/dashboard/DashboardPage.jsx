@@ -41,6 +41,12 @@ export default function DashboardPage() {
 
     // Attach immediately and also re-attach on reconnect
     socket.on('new_consultation_request', handler)
+    // The request we accepted was already gone: close the call screen we opened for it
+    const onUnavailable = (data) => {
+      toast.error(data?.message || 'This request is no longer available.')
+      setActiveCall(c => (c && c.id === data?.consultation_id ? null : c))
+    }
+    socket.on('consultation_unavailable', onUnavailable)
     socket.on('connect', () => {
       socket.emit('set_role', { role: 'astrologer' })
     })
@@ -52,6 +58,7 @@ export default function DashboardPage() {
 
     return () => {
       socket.off('new_consultation_request', handler)
+      socket.off('consultation_unavailable', onUnavailable)
       socket.off('connect')
     }
   }, [])

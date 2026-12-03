@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
-import { MessageSquare, Send, Clock, Phone, Video, PhoneOff, Lock, ImagePlus } from 'lucide-react'
+import { MessageSquare, Send, Clock, Phone, Video, PhoneOff, Lock, ImagePlus, Square } from 'lucide-react'
+import toast from 'react-hot-toast'
 import { astrologerAPI } from '../../services/api'
 import { getSocket } from '../../services/socket'
 import { format } from 'date-fns'
@@ -9,6 +10,7 @@ import EncryptedImage from '../../lib/EncryptedImage'
 import { decodeMessage, fetchPeerKey, isChatReady, seal, chatKeyStatus, uploadEncryptedImage } from '../../lib/chatCrypto'
 import { detectContactInfo, blockedMessageText } from '../../lib/contactFilter'
 import { track } from '../../lib/analytics'
+import CallScreen from '../call/CallScreen'
 
 export default function ChatPage() {
   const [consultations, setConsultations] = useState([])
@@ -30,6 +32,13 @@ export default function ChatPage() {
   const [notice, setNotice] = useState('')
   const [sendingImage, setSendingImage] = useState(false)
   const fileRef = useRef(null)
+  const [activeCall, setActiveCall] = useState(null) // voice/video accepted here: { id, type, user_name, socket }
+  const [ending, setEnding] = useState(false)
+  // The socket handlers are registered once, so they read these through refs
+  const selectedRef = useRef(null)
+  const activeCallRef = useRef(null)
+  useEffect(() => { selectedRef.current = selected }, [selected])
+  useEffect(() => { activeCallRef.current = activeCall }, [activeCall])
   useEffect(() => { peerKeyRef.current = peerKey }, [peerKey])
 
   // Unlock (or set up) the chat key once when the page opens, so accepting is instant
@@ -53,34 +62,60 @@ export default function ChatPage() {
       setIncomingRequest(data)
     }
 
-    const onStarted = (data) => {
+    const refreshList = () => astrologerAPI.getConsultationHistory()
+      .then(res => setConsultations(res.data.data || []))
+      .catch(() => {})
+
+    const onStarted = () => {
       setIncomingRequest(null)
       // Start local timer
-      setTimerSeconds(0)
-      timerRef.current = setInterval(() => setTimerSeconds(s => s + 1), 1000)
-      // Refresh consultation list
-      astrologerAPI.getConsultationHistory()
-        .then(res => setConsultations(res.data.data || []))
-        .catch(() => {})
-    }
-
-    const onEnded = () => {
       clearInterval(timerRef.current)
       setTimerSeconds(0)
-      setSelected(null)
-      astrologerAPI.getConsultationHistory()
-        .then(res => setConsultations(res.data.data || []))
-        .catch(() => {})
+      timerRef.current = setInterval(() => setTimerSeconds(s => s + 1), 1000)
+      refreshList()
+    }
+
+    // Only the consultation that ended is affected. (Opening a past consultation
+    // joins its room, and the server answers that with consultation_ended for it:
+    // that used to close whatever chat had just been opened.)
+    const onEnded = (data) => {
+      const id = data?.consultation_id
+      const sel = selectedRef.current
+      const live = sel?.status === 'active' && (!id || id === sel.id)
+      if (live || (id && id === activeCallRef.current?.id)) {
+        clearInterval(timerRef.current)
+        setTimerSeconds(0)
+        setEnding(false)
+      }
+      if (live) setSelected(s => (s ? { ...s, status: 'completed' } : s))
+      if (id && id === activeCallRef.current?.id) setActiveCall(null)
+      if (live || id) refreshList()
+    }
+
+    // The request we accepted was already gone (user left, timed out, or we are
+    // in another session): drop the placeholder instead of leaving a dead chat/call.
+    const onUnavailable = (data) => {
+      const id = data?.consultation_id
+      toast.error(data?.message || 'This request is no longer available.')
+      setConsultations(prev => prev.filter(c => !(c.id === id && c.status === 'active' && c.placeholder)))
+      if (selectedRef.current?.id === id) setSelected(null)
+      if (activeCallRef.current?.id === id) setActiveCall(null)
+      clearInterval(timerRef.current)
+      setTimerSeconds(0)
+      refreshList()
     }
 
     socket.on('new_consultation_request', onRequest)
     socket.on('consultation_started', onStarted)
     socket.on('consultation_ended', onEnded)
+    socket.on('consultation_unavailable', onUnavailable)
 
     return () => {
       socket.off('new_consultation_request', onRequest)
       socket.off('consultation_started', onStarted)
       socket.off('consultation_ended', onEnded)
+      socket.off('consultation_unavailable', onUnavailable)
+      clearInterval(timerRef.current)
     }
   }, [])
 
@@ -108,11 +143,52 @@ export default function ChatPage() {
       type: incomingRequest.type,
       status: 'active',
       duration_seconds: 0,
+      placeholder: true,
     }
     setConsultations(prev => [newConsultation, ...prev])
+    setIncomingRequest(null)
+    if (newConsultation.type === 'voice' || newConsultation.type === 'video') {
+      // Calls need the call screen (microphone/camera), not the text chat
+      setActiveCall({ id: newConsultation.id, type: newConsultation.type, user_name: newConsultation.user_name, socket })
+      return
+    }
     setSelected(newConsultation)
     setShowGreetings(true)
-    setIncomingRequest(null)
+  }
+
+  // Astrologer ends the running chat. The server stops billing and sends
+  // consultation_ended, which marks it completed here.
+  function endChat() {
+    const socket = getSocket()
+    if (!socket || !selected || selected.status !== 'active' || ending) return
+    if (!window.confirm(`End the chat with ${selected.user_name || 'this user'}? Billing stops now.`)) return
+    setEnding(true)
+    socket.emit('end_consultation', { consultation_id: selected.id })
+    track('end_consultation', { consultation_id: selected.id })
+    // If the confirmation event is missed, re-read the status from the server
+    const id = selected.id
+    setTimeout(() => {
+      astrologerAPI.getConsultationHistory().then(res => {
+        const rows = res.data.data || []
+        setConsultations(rows)
+        const row = rows.find(c => c.id === id)
+        if (row && row.status !== 'active') {
+          setSelected(s => (s?.id === id ? { ...s, status: row.status } : s))
+          clearInterval(timerRef.current)
+          setTimerSeconds(0)
+        }
+      }).catch(() => {}).finally(() => setEnding(false))
+    }, 4000)
+  }
+
+  function openConsultation(c) {
+    // A voice/video session still running reopens the call screen
+    if (c.status === 'active' && (c.type === 'voice' || c.type === 'video')) {
+      setActiveCall({ id: c.id, type: c.type, user_name: c.user_name, socket: getSocket() })
+      return
+    }
+    setShowGreetings(false)
+    setSelected(c)
   }
 
   // Sends text or a photo payload — sealed end-to-end when the user's app supports it
@@ -193,7 +269,7 @@ export default function ChatPage() {
     })()
 
     const socket = getSocket()
-    if (socket) {
+    if (socket && selected.status === 'active') {
       socket.emit('join_consultation', { consultation_id: selected.id })
       const handler = (msg) => {
         if (msg.consultation_id === selected.id) setMessages(p => [...p, decodeMessage(msg)])
@@ -223,7 +299,7 @@ export default function ChatPage() {
     }
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected])
+  }, [selected?.id, selected?.status])
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -237,6 +313,7 @@ export default function ChatPage() {
   return (
     <div className="flex flex-col gap-4 h-[calc(100vh-8rem)]">
       {modal}
+      {activeCall && <CallScreen consultation={activeCall} onEnd={() => setActiveCall(null)} />}
 
       {/* Incoming Request Banner */}
       {incomingRequest && (
@@ -292,7 +369,7 @@ export default function ChatPage() {
         ) : (
           <div className="flex flex-col gap-1 overflow-y-auto">
             {consultations.map(c => (
-              <button key={c.id} onClick={() => setSelected(c)}
+              <button key={c.id} onClick={() => openConsultation(c)}
                 className={`flex items-center gap-3 p-3 rounded-xl text-left transition-colors ${
                   selected?.id === c.id ? 'bg-orange/15 border border-orange/30' : 'hover:bg-surface-light border border-transparent'
                 }`}>
@@ -330,9 +407,17 @@ export default function ChatPage() {
               <p className="font-semibold">{selected.user_name}</p>
               <p className="text-xs text-text-muted capitalize">{selected.type} · {selected.status}</p>
             </div>
-            <div className="ml-auto flex items-center gap-1 text-text-muted text-xs">
-              <Clock size={12} />
-              {Math.round((selected.duration_seconds || 0) / 60)}m
+            <div className="ml-auto flex items-center gap-3">
+              <div className="flex items-center gap-1 text-text-muted text-xs">
+                <Clock size={12} />
+                {Math.round((selected.duration_seconds || 0) / 60)}m
+              </div>
+              {selected.status === 'active' && (
+                <button onClick={endChat} disabled={ending}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-error/15 text-error hover:bg-error/25 transition-colors text-xs font-medium disabled:opacity-50">
+                  <Square size={12} /> {ending ? 'Ending…' : 'End chat'}
+                </button>
+              )}
             </div>
           </div>
 

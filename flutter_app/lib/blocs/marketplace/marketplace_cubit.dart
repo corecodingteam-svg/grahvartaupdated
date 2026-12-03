@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../services/api_service.dart';
 import '../../services/socket_service.dart';
@@ -13,7 +14,14 @@ class MarketplaceCubit extends Cubit<MarketplaceState> {
     socket.on('astrologer_availability', _onAvailability);
     socket.connection.addListener(_onConnectionChanged);
     socket.connect();
+    // Presence events can be missed while the app is in the background (iOS
+    // keeps the socket looking connected): reload the list when it comes back.
+    _lifecycle = AppLifecycleListener(onResume: () {
+      if (!isClosed) _reloadFromCurrent();
+    });
   }
+
+  late final AppLifecycleListener _lifecycle;
 
   // Missed presence events while disconnected — reload the list on reconnect
   void _onConnectionChanged() {
@@ -44,6 +52,7 @@ class MarketplaceCubit extends Cubit<MarketplaceState> {
     socket.offHandler('astrologer_offline', _onOffline);
     socket.offHandler('astrologer_availability', _onAvailability);
     socket.connection.removeListener(_onConnectionChanged);
+    _lifecycle.dispose();
     return super.close();
   }
 
@@ -131,7 +140,7 @@ class MarketplaceCubit extends Cubit<MarketplaceState> {
         sort: current.sortBy,
         onlineOnly: current.onlineOnly,
       );
-      if (state is MarketplaceLoaded) {
+      if (!isClosed && state is MarketplaceLoaded) {
         emit((state as MarketplaceLoaded).copyWith(astrologers: data));
       }
     } catch (_) {

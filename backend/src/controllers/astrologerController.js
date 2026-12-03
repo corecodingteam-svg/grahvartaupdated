@@ -6,27 +6,31 @@ exports.listAstrologers = async (req, res) => {
     const { specialization, language, type, sort = 'rating', online_only, page = 1, limit = 20 } = req.query;
     const offset = (page - 1) * limit;
 
-    let query = `
+    // Only approved, not-banned astrologers are listed, and the filters are ANDed
+    // onto that. (The old `is_banned = FALSE OR is_banned IS NULL AND ...` let the
+    // OR swallow every filter.) The total uses the same WHERE so it matches the list.
+    const where = [`a.status = 'approved'`, `COALESCE(a.is_banned, FALSE) = FALSE`];
+    const params = [];
+    if (online_only === 'true') where.push('a.is_online = TRUE');
+    if (specialization) { params.push(specialization); where.push(`$${params.length} = ANY(a.specializations)`); }
+    if (language) { params.push(language); where.push(`$${params.length} = ANY(a.languages)`); }
+    const whereSql = `WHERE ${where.join(' AND ')}`;
+
+    const sortMap = { rating: 'a.rating DESC', experience: 'a.experience_years DESC', price_low: 'a.per_minute_rate_chat ASC', price_high: 'a.per_minute_rate_chat DESC', popular: 'a.total_consultations DESC' };
+    const query = `
       SELECT a.*,
              u.name, u.email,
              (SELECT COUNT(*) FROM astrologer_reviews ar WHERE ar.astrologer_id = a.id) AS review_count_live
       FROM astrologers a
       JOIN users u ON a.user_id = u.id
-      WHERE a.is_banned = FALSE OR a.is_banned IS NULL
-    `;
-    const params = [];
+      ${whereSql}
+      ORDER BY ${sortMap[sort] || 'a.rating DESC'}, a.id
+      LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
 
-    if (online_only === 'true') { query += ` AND a.is_online = true`; }
-    if (specialization) { query += ` AND $${params.length + 1} = ANY(a.specializations)`; params.push(specialization); }
-    if (language) { query += ` AND $${params.length + 1} = ANY(a.languages)`; params.push(language); }
-
-    const sortMap = { rating: 'a.rating DESC', experience: 'a.experience_years DESC', price_low: 'a.per_minute_rate_chat ASC', price_high: 'a.per_minute_rate_chat DESC', popular: 'a.total_consultations DESC' };
-    query += ` ORDER BY ${sortMap[sort] || 'a.rating DESC'} LIMIT $${params.length + 1} OFFSET $${params.length + 2}`;
-    params.push(limit, offset);
-
-    const result = await db.query(query, params);
-
-    const countResult = await db.query('SELECT COUNT(*) FROM astrologers a WHERE a.is_banned = FALSE OR a.is_banned IS NULL');
+    const [result, countResult] = await Promise.all([
+      db.query(query, [...params, limit, offset]),
+      db.query(`SELECT COUNT(*) FROM astrologers a JOIN users u ON a.user_id = u.id ${whereSql}`, params),
+    ]);
     res.json({ success: true, data: result.rows, total: parseInt(countResult.rows[0].count), page: parseInt(page), limit: parseInt(limit) });
   } catch (err) {
     console.error(err);

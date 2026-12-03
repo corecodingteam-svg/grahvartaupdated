@@ -716,6 +716,11 @@ function initSocket(io) {
         }
       } catch (err) {
         console.error('Accept error:', err);
+        // Don't leave the astrologer on a chat/call screen for a session that never started
+        const st = await db.query('SELECT status FROM consultations WHERE id = $1', [consultation_id]).catch(() => ({ rows: [] }));
+        if (st.rows[0]?.status !== 'active') {
+          socket.emit('consultation_unavailable', { consultation_id, message: 'This request could not be started. Please try again.' });
+        }
       }
       });
     });
