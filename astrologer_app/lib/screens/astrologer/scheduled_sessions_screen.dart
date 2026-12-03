@@ -4,6 +4,7 @@ import '../../services/api_service.dart';
 import '../../services/socket_service.dart';
 import '../../theme/app_theme.dart';
 import '../kundli/kundli_view_screen.dart';
+import '../../widgets/app_shimmer.dart';
 
 const _statusText = {
   'open': 'Waiting for an astrologer',
@@ -77,9 +78,16 @@ class _ScheduledSessionsScreenState extends State<ScheduledSessionsScreen> with 
         ApiService.openScheduledSessions(),
         ApiService.myScheduledSessions(),
         ApiService.myScheduledSessions(scope: 'past'),
+        // Pooja bookings the admin assigned to me, shown in the same tabs
+        ApiService.assignedPoojas().catchError((_) => <dynamic>[]),
+        ApiService.assignedPoojas(scope: 'past').catchError((_) => <dynamic>[]),
       ]);
-      List<Map<String, dynamic>> m(List l) => l.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-      if (mounted) setState(() { _open = m(r[0]); _mine = m(r[1]); _past = m(r[2]); });
+      List<Map<String, dynamic>> m(List l, [String kind = 'session']) => l.map((e) => {...Map<String, dynamic>.from(e as Map), 'kind': kind}).toList();
+      DateTime at(Map<String, dynamic> b) =>
+          DateTime.tryParse('${b['kind'] == 'pooja' ? (b['scheduled_for'] ?? b['preferred_date'] ?? b['created_at']) : b['scheduled_at']}') ?? DateTime(2000);
+      final mine = [...m(r[1]), ...m(r[3], 'pooja')]..sort((a, b) => at(a).compareTo(at(b)));
+      final past = [...m(r[2]), ...m(r[4], 'pooja')]..sort((a, b) => at(b).compareTo(at(a)));
+      if (mounted) setState(() { _open = m(r[0]); _mine = mine; _past = past; });
     } catch (e) {
       if (mounted && _open == null) setState(() { _open = []; _mine = []; _past = []; });
     }
@@ -140,19 +148,19 @@ class _ScheduledSessionsScreenState extends State<ScheduledSessionsScreen> with 
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Advance sessions'),
+        title: const Text('My bookings'),
         bottom: TabBar(controller: _tabs, tabs: [
           Tab(text: 'Open${_open != null && _open!.isNotEmpty ? ' (${_open!.length})' : ''}'),
-          Tab(text: 'My sessions${_mine != null && _mine!.isNotEmpty ? ' (${_mine!.length})' : ''}'),
+          Tab(text: 'Upcoming${_mine != null && _mine!.isNotEmpty ? ' (${_mine!.length})' : ''}'),
           const Tab(text: 'Past'),
         ]),
       ),
       body: _open == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const ShimmerSkeleton.list()
           : TabBarView(controller: _tabs, children: [
               _list(_open!, 'No open sessions right now. New bookings appear here instantly.', (s) => _card(s, open: true)),
-              _list(_mine!, 'You have no confirmed sessions. Apply for one from the Open tab.', (s) => _card(s)),
-              _list(_past!, 'No past sessions yet.', (s) => _card(s, past: true)),
+              _list(_mine!, 'No upcoming sessions or poojas. Apply for a session from the Open tab.', (s) => s['kind'] == 'pooja' ? _poojaCard(s) : _card(s)),
+              _list(_past!, 'No past bookings yet.', (s) => s['kind'] == 'pooja' ? _poojaCard(s, past: true) : _card(s, past: true)),
             ]),
     );
   }
@@ -243,6 +251,69 @@ class _ScheduledSessionsScreenState extends State<ScheduledSessionsScreen> with 
         if (!open && !past && status == 'assigned')
           Text('Stay online at the session time — the client joins from their app and you get the usual request popup.',
               style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+      ]),
+    );
+  }
+
+  /// A pooja booking the admin assigned to me: what, when, for whom, and the devotee's details.
+  Widget _poojaCard(Map<String, dynamic> b, {bool past = false}) {
+    const statusText = {'pending': 'Received', 'confirmed': 'Confirmed', 'completed': 'Completed', 'cancelled': 'Cancelled'};
+    final st = b['status'] as String?;
+    final color = switch (st) { 'confirmed' => Colors.blue, 'completed' => context.clr.success, 'cancelled' => context.clr.error, _ => Colors.amber.shade700 };
+    String date(dynamic v) {
+      final d = DateTime.tryParse('$v');
+      if (d == null) return '';
+      const m = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return '${d.day} ${m[d.month]} ${d.year}';
+    }
+    Widget line(String k, dynamic v) => v == null || '$v'.trim().isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Text.rich(TextSpan(children: [
+              TextSpan(text: '$k: ', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+              TextSpan(text: '$v', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+            ])),
+          );
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          CircleAvatar(backgroundColor: Colors.purple.withValues(alpha: 0.12), child: const Icon(Icons.local_florist_rounded, color: Colors.purple, size: 20)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${b['pooja_name']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold)),
+              Text(
+                  '${b['scheduled_for'] != null ? _when(b['scheduled_for']) : b['preferred_date'] != null ? 'Preferred: ${date(b['preferred_date'])}' : 'Date to be set'}'
+                  '${(int.tryParse('${b['duration_minutes']}') ?? 0) > 0 ? ' · ${b['duration_minutes']} min' : ''}',
+                  style: TextStyle(color: context.clr.accent, fontSize: 12, fontWeight: FontWeight.w600)),
+            ]),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+            child: Text(statusText[st] ?? '$st', style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600)),
+          ),
+        ]),
+        const SizedBox(height: 10),
+        Wrap(spacing: 6, runSpacing: 6, children: [_chip('Pooja'), _chip('${b['booking_no']}')]),
+        const SizedBox(height: 8),
+        Text('For ${b['devotee_name']}${b['gotra'] != null ? ' · ${b['gotra']} gotra' : ''}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
+        line('Born', [if (b['date_of_birth'] != null) date(b['date_of_birth']), if (b['birth_time'] != null) '${b['birth_time']}'.substring(0, 5), b['birth_place']].whereType<String>().where((x) => x.isNotEmpty).join(' · ')),
+        line('Family members', b['family_members']),
+        line('Sankalp / wish', b['sankalp']),
+        if (!past) line('Phone', b['phone']),
+        if (b['admin_notes'] != null) ...[
+          const SizedBox(height: 6),
+          Text('“${b['admin_notes']}”', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, fontStyle: FontStyle.italic)),
+        ],
+        if (!past) ...[
+          const SizedBox(height: 8),
+          Text('Stay online at the pooja time — the devotee joins the video call from their app and you get the usual request popup.',
+              style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+        ],
       ]),
     );
   }

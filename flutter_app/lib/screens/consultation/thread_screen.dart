@@ -5,6 +5,7 @@ import '../../services/chat_crypto.dart';
 import '../../widgets/chat_pin_sheet.dart';
 import '../../widgets/encrypted_image.dart';
 import '../../widgets/secure_chat_notice.dart';
+import '../../widgets/app_shimmer.dart';
 
 class ThreadScreen extends StatefulWidget {
   final String astrologerId;
@@ -171,7 +172,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
       ),
       bottomNavigationBar: _buildReadOnlyFooter(),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: context.clr.accent))
+          ? const ShimmerSkeleton.chat()
           : Column(children: [
               if (_loadingMore)
                 LinearProgressIndicator(color: context.clr.accent, backgroundColor: context.clr.surface),
@@ -345,7 +346,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
 
   Widget _buildReadOnlyFooter() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, MediaQuery.viewPaddingOf(context).bottom + 12), // clear of the home indicator
       decoration: BoxDecoration(
         color: context.clr.surface,
         border: Border(top: BorderSide(color: context.clr.border)),

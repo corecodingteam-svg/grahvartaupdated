@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/coupon_widgets.dart';
+import '../../widgets/app_shimmer.dart';
 
 /// "Get Coupons" tab: coupons the user can use now, upcoming offers, and ones already used.
 /// Each coupon can be used once; copy the code and enter it at recharge, chat/call,
@@ -63,7 +64,7 @@ class _CouponsScreenState extends State<CouponsScreen> {
             child: _data == null
                 ? (_error != null
                     ? Center(child: TextButton(onPressed: _load, child: Text('$_error\nTap to retry', textAlign: TextAlign.center)))
-                    : const Center(child: CircularProgressIndicator()))
+                    : const ShimmerSkeleton.list())
                 : TabBarView(children: [
                     _list(_section('available'), 'No coupons right now. Check back soon for festival offers!'),
                     _list(_section('upcoming'), 'No upcoming offers yet.'),

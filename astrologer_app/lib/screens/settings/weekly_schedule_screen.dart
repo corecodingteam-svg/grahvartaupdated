@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/weekly_schedule.dart';
+import '../../widgets/app_shimmer.dart';
 
 /// Settings → Weekly schedule: the days and times the astrologer is usually
 /// available. Users see these timings on the profile and, while the
@@ -205,7 +206,7 @@ class _WeeklyScheduleScreenState extends State<WeeklyScheduleScreen> {
                 ),
               ),
         body: _loading
-            ? Center(child: CircularProgressIndicator(color: context.clr.accent))
+            ? const ShimmerSkeleton.list()
             : _error != null
                 ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)))
                 : ListView(

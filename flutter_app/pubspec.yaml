@@ -1,7 +1,7 @@
 name: grahvarta
 description: Grahvarta - Full Astrology Platform
 publish_to: none
-version: 3.1.5+10
+version: 3.1.6+11
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -87,6 +87,7 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/banners/
     - assets/fonts/
     - assets/lottie/
 

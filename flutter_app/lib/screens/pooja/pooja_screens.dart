@@ -1,12 +1,16 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/coupon_widgets.dart';
 import '../wallet/wallet_screen.dart';
+import '../booking/my_bookings_screen.dart';
+import '../../models/astrologer.dart';
+import '../../services/socket_service.dart';
+import '../consultation/call_screen.dart';
+import '../../widgets/app_shimmer.dart';
 
 String _d(dynamic iso, {bool withTime = false}) {
   final d = DateTime.tryParse('$iso')?.toLocal();
@@ -18,13 +22,27 @@ String _d(dynamic iso, {bool withTime = false}) {
   return '$s, $h:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}';
 }
 
-Widget _poojaImage(BuildContext context, String? url, {double? height, double radius = 14}) => ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: url == null || url.isEmpty
-          ? Container(height: height, width: double.infinity, color: context.clr.accent.withValues(alpha: 0.12), child: Center(child: Text('🪔', style: TextStyle(fontSize: (height ?? 80) / 2.4))))
-          : CachedNetworkImage(imageUrl: url, height: height, width: double.infinity, fit: BoxFit.cover,
-              errorWidget: (_, __, ___) => Container(height: height, color: context.clr.accent.withValues(alpha: 0.12), child: const Center(child: Text('🪔', style: TextStyle(fontSize: 32))))),
-    );
+/// Pooja image at its own shape (full width, never cropped) — the banners from the
+/// admin panel carry their own text. While loading, a banner-shaped box keeps the space.
+Widget _poojaImage(BuildContext context, String? url, {double? height, double radius = 14}) {
+  Widget box({double? h}) => Container(
+        height: h,
+        width: double.infinity,
+        color: context.clr.accent.withValues(alpha: 0.12),
+        child: Center(child: Text('🪔', style: TextStyle(fontSize: (h ?? 80) / 2.4))),
+      );
+  if (url == null || url.isEmpty) return ClipRRect(borderRadius: BorderRadius.circular(radius), child: box(h: height));
+  return ClipRRect(
+    borderRadius: BorderRadius.circular(radius),
+    child: CachedNetworkImage(
+      imageUrl: url,
+      width: double.infinity,
+      fit: BoxFit.fitWidth,
+      placeholder: (_, __) => AspectRatio(aspectRatio: 795 / 209, child: box()),
+      errorWidget: (_, __, ___) => box(h: height),
+    ),
+  );
+}
 
 /// Pooja catalog (managed in the admin panel).
 class PoojaListScreen extends StatefulWidget {
@@ -55,18 +73,47 @@ class _PoojaListScreenState extends State<PoojaListScreen> {
     }
   }
 
+  /// Promotional banner for Graha Shanti Puja; tapping it opens that pooja.
+  Widget _banner() => GestureDetector(
+        onTap: _openGrahaShanti,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: AspectRatio(
+            aspectRatio: 1200 / 675,
+            child: Image.asset('assets/images/banners/pooja_graha_shanti.jpg', fit: BoxFit.cover, cacheWidth: 1200),
+          ),
+        ),
+      );
+
+  Future<void> _openGrahaShanti() async {
+    bool isIt(dynamic p) => p is Map && p['slug'] == 'graha-shanti-puja';
+    var p = _items?.firstWhere(isIt, orElse: () => null);
+    if (p == null) {
+      // A category filter may hide it: look it up in the full catalog
+      try {
+        p = ((await ApiService.getPoojas())['data'] as List).firstWhere(isIt, orElse: () => null);
+      } catch (_) {}
+    }
+    if (p == null || !mounted) return;
+    Navigator.push(context, MaterialPageRoute(builder: (_) => PoojaDetailScreen(pooja: Map<String, dynamic>.from(p as Map))));
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        // Always show back (returns to the home screen)
+        leading: const BackButton(),
         title: const Text('Book a Pooja'),
         actions: [TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyPoojaBookingsScreen())), child: const Text('My bookings'))],
       ),
       body: _items == null
-          ? (_error != null ? Center(child: TextButton(onPressed: _load, child: Text('$_error\nTap to retry', textAlign: TextAlign.center))) : const Center(child: CircularProgressIndicator()))
+          ? (_error != null ? Center(child: TextButton(onPressed: _load, child: Text('$_error\nTap to retry', textAlign: TextAlign.center))) : const ShimmerSkeleton.list())
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+                _banner(),
+                const SizedBox(height: 14),
                 Text('Traditional Vedic poojas performed by experienced pandits, with sankalp in your name and gotra.', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
                 if (_cats.isNotEmpty)
                   SizedBox(
@@ -320,34 +367,38 @@ class _PoojaBookingScreenState extends State<PoojaBookingScreen> {
   }
 }
 
+/// Minutes → '2 hr 30 min'.
+String _dur(dynamic m) {
+  final n = int.tryParse('$m') ?? 0;
+  if (n <= 0) return '';
+  final h = n ~/ 60, r = n % 60;
+  return [if (h > 0) '$h hr', if (r > 0) '$r min'].join(' ');
+}
+
 const _poojaStatus = {'pending': 'Received', 'confirmed': 'Confirmed', 'completed': 'Completed', 'cancelled': 'Cancelled'};
 
-class MyPoojaBookingsScreen extends StatefulWidget {
+/// Pooja bookings now live in the shared My bookings screen (sessions + poojas, same tabs).
+class MyPoojaBookingsScreen extends StatelessWidget {
   const MyPoojaBookingsScreen({super.key});
 
   @override
-  State<MyPoojaBookingsScreen> createState() => _MyPoojaBookingsScreenState();
+  Widget build(BuildContext context) => const MyBookingsScreen();
 }
 
-class _MyPoojaBookingsScreenState extends State<MyPoojaBookingsScreen> {
-  List<dynamic>? _items;
+/// One pooja booking in My bookings: status, devotee, date, assigned astrologer, message, refund
+/// and Cancel (while still pending, full refund).
+class PoojaBookingCard extends StatelessWidget {
+  final Map b;
+  final VoidCallback onChanged;
+  const PoojaBookingCard({super.key, required this.b, required this.onChanged});
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
+  void _join(BuildContext context) {
+    final astro = Astrologer.fromJson({'id': b['astrologer_id'], 'display_name': b['astrologer_name'] ?? 'Astrologer', 'avatar_url': b['astrologer_avatar'], 'is_online': true});
+    SocketService.pendingExtras[astro.id] = {'pooja_booking_id': b['id']};
+    Navigator.push(context, MaterialPageRoute(builder: (_) => CallScreen(astrologer: astro, callType: 'video'))).then((_) => onChanged());
   }
 
-  Future<void> _load() async {
-    try {
-      final l = await ApiService.myPoojaBookings();
-      if (mounted) setState(() => _items = l);
-    } catch (e) {
-      if (mounted) setState(() => _items = []);
-    }
-  }
-
-  Future<void> _cancel(Map b) async {
+  Future<void> _cancel(BuildContext context) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(title: const Text('Cancel pooja booking?'), content: const Text('The full amount will be refunded to your wallet.'), actions: [
@@ -355,66 +406,71 @@ class _MyPoojaBookingsScreenState extends State<MyPoojaBookingsScreen> {
         ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Cancel booking')),
       ]),
     );
-    if (ok != true) return;
+    if (ok != true || !context.mounted) return;
     try {
       final msg = await ApiService.cancelPoojaBooking(b['id'] as String);
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-      _load();
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      onChanged();
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
-  Color _color(String? s) => switch (s) { 'confirmed' => Colors.blue, 'completed' => context.clr.success, 'cancelled' => context.clr.error, _ => Colors.amber.shade700 };
-
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('My pooja bookings')),
-      body: _items == null
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: _items!.isEmpty
-                  ? ListView(children: [const SizedBox(height: 100), Center(child: Text('No pooja bookings yet', style: TextStyle(color: context.clr.txtMuted)))])
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: _items!.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (_, i) {
-                        final b = _items![i] as Map;
-                        final s = b['status'] as String?;
-                        return Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Row(children: [
-                              Expanded(child: Text('${b['pooja_name']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 15))),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(color: _color(s).withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-                                child: Text(_poojaStatus[s] ?? '$s', style: TextStyle(color: _color(s), fontSize: 11, fontWeight: FontWeight.w600)),
-                              ),
-                            ]),
-                            const SizedBox(height: 6),
-                            Text('For ${b['devotee_name']}${b['gotra'] != null ? ' · ${b['gotra']} gotra' : ''}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
-                            Text('${b['booking_no']} · Paid ₹${num.tryParse('${b['amount_paid']}')?.toStringAsFixed(0)} · Booked ${_d(b['created_at'])}', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
-                            if (b['scheduled_for'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('🪔 Pooja on ${_d(b['scheduled_for'], withTime: true)}', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w600)))
-                            else if (b['preferred_date'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Preferred date: ${_d(b['preferred_date'])}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12))),
-                            if (b['admin_notes'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${b['admin_notes']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12))),
-                            if (num.tryParse('${b['refunded_amount']}') != null && num.parse('${b['refunded_amount']}') > 0)
-                              Padding(padding: const EdgeInsets.only(top: 6), child: Text('₹${num.parse('${b['refunded_amount']}').toStringAsFixed(0)} refunded to your wallet', style: TextStyle(color: context.clr.success, fontSize: 12))),
-                            Row(children: [
-                              if (b['video_url'] != null)
-                                TextButton.icon(onPressed: () => launchUrl(Uri.parse('${b['video_url']}'), mode: LaunchMode.externalApplication), icon: const Icon(Icons.play_circle_outline), label: const Text('Watch video')),
-                              const Spacer(),
-                              if (s == 'pending') TextButton(onPressed: () => _cancel(b), child: Text('Cancel', style: TextStyle(color: context.clr.error))),
-                            ]),
-                          ]),
-                        );
-                      },
-                    ),
+    final s = b['status'] as String?;
+    final color = switch (s) { 'confirmed' => Colors.blue, 'completed' => context.clr.success, 'cancelled' => context.clr.error, _ => Colors.amber.shade700 };
+    final refunded = num.tryParse('${b['refunded_amount']}') ?? 0;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          CircleAvatar(radius: 18, backgroundColor: context.clr.mystic.withValues(alpha: 0.15), child: Icon(Icons.local_florist_rounded, color: context.clr.mystic, size: 18)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${b['pooja_name']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 15)),
+              Text('Pooja booking', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+            ]),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+            child: Text(_poojaStatus[s] ?? '$s', style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600)),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        Text('For ${b['devotee_name']}${b['gotra'] != null ? ' · ${b['gotra']} gotra' : ''}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+        Text('${b['booking_no']} · Paid ₹${num.tryParse('${b['amount_paid']}')?.toStringAsFixed(0)} · Booked ${_d(b['created_at'])}', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+        if (b['scheduled_for'] != null)
+          Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('🪔 Pooja on ${_d(b['scheduled_for'], withTime: true)}${_dur(b['duration_minutes']).isNotEmpty ? ' · ${_dur(b['duration_minutes'])}' : ''}',
+                  style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w600)))
+        else if (b['preferred_date'] != null)
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text('Preferred date: ${_d(b['preferred_date'])}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12))),
+        if (b['astrologer_name'] != null)
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text('Performed by ${b['astrologer_name']}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 12.5, fontWeight: FontWeight.w600))),
+        if (b['admin_notes'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${b['admin_notes']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12))),
+        if (refunded > 0)
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text('₹${refunded.toStringAsFixed(0)} refunded to your wallet', style: TextStyle(color: context.clr.success, fontSize: 12))),
+        // The pooja's video call: the user joins at the pooja time and the assigned astrologer accepts
+        if (b['can_join'] == true) ...[
+          const SizedBox(height: 10),
+          ElevatedButton.icon(onPressed: () => _join(context), icon: const Icon(Icons.videocam_rounded), label: const Text('Join pooja (video call)')),
+          if (b['join_closes_at'] != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('Video call open until ${_d(b['join_closes_at'], withTime: true)}', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5)),
             ),
+        ] else if (b['astrologer_id'] != null && (s == 'pending' || s == 'confirmed') && b['join_opens_at'] != null) ...[
+          const SizedBox(height: 6),
+          Text('Video call opens ${_d(b['join_opens_at'], withTime: true)}', style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5)),
+        ],
+        if (s == 'pending')
+          Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => _cancel(context), child: Text('Cancel', style: TextStyle(color: context.clr.error)))),
+      ]),
     );
   }
 }

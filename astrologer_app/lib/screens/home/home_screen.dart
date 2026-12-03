@@ -144,7 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildHeader(User? user, AppStrings s) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 56, 20, 0),
+      padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 20, 0), // below the status bar / notch
       child: Row(children: [
         GestureDetector(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfileScreen())),

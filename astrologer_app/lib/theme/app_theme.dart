@@ -110,7 +110,7 @@ class AppTheme {
         titleTextStyle: TextStyle(
           color: AppColors.textPrimary,
           fontSize: 18,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.bold,
         ),
       ),
       cardTheme: const CardThemeData(
@@ -140,6 +140,7 @@ class AppTheme {
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
+        errorMaxLines: 3, // field errors wrap instead of being cut off with "…"
         filled: true,
         fillColor: AppColors.surfaceLight,
         border: OutlineInputBorder(
@@ -220,7 +221,7 @@ class AppTheme {
         titleTextStyle: TextStyle(
           color: LightColors.textPrimary,
           fontSize: 18,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.bold,
         ),
       ),
       cardTheme: const CardThemeData(
@@ -257,6 +258,7 @@ class AppTheme {
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
+        errorMaxLines: 3, // field errors wrap instead of being cut off with "…"
         filled: true,
         fillColor: LightColors.surfaceLight,
         border: OutlineInputBorder(

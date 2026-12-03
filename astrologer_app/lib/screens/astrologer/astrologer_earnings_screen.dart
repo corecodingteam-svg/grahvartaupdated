@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../cubits/earnings_cubit.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shimmer.dart';
 
 class AstrologerEarningsScreen extends StatelessWidget {
   const AstrologerEarningsScreen({super.key});
@@ -30,7 +31,7 @@ class _AstrologerEarningsView extends StatelessWidget {
             title: Text('Earnings & Wallet', style: TextStyle(color: context.clr.txtPrimary)),
           ),
           body: state.loading
-              ? Center(child: CircularProgressIndicator(color: context.clr.accent))
+              ? const ShimmerSkeleton.detail()
               : Column(
                   children: [
                     _buildWalletCard(context, state),

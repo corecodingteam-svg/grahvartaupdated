@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/chat_tools_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shimmer.dart';
 
 /// Settings → Welcome & remedies: the automatic welcome message and the list
 /// of saved remedies that can be sent from the chat with one tap.
@@ -106,7 +107,7 @@ class _ChatToolsScreenState extends State<ChatToolsScreen> {
           ? null
           : FloatingActionButton.extended(onPressed: () => _editRemedy(), icon: const Icon(Icons.add), label: const Text('Add remedy')),
       body: _loading
-          ? Center(child: CircularProgressIndicator(color: context.clr.accent))
+          ? const ShimmerSkeleton.list()
           : _error != null
               ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center)))
               : ValueListenableBuilder(

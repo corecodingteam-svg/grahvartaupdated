@@ -2,15 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shimmer.dart';
 
 /// The full kundli for the birth details shared in a consultation or an advance booking
 /// (computed by the kundli engine on the server): overview, planets, divisional charts,
 /// dashas, doshas & yogas, remedies.
 class KundliViewScreen extends StatefulWidget {
-  final String source; // 'consultation' | 'scheduled'
+  final String source; // 'consultation' | 'scheduled' | 'details' (birth details in [intake])
   final String id;
   final String title;
-  const KundliViewScreen({super.key, required this.source, required this.id, this.title = 'Kundli'});
+  final Map<String, dynamic>? intake;
+  const KundliViewScreen({super.key, required this.source, this.id = '', this.title = 'Kundli', this.intake});
 
   @override
   State<KundliViewScreen> createState() => _KundliViewScreenState();
@@ -33,7 +35,11 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
     try {
-      final d = widget.source == 'scheduled' ? await ApiService.getScheduledKundli(widget.id) : await ApiService.getConsultationKundli(widget.id);
+      final d = widget.source == 'details'
+          ? await ApiService.getKundliForDetails(widget.intake ?? const {})
+          : widget.source == 'scheduled'
+              ? await ApiService.getScheduledKundli(widget.id)
+              : await ApiService.getConsultationKundli(widget.id);
       final h = await ApiService.authHeaders();
       if (!mounted) return;
       setState(() { _s = Map<String, dynamic>.from(d['summary'] as Map); _headers = h; });
@@ -55,7 +61,7 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
           bottom: _s == null ? null : TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [for (final t in tabs) Tab(text: t)]),
         ),
         body: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const ShimmerSkeleton.detail()
             : _error != null
                 ? _ErrorView(message: _error!, onRetry: _load)
                 : TabBarView(children: [_overview(), _planets(), _charts(), _dasha(), _doshasYogas(), _remedies()]),
@@ -273,7 +279,9 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
   Widget _charts() {
     final vargas = _list('vargas');
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final url = ApiService.kundliImageUrl(widget.source, widget.id, division: _division, style: _style, dark: dark);
+    final url = widget.source == 'details'
+        ? ApiService.kundliDetailsImageUrl(widget.intake ?? const {}, division: _division, style: _style, dark: dark)
+        : ApiService.kundliImageUrl(widget.source, widget.id, division: _division, style: _style, dark: dark);
     final v = vargas.cast<Map?>().firstWhere((x) => x?['division'] == _division, orElse: () => null);
     return ListView(padding: const EdgeInsets.all(16), children: [
       Row(children: [
@@ -306,7 +314,7 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
                   url,
                   key: ValueKey(url),
                   headers: _headers,
-                  placeholderBuilder: (_) => const Center(child: CircularProgressIndicator()),
+                  placeholderBuilder: (_) => const AspectRatio(aspectRatio: 1, child: ShimmerBox(radius: 16)),
                   errorBuilder: (_, __, ___) => Center(child: Text('Chart image could not be loaded', style: TextStyle(color: context.clr.txtMuted))),
                 ),
         ),

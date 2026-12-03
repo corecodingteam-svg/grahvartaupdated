@@ -28,6 +28,7 @@ class AstrologerChatScreen extends StatefulWidget {
 }
 
 class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
+  bool _prepaid = false; // an advance (already paid) session: no per-minute earnings
   final _ctrl = TextEditingController();
   final _scroll = ScrollController();
   late final ChatCubit _cubit;
@@ -176,6 +177,7 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
       _scrollBottom();
     });
     socket.on('billing_tick', (data) {
+      if (data is Map && data['prepaid'] == true) _prepaid = true; // booked session: paid upfront
       if (!mounted) return;
       final d = Map<String, dynamic>.from(data as Map);
       _cubit.updateBillingTick(d['seconds'] ?? _cubit.state.elapsed);
@@ -223,8 +225,10 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
           Text('Duration: ${_formatTime(duration is int ? duration : (duration as num).toInt())}',
               style: TextStyle(color: context.clr.txtSecondary)),
           const SizedBox(height: 4),
-          Text('Earned: ₹${(total * 0.8).toStringAsFixed(2)}',
-              style: TextStyle(color: context.clr.success, fontSize: 18, fontWeight: FontWeight.bold)),
+          // Booked (prepaid) session: the earning is the booking's share, added when it completes
+          Text(_prepaid ? 'Prepaid booking — your earning is added when the booking completes' : 'Earned: ₹${(total * 0.8).toStringAsFixed(2)}',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: context.clr.success, fontSize: _prepaid ? 14 : 18, fontWeight: FontWeight.bold)),
         ]),
         actions: [
           ElevatedButton(

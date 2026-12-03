@@ -57,7 +57,7 @@ class _AstrologerDashboardView extends StatelessWidget {
               ),
             ),
             title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Text('Welcome, ${auth.user?.name?.split(' ').first ?? ''} ✨',
                   style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
@@ -247,8 +247,8 @@ Widget _scheduledSessionsCard(BuildContext context) {
         ),
         const SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Advance sessions', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
-          Text('Booked sessions waiting for an astrologer — apply to take one, and see your confirmed sessions',
+          Text('My bookings', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
+          Text('Advance sessions to apply for, your confirmed sessions and the poojas assigned to you',
               style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
         ])),
         Icon(Icons.chevron_right_rounded, color: context.clr.txtMuted),

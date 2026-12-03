@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shimmer.dart';
 
 class BirthChartScreen extends StatefulWidget {
   const BirthChartScreen({super.key});
@@ -67,7 +68,7 @@ class _BirthChartScreenState extends State<BirthChartScreen> {
         actions: [IconButton(icon: Icon(Icons.refresh, color: context.clr.onAppBar), onPressed: _loadChart)],
       ),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: context.clr.accent))
+          ? const ShimmerSkeleton.detail()
           : _error != null
               ? _buildError()
               : _buildContent(),

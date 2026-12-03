@@ -60,7 +60,8 @@ class BirthDetailsController {
     dob = DateTime.tryParse((last?['dob'] as String?) ?? profileDob ?? '');
     final t = (last?['tob'] as String?) ?? profileTob;
     if (t != null && RegExp(r'^\d{2}:\d{2}').hasMatch(t)) tob = TimeOfDay(hour: int.parse(t.substring(0, 2)), minute: int.parse(t.substring(3, 5)));
-    timeUnknown = last?['time_unknown'] == true;
+    // From the profile alone: a date and place without a time means the user said "I don't know"
+    timeUnknown = last != null ? last['time_unknown'] == true : (tob == null && dob != null && (profilePlace ?? '').isNotEmpty);
     place = (last?['place'] as String?) ?? profilePlace ?? '';
     if (last?['lat'] != null) placeHit = {'label': last!['place'], 'lat': last['lat'], 'lon': last['lon'], 'tz': last['tz']};
   }

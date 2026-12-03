@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../consultation/chat_screen.dart';
 import '../consultation/call_screen.dart';
 import '../wallet/wallet_screen.dart';
+import '../../widgets/app_shimmer.dart';
 
 class AstrologerProfileScreen extends StatefulWidget {
   final Astrologer astrologer;
@@ -466,7 +467,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
   // ─── Reviews tab ───────────────────────────────────────────────────────────
   Widget _buildReviews() {
     if (_loadingReviews) {
-      return Center(child: CircularProgressIndicator(color: context.clr.accent, strokeWidth: 2));
+      return const ShimmerSkeleton.list(items: 3, shrinkWrap: true, padding: EdgeInsets.zero);
     }
     if (_reviews.isEmpty) {
       return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [

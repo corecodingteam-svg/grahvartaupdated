@@ -3,6 +3,7 @@ import '../../models/user.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/zodiac_wheel.dart';
+import '../../widgets/app_shimmer.dart';
 
 class TransitsScreen extends StatefulWidget {
   const TransitsScreen({super.key});
@@ -51,7 +52,7 @@ class _TransitsScreenState extends State<TransitsScreen> {
           SliverToBoxAdapter(child: _buildCategoryTabs()),
           SliverToBoxAdapter(child: _buildDescription()),
           if (_isLoading)
-            SliverToBoxAdapter(child: Center(child: CircularProgressIndicator(color: context.clr.accent)))
+            SliverToBoxAdapter(child: const ShimmerSkeleton.detail(items: 4, shrinkWrap: true))
           else
             SliverList(
               delegate: SliverChildBuilderDelegate(

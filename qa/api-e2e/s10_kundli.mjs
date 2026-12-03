@@ -1,5 +1,5 @@
 // Chat birth details → "Open Kundli" via KundliPro (multi-tenant). LOCAL STACK ONLY.
-// Needs the backend started with KUNDLI_PRO_URL / KUNDLI_PRO_API_KEY pointing at a KundliPro
+// Needs the backend started with KUNDLI_PRO_URL / KUNDLI_PRO_CLIENT_ID + KUNDLI_PRO_CLIENT_SECRET pointing at a KundliPro
 // instance that has a "grahvarta" tenant.
 import { get, post, put, BASE, registerUser, credit, makeAstrologer, goOnline, sock } from './lib.mjs';
 

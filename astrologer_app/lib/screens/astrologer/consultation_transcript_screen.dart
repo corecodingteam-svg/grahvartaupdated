@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shimmer.dart';
 
 /// Saved speech-to-text transcript of a voice/video consultation.
 class ConsultationTranscriptScreen extends StatefulWidget {
@@ -53,8 +54,8 @@ class _ConsultationTranscriptScreenState extends State<ConsultationTranscriptScr
     return Scaffold(
       appBar: AppBar(
         backgroundColor: context.clr.surface,
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${isVideo ? 'Video' : 'Voice'} call transcript', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.bold)),
+        title: Column(children: [
+          Text('${isVideo ? 'Video' : 'Voice'} call transcript', style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
           Text(
             [
               widget.userName,
@@ -66,7 +67,7 @@ class _ConsultationTranscriptScreenState extends State<ConsultationTranscriptScr
         ]),
       ),
       body: _loading
-          ? Center(child: CircularProgressIndicator(color: context.clr.accent))
+          ? const ShimmerSkeleton.chat()
           : _error != null
               ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text('Could not load the transcript', style: TextStyle(color: context.clr.txtSecondary)),

@@ -46,79 +46,163 @@ void copyCoupon(BuildContext context, String code) {
     ..showSnackBar(SnackBar(content: Text('Coupon code $code copied'), duration: const Duration(seconds: 2)));
 }
 
-/// One coupon: offer, where it applies, validity and a dashed code chip with copy.
+/// Width / height of the coupon artwork (assets/images/banners/coupon_bg.jpg).
+const double kCouponAspect = 1200 / 551;
+
+String _num(num v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+
+/// Big text on the seal, small text under it, and the ribbon text.
+({String big, String small, String ribbon}) couponSeal(Map c) {
+  final v = (c['discount_value'] as num?) ?? 0;
+  final cap = c['max_discount'] as num?;
+  final recharge = c['applies_to'] == 'recharge';
+  switch (c['discount_type']) {
+    case 'free_minutes':
+      return (big: '${_num(v)} MIN', small: 'FREE', ribbon: 'Free Minutes');
+    case 'percent':
+      return (big: '${_num(v)}%', small: recharge ? 'EXTRA' : 'OFF', ribbon: recharge ? 'Recharge Bonus' : cap != null ? 'Up to ₹${_num(cap)}' : 'Discount');
+    default:
+      return (big: '₹${_num(v)}', small: recharge ? 'EXTRA' : 'OFF', ribbon: recharge ? 'Recharge Bonus' : 'Flat Discount');
+  }
+}
+
+/// Text for the star pill: the kind of offer.
+String couponTag(Map c) {
+  if (c['category'] == 'festival') return (c['festival_name'] as String?)?.isNotEmpty == true ? '${c['festival_name']} Offer' : 'Festival Offer';
+  return switch (c['category']) {
+    'scheduled_session' => 'Session Offer',
+    'new_user' => 'New User Offer',
+    'special' => 'Special Offer',
+    _ => 'Offer',
+  };
+}
+
+/// Text for the clock pill.
+String couponExpiry(Map c) {
+  final exp = c['expires_at'] != null ? DateTime.tryParse(c['expires_at'].toString())?.toLocal() : null;
+  final start = c['starts_at'] != null ? DateTime.tryParse(c['starts_at'].toString())?.toLocal() : null;
+  const m = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  if (c['status'] == 'upcoming' && start != null) return 'Starts ${start.day} ${m[start.month]}';
+  if (exp == null) return 'No Expiry';
+  final days = exp.difference(DateTime.now()).inHours / 24;
+  if (days < 1) return 'Expires Today';
+  final n = days.ceil();
+  return 'Expires in $n ${n == 1 ? 'Day' : 'Days'}';
+}
+
+/// One coupon drawn on the festive ticket artwork: amount on the seal, offer type, expiry,
+/// title, description, the code with copy, validity and where it applies.
+/// [onUse] (coupon picker): tapping the card uses the coupon instead of copying the code.
 class CouponCard extends StatelessWidget {
   final Map coupon;
   final bool compact;
   final VoidCallback? onUse;
   const CouponCard({super.key, required this.coupon, this.compact = false, this.onUse});
 
+  static const _ink = Color(0xFF2B1A12);
+  static const _orange = Color(0xFFEE6A1B);
+  static const _muted = Color(0xFF5E4636);
+
   @override
   Widget build(BuildContext context) {
-    final color = couponColor(context, coupon);
     final code = coupon['code'] as String? ?? '';
     final upcoming = coupon['status'] == 'upcoming';
     final used = coupon['status'] == 'used';
+    final canCopy = !upcoming && !used;
+    final seal = couponSeal(coupon);
     final usesLeft = coupon['uses_left'];
+    final validity = used ? 'Already used' : couponValidity(coupon) ?? '';
+    final where = [couponWhere(coupon['applies_to'] as String?), if (usesLeft is num && usesLeft <= 50 && !used) '${usesLeft.toInt()} left'].join(' · ');
+    final sub = (coupon['description'] as String?)?.isNotEmpty == true ? coupon['description'] as String : coupon['summary'] as String? ?? '';
+
     return Opacity(
       opacity: used ? 0.55 : 1,
-      child: Container(
-        padding: EdgeInsets.all(compact ? 14 : 16),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [color, Color.lerp(color, Colors.black, 0.25)!], begin: Alignment.topLeft, end: Alignment.bottomRight),
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [BoxShadow(color: color.withValues(alpha: 0.25), blurRadius: 12, offset: const Offset(0, 4))],
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            Expanded(child: Text(couponBadge(coupon), style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
-            Text(couponWhere(coupon['applies_to'] as String?), style: const TextStyle(color: Colors.white70, fontSize: 11)),
-          ]),
-          const SizedBox(height: 6),
-          Text(coupon['title'] as String? ?? '', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
-          Text(coupon['summary'] as String? ?? '', style: const TextStyle(color: Colors.white, fontSize: 13)),
-          if (!compact && (coupon['description'] as String?)?.isNotEmpty == true) ...[
-            const SizedBox(height: 4),
-            Text(coupon['description'] as String, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-          ],
-          const SizedBox(height: 10),
-          Row(children: [
-            GestureDetector(
-              onTap: upcoming || used ? null : () => copyCoupon(context, code),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.white70, width: 1.2, style: BorderStyle.solid),
-                ),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text(code, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1.2, fontFamily: 'monospace')),
-                  if (!upcoming && !used) ...[
-                    const SizedBox(width: 8),
-                    const Icon(Icons.copy_rounded, color: Colors.white, size: 15),
-                  ],
+      child: AspectRatio(
+        aspectRatio: kCouponAspect,
+        child: LayoutBuilder(builder: (context, box) {
+          final w = box.maxWidth, h = box.maxHeight;
+          // Places [child] in the box (fractions of the artwork), shrinking text to fit.
+          Widget at(double l, double t, double r, double b, Widget child, {Alignment align = Alignment.centerLeft}) => Positioned(
+                left: l * w,
+                top: t * h,
+                width: (r - l) * w,
+                height: (b - t) * h,
+                child: FittedBox(fit: BoxFit.scaleDown, alignment: align, child: child),
+              );
+          TextStyle st(double size, Color c, {FontWeight wt = FontWeight.w600}) => TextStyle(fontSize: size, color: c, fontWeight: wt, height: 1.05);
+          final f = w / 340; // text scale: designed at 340 px wide
+
+          return ClipRRect(
+            borderRadius: BorderRadius.circular(w * 0.04),
+            child: Stack(fit: StackFit.expand, children: [
+              Image.asset('assets/images/banners/coupon_bg.jpg', fit: BoxFit.fill, cacheWidth: 1200),
+              // Brand next to the logo
+              at(0.133, 0.07, 0.31, 0.17, Text.rich(TextSpan(children: [
+                TextSpan(text: 'Grah', style: st(17 * f, _ink, wt: FontWeight.w800)),
+                TextSpan(text: 'Varta', style: st(17 * f, _orange, wt: FontWeight.w800)),
+              ]))),
+              // Star pill: offer type
+              at(0.396, 0.075, 0.545, 0.155, Text(couponTag(coupon), style: st(10 * f, _orange))),
+              // Clock pill: expiry
+              at(0.81, 0.075, 0.962, 0.155, Text(couponExpiry(coupon), style: st(9 * f, _ink, wt: FontWeight.w500))),
+              // Seal: amount
+              at(0.07, 0.30, 0.30, 0.50, Text(seal.big, style: st(34 * f, Colors.white, wt: FontWeight.w900).copyWith(shadows: const [Shadow(color: Color(0x55000000), blurRadius: 4, offset: Offset(0, 2))])), align: Alignment.center),
+              at(0.10, 0.50, 0.27, 0.60, Text(seal.small, style: st(18 * f, Colors.white, wt: FontWeight.w900)), align: Alignment.center),
+              // Ribbon
+              at(0.085, 0.64, 0.29, 0.73, Text(seal.ribbon, style: st(12 * f, _ink, wt: FontWeight.w800)), align: Alignment.center),
+              // Title + description
+              at(0.362, 0.25, 0.80, 0.38, Text(coupon['title'] as String? ?? '', style: st(16.5 * f, _ink, wt: FontWeight.w800))),
+              at(0.362, 0.39, 0.80, 0.48, Text(sub, style: st(9.5 * f, _muted, wt: FontWeight.w500), maxLines: 1)),
+              // Code (the copy button is part of the artwork)
+              at(0.385, 0.55, 0.632, 0.69, Text(code, style: st(13.5 * f, _ink, wt: FontWeight.w900).copyWith(letterSpacing: 1.2))),
+              // Bottom row: validity and where it applies
+              Positioned(
+                left: 0.045 * w,
+                top: 0.80 * h,
+                height: 0.15 * h,
+                width: 0.25 * w,
+                child: Row(children: [
+                  Container(
+                    width: 0.13 * h, height: 0.13 * h,
+                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                    child: Icon(Icons.calendar_month_rounded, size: 0.075 * h, color: _ink),
+                  ),
+                  SizedBox(width: 0.012 * w),
+                  Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(validity, style: st(9 * f, _ink, wt: FontWeight.w600)))),
                 ]),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                used ? 'Used' : [couponValidity(coupon), if (usesLeft is num && usesLeft <= 50) '${usesLeft.toInt()} left'].whereType<String>().join(' · '),
-                style: const TextStyle(color: Colors.white70, fontSize: 11),
-                textAlign: TextAlign.right,
+              Positioned(left: 0.302 * w, top: 0.83 * h, width: 1, height: 0.09 * h, child: Container(color: _ink.withValues(alpha: 0.35))),
+              Positioned(
+                left: 0.318 * w,
+                top: 0.80 * h,
+                height: 0.15 * h,
+                width: 0.36 * w,
+                child: Row(children: [
+                  Icon(Icons.star_rounded, size: 0.075 * h, color: _orange),
+                  SizedBox(width: 0.01 * w),
+                  Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(where, style: st(9 * f, _ink, wt: FontWeight.w600)))),
+                ]),
               ),
-            ),
-            if (onUse != null && !upcoming && !used) ...[
-              const SizedBox(width: 8),
-              TextButton(
-                onPressed: onUse,
-                style: TextButton.styleFrom(backgroundColor: Colors.white, foregroundColor: color, padding: const EdgeInsets.symmetric(horizontal: 12), minimumSize: const Size(0, 32)),
-                child: const Text('Use', style: TextStyle(fontWeight: FontWeight.bold)),
-              ),
-            ],
-          ]),
-        ]),
+              // Taps: the whole card uses the coupon (picker); otherwise the code box copies it
+              if (onUse != null && canCopy)
+                Positioned.fill(child: Material(color: Colors.transparent, child: InkWell(onTap: onUse)))
+              else if (canCopy)
+                Positioned(
+                  left: 0.36 * w, top: 0.52 * h, width: 0.375 * w, height: 0.20 * h,
+                  child: Material(color: Colors.transparent, child: InkWell(borderRadius: BorderRadius.circular(0.03 * w), onTap: () => copyCoupon(context, code))),
+                ),
+              if (onUse != null && canCopy)
+                Positioned(
+                  right: 0.035 * w, bottom: 0.06 * h,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 0.03 * w, vertical: 0.012 * w),
+                    decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(20)),
+                    child: Text('Use', style: st(11 * f, Colors.white, wt: FontWeight.w800)),
+                  ),
+                ),
+            ]),
+          );
+        }),
       ),
     );
   }
@@ -135,6 +219,7 @@ class CouponBanner extends StatefulWidget {
 
 class _CouponBannerState extends State<CouponBanner> {
   List<dynamic> _coupons = [];
+  bool _loaded = false;
   final _page = PageController(viewportFraction: 0.9);
   Timer? _auto;
   int _index = 0;
@@ -149,7 +234,10 @@ class _CouponBannerState extends State<CouponBanner> {
     try {
       final list = await ApiService.getHomeCoupons();
       if (!mounted) return;
-      setState(() => _coupons = list);
+      setState(() {
+        _coupons = list;
+        _loaded = true;
+      });
       _auto?.cancel();
       if (list.length > 1) {
         _auto = Timer.periodic(const Duration(seconds: 5), (_) {
@@ -157,8 +245,36 @@ class _CouponBannerState extends State<CouponBanner> {
           _page.animateToPage((_index + 1) % _coupons.length, duration: const Duration(milliseconds: 400), curve: Curves.easeOut);
         });
       }
-    } catch (_) {/* no banner when offline */}
+    } catch (_) {
+      if (mounted) setState(() => _loaded = true); // offline: show the empty banner
+    }
   }
+
+  /// Shown when no coupon is live, so the banner keeps its place on the home screen.
+  Widget _empty(BuildContext context) => GestureDetector(
+        onTap: widget.onViewAll,
+        child: Container(
+          margin: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: context.clr.card,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: context.clr.border),
+          ),
+          child: Row(children: [
+            CircleAvatar(radius: 22, backgroundColor: context.clr.accent.withValues(alpha: 0.12), child: Icon(Icons.local_offer_rounded, color: context.clr.accent)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('No offers right now', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 15)),
+                const SizedBox(height: 2),
+                Text('New coupons and festival offers will appear here.', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+              ]),
+            ),
+            if (widget.onViewAll != null) Icon(Icons.chevron_right_rounded, color: context.clr.txtMuted),
+          ]),
+        ),
+      );
 
   @override
   void dispose() {
@@ -169,49 +285,67 @@ class _CouponBannerState extends State<CouponBanner> {
 
   @override
   Widget build(BuildContext context) {
-    if (_coupons.isEmpty) return const SizedBox.shrink();
+    if (!_loaded) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 8),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        // Header with the link to the full coupons screen (no bottom tab for coupons)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(children: [
             Text('🎟️ Offers for you', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.bold)),
             const Spacer(),
-            if (widget.onViewAll != null) TextButton(onPressed: widget.onViewAll, child: Text('Get coupons', style: TextStyle(color: context.clr.accent))),
+            if (widget.onViewAll != null)
+              TextButton(
+                onPressed: widget.onViewAll,
+                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 36)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Text('View all coupons', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w600)),
+                  Icon(Icons.chevron_right_rounded, color: context.clr.accent, size: 18),
+                ]),
+              ),
           ]),
         ),
-        SizedBox(
-          height: 150,
-          child: PageView.builder(
-            controller: _page,
-            itemCount: _coupons.length,
-            onPageChanged: (i) => _index = i,
-            itemBuilder: (_, i) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
-              child: CouponCard(coupon: Map<String, dynamic>.from(_coupons[i] as Map), compact: true),
-            ),
-          ),
-        ),
-        if (_coupons.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Center(
-              child: AnimatedBuilder(
-                animation: _page,
-                builder: (_, __) {
-                  final cur = _page.hasClients && _page.page != null ? _page.page!.round() : 0;
-                  return Row(mainAxisSize: MainAxisSize.min, children: List.generate(_coupons.length, (i) => AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    width: i == cur ? 16 : 6,
-                    height: 6,
-                    decoration: BoxDecoration(color: i == cur ? context.clr.accent : context.clr.border, borderRadius: BorderRadius.circular(3)),
-                  )));
-                },
+        if (_coupons.isEmpty)
+          _empty(context)
+        else ...[
+          SizedBox(
+            // Card width = 90% of the screen minus padding; height follows the artwork's shape
+            height: (MediaQuery.of(context).size.width * 0.9 - 12) / kCouponAspect,
+            child: PageView.builder(
+              controller: _page,
+              itemCount: _coupons.length,
+              onPageChanged: (i) => _index = i,
+              itemBuilder: (_, i) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: CouponCard(coupon: Map<String, dynamic>.from(_coupons[i] as Map), compact: true),
               ),
             ),
           ),
+          if (_coupons.length > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Center(
+                child: AnimatedBuilder(
+                  animation: _page,
+                  builder: (_, __) {
+                    final cur = _page.hasClients && _page.page != null ? _page.page!.round() : 0;
+                    return Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List.generate(
+                            _coupons.length,
+                            (i) => AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
+                                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                                  width: i == cur ? 16 : 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(color: i == cur ? context.clr.accent : context.clr.border, borderRadius: BorderRadius.circular(3)),
+                                )));
+                  },
+                ),
+              ),
+            ),
+        ],
       ]),
     );
   }
@@ -255,14 +389,23 @@ class _CouponFieldState extends State<CouponField> {
   Future<void> _apply([String? code]) async {
     final c = (code ?? _ctrl.text).trim();
     if (c.isEmpty) return;
-    setState(() { _busy = true; _error = null; });
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
     try {
       final r = await ApiService.validateCoupon(c, widget.couponContext, amount: widget.amount, consultationType: widget.consultationType);
       final applied = AppliedCoupon(c.toUpperCase(), Map<String, dynamic>.from(r['benefit'] as Map), Map<String, dynamic>.from(r['coupon'] as Map));
-      setState(() { _applied = applied; _ctrl.text = applied.code; });
+      setState(() {
+        _applied = applied;
+        _ctrl.text = applied.code;
+      });
       widget.onChanged(applied);
     } catch (e) {
-      setState(() { _applied = null; _error = e.toString(); });
+      setState(() {
+        _applied = null;
+        _error = e.toString();
+      });
       widget.onChanged(null);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -270,7 +413,11 @@ class _CouponFieldState extends State<CouponField> {
   }
 
   void _remove() {
-    setState(() { _applied = null; _ctrl.clear(); _error = null; });
+    setState(() {
+      _applied = null;
+      _ctrl.clear();
+      _error = null;
+    });
     widget.onChanged(null);
   }
 
@@ -345,13 +492,18 @@ class _CouponFieldState extends State<CouponField> {
               labelText: 'Coupon code (optional)',
               prefixIcon: Icon(Icons.local_offer_outlined, color: context.clr.txtMuted),
               errorText: _error,
+              errorMaxLines: 3, // show the whole reason (e.g. the minimum amount), not "…"
               isDense: true,
             ),
             onSubmitted: (_) => _apply(),
           ),
         ),
         const SizedBox(width: 8),
-        ElevatedButton(onPressed: _busy ? null : () => _apply(), child: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Apply')),
+        // The theme's buttons are full-width (minimumSize: infinity), which breaks layout inside a Row
+        ElevatedButton(
+            style: ElevatedButton.styleFrom(minimumSize: const Size(88, 48)),
+            onPressed: _busy ? null : () => _apply(),
+            child: _busy ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Apply')),
       ]),
       TextButton.icon(onPressed: _pick, icon: const Icon(Icons.confirmation_number_outlined, size: 16), label: const Text('See my coupons')),
     ]);

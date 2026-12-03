@@ -10,6 +10,7 @@ import '../consultation/call_screen.dart';
 import '../consultation/consultation_start_sheet.dart';
 import '../../utils/weekly_schedule.dart';
 import '../wallet/wallet_screen.dart';
+import '../../widgets/app_shimmer.dart';
 
 class AstrologerProfileScreen extends StatefulWidget {
   final Astrologer astrologer;
@@ -588,7 +589,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
     if (_loadingReviews) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 48),
-        child: Center(child: CircularProgressIndicator(color: context.clr.accent, strokeWidth: 2)),
+        child: const ShimmerSkeleton.list(items: 3, shrinkWrap: true, padding: EdgeInsets.zero),
       );
     }
     if (_reviews.isEmpty) {

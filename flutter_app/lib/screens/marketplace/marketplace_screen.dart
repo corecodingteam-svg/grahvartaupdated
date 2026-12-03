@@ -164,12 +164,14 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
   Widget _buildHeader(MarketplaceLoaded? loaded) {
     final onlineCount = loaded?.astrologers.where((a) => a.isOnline).length ?? 0;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 56, 20, 8),
+      padding: EdgeInsets.fromLTRB(20, MediaQuery.paddingOf(context).top + 12, 20, 8), // below the status bar / notch
+      // Centred title like every app bar; an empty slot on the left balances the filter button
       child: Row(children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(context.s.talkToAstrologers, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+        const SizedBox(width: 48),
+        Expanded(child: Column(children: [
+          Text(context.s.talkToAstrologers, textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
           const SizedBox(height: 2),
-          Text('$onlineCount online now', style: TextStyle(color: context.clr.accent, fontSize: 13)),
+          Text('$onlineCount online now', textAlign: TextAlign.center, style: TextStyle(color: context.clr.accent, fontSize: 13)),
         ])),
         IconButton(icon: Icon(Icons.tune_rounded, color: context.clr.txtPrimary), onPressed: () => _showFilterSheet(loaded)),
       ]),

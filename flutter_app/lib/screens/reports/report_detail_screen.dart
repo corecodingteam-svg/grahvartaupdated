@@ -122,14 +122,12 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
           icon: Icon(Icons.arrow_back, color: context.clr.txtPrimary),
           onPressed: _onWillPop,
         ),
-        centerTitle: false,
-        titleSpacing: 0,
         title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(unlock.reportName,
-                style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 16),
+                style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 18),
                 overflow: TextOverflow.ellipsis),
             Text('For ${unlock.personLabel}',
                 style: TextStyle(color: context.clr.accent, fontSize: 12)),

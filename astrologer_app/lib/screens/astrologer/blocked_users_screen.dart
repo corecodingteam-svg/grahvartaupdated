@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shimmer.dart';
 
 /// Users this astrologer has blocked, with unblock.
 class BlockedUsersScreen extends StatefulWidget {
@@ -59,7 +60,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
     return Scaffold(
       appBar: AppBar(backgroundColor: context.clr.surface, title: const Text('Blocked users')),
       body: _loading
-          ? Center(child: CircularProgressIndicator(color: context.clr.accent))
+          ? const ShimmerSkeleton.list()
           : _users.isEmpty
               ? Center(child: Padding(
                   padding: const EdgeInsets.all(32),

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../services/chat_crypto.dart';
 import '../theme/app_theme.dart';
+import 'app_shimmer.dart';
 
 /// Shows a photo from an end-to-end encrypted chat. [payloadJson] is the
 /// decrypted message payload ({u, k, n, m}); the file on the server is
@@ -35,10 +36,10 @@ class _EncryptedImageState extends State<EncryptedImage> {
           );
         }
         if (!snap.hasData) {
-          return Container(
-            width: widget.width, height: widget.height,
-            decoration: BoxDecoration(color: context.clr.card, borderRadius: widget.borderRadius),
-            child: Center(child: CircularProgressIndicator(strokeWidth: 2, color: context.clr.accent)),
+          // Shimmer placeholder the size of the image while it downloads and decrypts
+          return ClipRRect(
+            borderRadius: widget.borderRadius ?? BorderRadius.zero,
+            child: ShimmerBox(width: widget.width, height: widget.height, radius: 0),
           );
         }
         return GestureDetector(

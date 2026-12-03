@@ -255,7 +255,7 @@ class _CallScreenState extends State<CallScreen> {
 
         // Local video PiP (video call only)
         if (_isVideo && _engine != null && !_isEnded)
-          Positioned(top: 60, right: 16, child: Container(
+          Positioned(top: MediaQuery.paddingOf(context).top + 12, right: 16, child: Container(
             width: 100, height: 140,
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: context.clr.accent.withValues(alpha: 0.5))),
             child: ClipRRect(

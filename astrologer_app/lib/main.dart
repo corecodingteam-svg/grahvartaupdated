@@ -164,7 +164,7 @@ void _listenForegroundMessages(BuildContext context) {
     final type = message.data['type'] as String?;
     if (type == 'astrologer_approved' || type == 'astrologer_rejected') {
       _handleAstrologerStatusNotification(type!, message.data['reason'], null);
-    } else if (type == 'scheduled_session' || type == 'scheduled_session_open') {
+    } else if (type == 'scheduled_session' || type == 'scheduled_session_open' || type == 'pooja_booking') {
       navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const ScheduledSessionsScreen()));
     }
   });
@@ -196,7 +196,7 @@ void main() async {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _handleAstrologerStatusNotification(type!, initialMessage.data['reason'], null);
         });
-      } else if (type == 'scheduled_session' || type == 'scheduled_session_open') {
+      } else if (type == 'scheduled_session' || type == 'scheduled_session_open' || type == 'pooja_booking') {
         Future.delayed(const Duration(seconds: 3), () => navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const ScheduledSessionsScreen())));
       }
     }

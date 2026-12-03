@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shimmer.dart';
 
 /// Performance dashboard: requests, answers, declines, missed requests, call
 /// drops, talk time, chat messages and reply speed for the last 7/30/90 days.
@@ -523,7 +524,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             ]),
             const SizedBox(height: 14),
             if (_loading && d == null)
-              Padding(padding: const EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator(color: context.clr.accent)))
+              Padding(padding: const EdgeInsets.only(top: 80), child: const ShimmerSkeleton.detail(items: 3, shrinkWrap: true, padding: EdgeInsets.zero))
             else if (_error != null && d == null)
               Padding(
                 padding: const EdgeInsets.only(top: 60),

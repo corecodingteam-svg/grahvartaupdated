@@ -79,6 +79,18 @@ class ApiService {
     return _handle(r);
   }
 
+  /// Forgot password, step 1: emails a 6-digit code (same answer whether or not the account exists).
+  static Future<String> forgotPassword(String email) async {
+    final r = await http.post(Uri.parse('$baseUrl/auth/forgot-password'), headers: await _headers(), body: jsonEncode({'email': email}));
+    return ((await _handle(r))['message'] as String?) ?? 'Check your email for the code.';
+  }
+
+  /// Forgot password, step 2: the code from the email and the new password.
+  static Future<String> resetPassword(String email, String code, String newPassword) async {
+    final r = await http.post(Uri.parse('$baseUrl/auth/reset-password'), headers: await _headers(), body: jsonEncode({'email': email, 'code': code, 'new_password': newPassword}));
+    return ((await _handle(r))['message'] as String?) ?? 'Password changed.';
+  }
+
   static Future<Map<String, dynamic>> login(String email, String password) async {
     final r = await http.post(Uri.parse('$baseUrl/auth/login'), headers: await _headers(), body: jsonEncode({'email': email, 'password': password, 'login_as': 'user'}));
     return _handle(r);
@@ -535,6 +547,24 @@ class ApiService {
   static Future<Map<String, dynamic>> getKundliForDetails(Map<String, dynamic> intake) async {
     final r = await http.post(Uri.parse('$baseUrl/kundli'), headers: await _headers(auth: true), body: jsonEncode(intake));
     return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  /// Kundli Matching from KundliPro: Guna Milan out of 36, the eight kootas, verdict and Manglik.
+  static Future<Map<String, dynamic>> getKundliMatching(Map<String, dynamic> boy, Map<String, dynamic> girl) async {
+    final r = await http.post(Uri.parse('$baseUrl/kundli/matching'), headers: await _headers(auth: true), body: jsonEncode({'boy': boy, 'girl': girl}));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  /// Chart image URL for birth details (Free Kundli). SVG; needs the Authorization header.
+  static String kundliDetailsImageUrl(Map<String, dynamic> intake, {int division = 1, String style = 'north', bool dark = false}) {
+    final q = <String, String>{
+      for (final k in const ['name', 'dob', 'tob', 'place', 'lat', 'lon', 'tz'])
+        if (intake[k] != null) k: '${intake[k]}',
+      'division': '$division',
+      'style': style,
+      'theme': dark ? 'dark' : 'light',
+    };
+    return Uri.parse('$baseUrl/kundli/image').replace(queryParameters: q).toString();
   }
 
   /// Chart image URL (SVG; needs the Authorization header). source: 'consultation' | 'scheduled'

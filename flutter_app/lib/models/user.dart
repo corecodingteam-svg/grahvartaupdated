@@ -71,6 +71,11 @@ class Horoscope {
   final int workScore;
   final int? luckyNumber;
   final String? luckyColor;
+  // From KundliPro
+  final String? signBasis; // 'moon' (Vedic rashi) | 'sun'
+  final int? overallScore;
+  final String? luckyTime;
+  final List<String> dos;
 
   Horoscope({
     required this.zodiacSign,
@@ -81,6 +86,10 @@ class Horoscope {
     required this.workScore,
     this.luckyNumber,
     this.luckyColor,
+    this.signBasis,
+    this.overallScore,
+    this.luckyTime,
+    this.dos = const [],
   });
 
   factory Horoscope.fromJson(Map<String, dynamic> json) {
@@ -88,11 +97,15 @@ class Horoscope {
       zodiacSign: json['zodiac_sign'] ?? '',
       periodType: json['period_type'] ?? 'daily',
       content: json['content'] ?? '',
-      loveScore: json['love_score'] ?? 75,
-      friendshipScore: json['friendship_score'] ?? 75,
-      workScore: json['work_score'] ?? 75,
-      luckyNumber: json['lucky_number'],
+      loveScore: (json['love_score'] as num?)?.toInt() ?? 75,
+      friendshipScore: (json['friendship_score'] as num?)?.toInt() ?? 75,
+      workScore: (json['work_score'] as num?)?.toInt() ?? 75,
+      luckyNumber: (json['lucky_number'] as num?)?.toInt(),
       luckyColor: json['lucky_color'],
+      signBasis: json['sign_basis'],
+      overallScore: (json['overall_score'] as num?)?.toInt(),
+      luckyTime: json['lucky_time'],
+      dos: (json['dos'] as List? ?? []).map((e) => '$e').toList(),
     );
   }
 }

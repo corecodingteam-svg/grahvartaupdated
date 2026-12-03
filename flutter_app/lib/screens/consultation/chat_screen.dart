@@ -17,7 +17,6 @@ import '../../widgets/encrypted_image.dart';
 import '../../services/chat_crypto.dart';
 import '../../utils/contact_filter.dart';
 import 'chat_history_screen.dart';
-import '../kundli/kundli_view_screen.dart';
 
 class ChatMessage {
   final String id;
@@ -40,6 +39,7 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
+  int? _prepaidLeft; // seconds left in an already-paid booked session; null = pay per minute
   final _messageCtrl = TextEditingController();
   final _scrollCtrl = ScrollController();
   final SocketService _socket = SocketService.instance;
@@ -177,7 +177,9 @@ class _ChatScreenState extends State<ChatScreen> {
       final couponInfo = m['coupon'];
       final coupon = couponInfo is Map ? couponInfo['summary'] as String? : null;
       if (prepaid != null) {
+        _prepaidLeft = prepaid.toInt();
         _bloc.add(ChatSystemMessage('Your booked session has started (${(prepaid / 60).ceil()} min, already paid).'));
+        return; // prepaid: no per-minute charge, so no wallet balance in the bar
       } else {
         _bloc.add(ChatSystemMessage('Consultation started. You are being charged ₹${widget.astrologer.perMinuteRateChat.toInt()}/min'));
         if (coupon != null) _bloc.add(ChatSystemMessage('🎟️ Coupon applied: $coupon'));
@@ -207,6 +209,7 @@ class _ChatScreenState extends State<ChatScreen> {
     });
 
     _socket.on('billing_tick', (data) {
+      if (data is Map && data['prepaid'] == true) _prepaidLeft = (data['seconds_left'] as num?)?.toInt() ?? _prepaidLeft;
       _bloc.add(ChatBillingTick(
         seconds: data['seconds'] as int? ?? 0,
         amountCharged: (data['amount_charged'] as num?)?.toDouble() ?? 0,
@@ -676,19 +679,7 @@ class _ChatScreenState extends State<ChatScreen> {
         ]),
       ),
       actions: [
-        // "Open Kundli": the full kundli from the birth details shared for this session
-        BlocBuilder<ChatBloc, ChatState>(
-          buildWhen: (prev, curr) => prev.consultationId != curr.consultationId,
-          builder: (_, state) => state.consultationId == null
-              ? const SizedBox.shrink()
-              : IconButton(
-                  tooltip: 'Open Kundli',
-                  icon: Icon(Icons.auto_awesome, color: context.clr.accent),
-                  onPressed: () => Navigator.push(context, MaterialPageRoute(
-                    builder: (_) => KundliViewScreen(source: 'consultation', id: state.consultationId!, title: 'Your Kundli'),
-                  )),
-                ),
-        ),
+        // No "Open Kundli" for users in chat — only the astrologer sees it
         BlocBuilder<ChatBloc, ChatState>(
           buildWhen: (prev, curr) =>
               prev.isConnected != curr.isConnected || prev.isEnded != curr.isEnded || prev.consultationId != curr.consultationId,
@@ -713,13 +704,20 @@ class _ChatScreenState extends State<ChatScreen> {
         Text(_formatTime(state.timerSeconds),
             style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: 14)),
         const Spacer(),
-        Text('₹${state.totalCharged.toStringAsFixed(2)} charged',
-            style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
-        const SizedBox(width: 12),
-        Icon(Icons.account_balance_wallet_outlined, color: context.clr.accentAlt, size: 14),
-        const SizedBox(width: 4),
-        Text('₹${state.walletBalance.toStringAsFixed(0)}',
-            style: TextStyle(color: context.clr.accentAlt, fontSize: 12, fontWeight: FontWeight.bold)),
+        // Advance session (already paid): the time left, no charge or wallet
+        if (_prepaidLeft != null) ...[
+          Icon(Icons.verified_rounded, color: context.clr.success, size: 14),
+          const SizedBox(width: 4),
+          Text('Prepaid · ${_formatTime(_prepaidLeft!)} left', style: TextStyle(color: context.clr.success, fontSize: 12, fontWeight: FontWeight.w600)),
+        ] else ...[
+          Text('₹${state.totalCharged.toStringAsFixed(2)} charged',
+              style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+          const SizedBox(width: 12),
+          Icon(Icons.account_balance_wallet_outlined, color: context.clr.accentAlt, size: 14),
+          const SizedBox(width: 4),
+          Text('₹${state.walletBalance.toStringAsFixed(0)}',
+              style: TextStyle(color: context.clr.accentAlt, fontSize: 12, fontWeight: FontWeight.bold)),
+        ],
       ]),
     );
   }

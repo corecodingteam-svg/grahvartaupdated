@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:percent_indicator/percent_indicator.dart';
+import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/birth_details_form.dart';
 
+/// Kundli Matching from KundliPro: Ashtakoota Guna Milan (36 points), the eight kootas with
+/// explanations, the verdict and the Manglik check for both — from the boy's and girl's
+/// birth details (place picked from the list, so the charts are exact).
 class KundliMatchingScreen extends StatefulWidget {
   const KundliMatchingScreen({super.key});
 
@@ -9,281 +15,177 @@ class KundliMatchingScreen extends StatefulWidget {
 }
 
 class _KundliMatchingScreenState extends State<KundliMatchingScreen> {
-  final _boyName = TextEditingController();
-  final _girlName = TextEditingController();
-  DateTime? _boyDob;
-  DateTime? _girlDob;
-
-  bool _isCalculating = false;
+  final _boy = BirthDetailsController();
+  final _girl = BirthDetailsController();
+  bool _busy = false;
   Map<String, dynamic>? _result;
 
-  @override
-  void dispose() {
-    _boyName.dispose();
-    _girlName.dispose();
-    super.dispose();
-  }
-
-  static const _nakshatras = [
-    'Ashwini','Bharani','Krittika','Rohini','Mrigashirsha','Ardra','Punarvasu',
-    'Pushya','Ashlesha','Magha','Purva Phalguni','Uttara Phalguni','Hasta',
-    'Chitra','Swati','Vishakha','Anuradha','Jyeshtha','Mula','Purva Ashadha',
-    'Uttara Ashadha','Shravana','Dhanishtha','Shatabhisha','Purva Bhadrapada',
-    'Uttara Bhadrapada','Revati',
-  ];
-
-  static const _signs = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo',
-    'Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
-
-  int _nakshatraIndex(DateTime d) {
-    final dayOfYear = d.difference(DateTime(d.year, 1, 1)).inDays;
-    return ((dayOfYear * 27) ~/ 365) % 27;
-  }
-
-  String _moonSign(DateTime d) {
-    final m = d.month; final day = d.day;
-    int idx;
-    if ((m == 3 && day >= 21) || (m == 4 && day <= 19)) idx = 0;
-    else if ((m == 4 && day >= 20) || (m == 5 && day <= 20)) idx = 1;
-    else if ((m == 5 && day >= 21) || (m == 6 && day <= 20)) idx = 2;
-    else if ((m == 6 && day >= 21) || (m == 7 && day <= 22)) idx = 3;
-    else if ((m == 7 && day >= 23) || (m == 8 && day <= 22)) idx = 4;
-    else if ((m == 8 && day >= 23) || (m == 9 && day <= 22)) idx = 5;
-    else if ((m == 9 && day >= 23) || (m == 10 && day <= 22)) idx = 6;
-    else if ((m == 10 && day >= 23) || (m == 11 && day <= 21)) idx = 7;
-    else if ((m == 11 && day >= 22) || (m == 12 && day <= 21)) idx = 8;
-    else if ((m == 12 && day >= 22) || (m == 1 && day <= 19)) idx = 9;
-    else if ((m == 1 && day >= 20) || (m == 2 && day <= 18)) idx = 10;
-    else idx = 11;
-    return _signs[(idx + 1) % 12]; // moon sign lags ~1 sign
-  }
-
-  Future<void> _matchKundli() async {
-    if (_boyDob == null || _girlDob == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Please select both dates of birth')));
+  Future<void> _match() async {
+    final e1 = _boy.validate();
+    final e2 = _girl.validate();
+    if (e1 != null || e2 != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e1 != null ? "Boy's details: $e1" : "Girl's details: $e2")));
       return;
     }
-    setState(() => _isCalculating = true);
-    await Future.delayed(const Duration(milliseconds: 600));
-
-    final boyNakIdx = _nakshatraIndex(_boyDob!);
-    final girlNakIdx = _nakshatraIndex(_girlDob!);
-
-    final gunas = _calculateAshtakoota(boyNakIdx, girlNakIdx);
-    final total = gunas.values.fold(0, (a, b) => a + (b['obtained'] as int));
-    const max = 36;
-    final percent = (total / max * 100).round();
-
-    String compatibility, message;
-    if (percent >= 75) { compatibility = 'Excellent'; message = 'Highly compatible! A truly auspicious match with strong cosmic alignment.'; }
-    else if (percent >= 50) { compatibility = 'Good'; message = 'Good compatibility. Minor differences can be resolved with understanding.'; }
-    else if (percent >= 30) { compatibility = 'Average'; message = 'Average match. Both partners need to work on their differences.'; }
-    else { compatibility = 'Challenging'; message = 'This match has challenges. Seek detailed consultation before proceeding.'; }
-
-    setState(() {
-      _result = {
-        'gunas': gunas,
-        'total': total,
-        'max': max,
-        'percent': percent,
-        'compatibility': compatibility,
-        'message': message,
-        'boy_nakshatra': _nakshatras[boyNakIdx],
-        'girl_nakshatra': _nakshatras[girlNakIdx],
-        'boy_sign': _moonSign(_boyDob!),
-        'girl_sign': _moonSign(_girlDob!),
-        'boy_name': _boyName.text.isNotEmpty ? _boyName.text : 'Boy',
-        'girl_name': _girlName.text.isNotEmpty ? _girlName.text : 'Girl',
-      };
-      _isCalculating = false;
-    });
-  }
-
-  Map<String, Map<String, dynamic>> _calculateAshtakoota(int b, int g) {
-    // Standard Ashtakoota calculation based on nakshatra indices (0-26)
-    int varna() {
-      const varnaMap = [3,2,3,0,2,1,2,1,0,3,2,0,2,3,1,2,1,0,3,2,0,1,3,1,2,0,2];
-      return varnaMap[b] >= varnaMap[g] ? 1 : 0;
+    FocusScope.of(context).unfocus();
+    setState(() => _busy = true);
+    try {
+      final r = await ApiService.getKundliMatching(_boy.toJson(), _girl.toJson());
+      if (mounted) setState(() => _result = r);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
-    int vashya() {
-      const vashyaMap = [2,0,1,0,2,0,4,0,3,3,0,0,0,3,2,0,0,3,4,2,0,0,1,0,2,0,2];
-      final bv = vashyaMap[b]; final gv = vashyaMap[g];
-      return (bv == gv) ? 2 : ((bv + gv) % 2 == 0 ? 1 : 0);
-    }
-    int tara() {
-      final diff = ((g - b) % 9).abs();
-      const taraScore = [3, 3, 1, 3, 1, 3, 1, 3, 1];
-      return taraScore[diff % taraScore.length] > 1 ? 3 : 0;
-    }
-    int yoni() {
-      const yoniMap = [0,1,2,3,4,5,6,7,8,9,10,11,0,1,2,3,4,5,6,7,8,9,10,11,0,1,2];
-      return (yoniMap[b] == yoniMap[g]) ? 4 : ((yoniMap[b] + yoniMap[g]) % 2 == 0 ? 2 : 1);
-    }
-    int grahaMaitri() {
-      const lords = [0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8];
-      return (lords[b] == lords[g]) ? 5 : (((lords[b] - lords[g]).abs() <= 3) ? 4 : 3);
-    }
-    int gana() {
-      const ganaMap = [0,1,2,0,2,1,0,0,1,1,2,0,0,2,1,0,0,1,2,2,0,0,2,1,2,0,0];
-      if (ganaMap[b] == ganaMap[g]) return 6;
-      if ((ganaMap[b] == 0 && ganaMap[g] == 2) || (ganaMap[b] == 2 && ganaMap[g] == 0)) return 0;
-      return 4;
-    }
-    int bhakoot() {
-      final bSign = b ~/ 2; final gSign = g ~/ 2;
-      final diff = ((gSign - bSign) % 12).abs();
-      const badPairs = [6, 5, 9]; // 7th, 6th, 2-12 axis
-      return badPairs.contains(diff) ? 0 : 7;
-    }
-    int nadi() {
-      const nadiMap = [0,1,2,2,1,0,0,1,2,2,1,0,0,1,2,2,1,0,0,1,2,2,1,0,0,1,2];
-      return (nadiMap[b] != nadiMap[g]) ? 8 : 0;
-    }
-
-    return {
-      'Varna': {'obtained': varna(), 'max': 1, 'desc': 'Work compatibility'},
-      'Vashya': {'obtained': vashya(), 'max': 2, 'desc': 'Mutual attraction & control'},
-      'Tara': {'obtained': tara(), 'max': 3, 'desc': 'Health & fortune'},
-      'Yoni': {'obtained': yoni(), 'max': 4, 'desc': 'Physical compatibility'},
-      'Graha Maitri': {'obtained': grahaMaitri(), 'max': 5, 'desc': 'Friendship & affection'},
-      'Gana': {'obtained': gana(), 'max': 6, 'desc': 'Nature compatibility (Deva/Manushya/Rakshasa)'},
-      'Bhakoot': {'obtained': bhakoot(), 'max': 7, 'desc': 'Love & prosperity'},
-      'Nadi': {'obtained': nadi(), 'max': 8, 'desc': 'Health of children (Nadi Dosha check)'},
-    };
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(icon: Icon(Icons.arrow_back_ios, color: context.clr.onAppBar), onPressed: () => Navigator.pop(context)),
-        title: const Text('Kundli Matching'),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(child: _personCard('👦 Boy', _boyName, context.clr.accent, _boyDob, (d) => setState(() { _boyDob = d; _result = null; }))),
-            const SizedBox(width: 12),
-            Expanded(child: _personCard('👧 Girl', _girlName, context.clr.love, _girlDob, (d) => setState(() { _girlDob = d; _result = null; }))),
-          ]),
-          const SizedBox(height: 20),
-          if (_result == null)
-            ElevatedButton(
-              onPressed: _isCalculating ? null : _matchKundli,
-              style: ElevatedButton.styleFrom(backgroundColor: context.clr.accent, minimumSize: const Size(double.infinity, 52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-              child: _isCalculating
-                  ? CircularProgressIndicator(color: context.clr.onAccent, strokeWidth: 2)
-                  : const Text('Match Kundli 💑', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-            )
-          else
-            _buildResult(),
-        ]),
+    return PopScope(
+      // Back from the result goes back to the form first
+      canPop: _result == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _result = null);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Kundli Matching'),
+          leading: _result == null ? null : IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => setState(() => _result = null)),
+        ),
+        body: _result == null ? _form() : _resultView(_result!),
       ),
     );
   }
 
-  Widget _personCard(String title, TextEditingController nameCtrl, Color color, DateTime? dob, Function(DateTime) onDate) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: color.withOpacity(0.3))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 15)),
-        const SizedBox(height: 12),
-        TextField(
-          controller: nameCtrl,
-          style: TextStyle(color: context.clr.txtPrimary, fontSize: 13),
-          decoration: _inputDeco('Name', Icons.person_outline),
+  Widget _form() => ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 32), children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(14)),
+          child: Text('Ashtakoota Guna Milan: compatibility out of 36 points across eight kootas, with a Manglik check for both.',
+              style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5, height: 1.4)),
         ),
-        const SizedBox(height: 10),
-        GestureDetector(
-          onTap: () async {
-            final d = await showDatePicker(
-              context: context,
-              initialDate: DateTime(1990),
-              firstDate: DateTime(1900),
-              lastDate: DateTime.now(),
-              builder: (c, child) => Theme(data: ThemeData.dark().copyWith(colorScheme: ColorScheme.dark(primary: color)), child: child!),
-            );
-            if (d != null) onDate(d);
-          },
-          child: Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: context.clr.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: context.clr.border)),
-            child: Row(children: [
-              Icon(Icons.calendar_today_outlined, color: context.clr.txtMuted, size: 16),
-              const SizedBox(width: 8),
-              Text(dob != null ? '${dob.day}/${dob.month}/${dob.year}' : 'Date of Birth', style: TextStyle(color: dob != null ? context.clr.txtPrimary : context.clr.txtMuted, fontSize: 12)),
-            ]),
-          ),
+        const SizedBox(height: 20),
+        _section(BirthDetailsForm(controller: _boy, title: "Boy's details")),
+        const SizedBox(height: 16),
+        _section(BirthDetailsForm(controller: _girl, title: "Girl's details")),
+        const SizedBox(height: 24),
+        ElevatedButton.icon(
+          onPressed: _busy ? null : _match,
+          icon: _busy ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.favorite_rounded),
+          label: Text(_busy ? 'Matching…' : 'Match Kundli'),
+        ),
+      ]);
+
+  Widget _section(Widget child) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(20), border: Border.all(color: context.clr.border)),
+        child: child,
+      );
+
+  Widget _resultView(Map<String, dynamic> r) {
+    final total = (r['total'] as num?)?.toDouble() ?? 0;
+    final max = (r['max_total'] as num?)?.toDouble() ?? 36;
+    final kootas = (r['kootas'] as List? ?? []).cast<Map>();
+    final manglik = Map<String, dynamic>.from(r['manglik'] as Map? ?? {});
+    final pct = max == 0 ? 0.0 : (total / max).clamp(0.0, 1.0);
+    final color = total >= 25 ? context.clr.success : total >= 18 ? context.clr.accent : context.clr.error;
+    String fmt(num v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+
+    return ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 32), children: [
+      _section(Column(children: [
+        Text('${r['boy']?['name'] ?? 'Boy'}  ♥  ${r['girl']?['name'] ?? 'Girl'}',
+            textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 16),
+        CircularPercentIndicator(
+          radius: 62,
+          lineWidth: 10,
+          percent: pct,
+          progressColor: color,
+          backgroundColor: color.withValues(alpha: 0.15),
+          circularStrokeCap: CircularStrokeCap.round,
+          center: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(fmt(total), style: TextStyle(color: context.clr.txtPrimary, fontSize: 30, fontWeight: FontWeight.w800)),
+            Text('of ${fmt(max)} gunas', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        Text('${r['verdict'] ?? ''}', textAlign: TextAlign.center, style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w700)),
+        for (final f in (r['flags'] as List? ?? []))
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text('$f', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtSecondary, fontSize: 12))),
+      ])),
+      const SizedBox(height: 16),
+      Text('Guna Milan (Ashtakoota)', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 10),
+      _section(Column(children: [
+        for (var i = 0; i < kootas.length; i++) ...[
+          if (i > 0) Divider(height: 22, color: context.clr.border),
+          _kootaRow(Map<String, dynamic>.from(kootas[i]), fmt),
+        ],
+      ])),
+      const SizedBox(height: 16),
+      Text('Manglik check', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
+      const SizedBox(height: 10),
+      _section(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _manglikRow("${r['boy']?['name'] ?? 'Boy'} (boy)", manglik['boy']),
+        Divider(height: 22, color: context.clr.border),
+        _manglikRow("${r['girl']?['name'] ?? 'Girl'} (girl)", manglik['girl']),
+        if (manglik['both'] != null) ...[
+          const SizedBox(height: 10),
+          Text('${manglik['both']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+        ],
+      ])),
+      if (r['disclaimer'] != null) ...[
+        const SizedBox(height: 14),
+        Text('${r['disclaimer']}', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+      ],
+      const SizedBox(height: 16),
+      OutlinedButton.icon(onPressed: () => setState(() => _result = null), icon: const Icon(Icons.edit_outlined), label: const Text('Change details')),
+    ]);
+  }
+
+  Widget _kootaRow(Map<String, dynamic> k, String Function(num) fmt) {
+    final pts = (k['points'] as num?) ?? 0;
+    final max = (k['max_points'] as num?) ?? 1;
+    final frac = max == 0 ? 0.0 : (pts / max).toDouble().clamp(0.0, 1.0);
+    final color = frac >= 0.75 ? context.clr.success : frac >= 0.4 ? context.clr.accent : context.clr.error;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(child: Text('${k['name']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700))),
+        Text('${fmt(pts)} / ${fmt(max)}', style: TextStyle(color: color, fontWeight: FontWeight.w700)),
+      ]),
+      const SizedBox(height: 6),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: LinearProgressIndicator(value: frac, minHeight: 6, color: color, backgroundColor: color.withValues(alpha: 0.15)),
+      ),
+      if ((k['explanation'] as String?)?.isNotEmpty == true) ...[
+        const SizedBox(height: 6),
+        Text('${k['explanation']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, height: 1.35)),
+      ],
+      for (final c in (k['cancellations'] as List? ?? []))
+        Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $c', style: TextStyle(color: context.clr.success, fontSize: 11.5))),
+    ]);
+  }
+
+  Widget _manglikRow(String who, dynamic m) {
+    if (m is! Map) return const SizedBox.shrink();
+    final manglik = m['manglik'] == true;
+    final present = m['present'] == true;
+    final label = manglik ? 'Manglik' : present ? 'Balanced' : 'Not Manglik';
+    final color = manglik ? context.clr.error : present ? context.clr.accent : context.clr.success;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(child: Text(who, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700))),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+          child: Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700)),
         ),
       ]),
-    );
-  }
-
-  InputDecoration _inputDeco(String hint, IconData icon) => InputDecoration(
-    hintText: hint, hintStyle: TextStyle(color: context.clr.txtMuted, fontSize: 12),
-    prefixIcon: Icon(icon, color: context.clr.txtMuted, size: 16),
-    filled: true, fillColor: context.clr.surface,
-    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: context.clr.border)),
-    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: context.clr.border)),
-    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: context.clr.accent)),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-  );
-
-  Widget _buildResult() {
-    final r = _result!;
-    final percent = r['percent'] as int;
-    final color = percent >= 75 ? context.clr.success : percent >= 50 ? context.clr.accent : percent >= 30 ? context.clr.accentAlt : context.clr.error;
-
-    return Column(children: [
-      Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color.withOpacity(0.2), context.clr.card]),
-          borderRadius: BorderRadius.circular(20), border: Border.all(color: color.withOpacity(0.4)),
-        ),
-        child: Column(children: [
-          const Text('💑', style: TextStyle(fontSize: 40)),
-          const SizedBox(height: 12),
-          Text('${r['total']} / ${r['max']} Gunas', style: TextStyle(color: color, fontSize: 28, fontWeight: FontWeight.bold)),
-          Text(r['compatibility'], style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
-          Text(r['message'], style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, height: 1.5), textAlign: TextAlign.center),
-          const SizedBox(height: 12),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text('${r['boy_name']} (${r['boy_sign']})', style: TextStyle(color: context.clr.txtPrimary, fontSize: 12)),
-            const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('❤️')),
-            Text('${r['girl_name']} (${r['girl_sign']})', style: TextStyle(color: context.clr.txtPrimary, fontSize: 12)),
-          ]),
-          const SizedBox(height: 4),
-          Text('Nakshatra: ${r['boy_nakshatra']} × ${r['girl_nakshatra']}', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
-        ]),
-      ),
-      const SizedBox(height: 16),
-      Text('ASHTAKOOTA ANALYSIS', style: TextStyle(color: context.clr.txtMuted, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1)),
-      const SizedBox(height: 10),
-      ...(r['gunas'] as Map<String, Map<String, dynamic>>).entries.map((e) {
-        final obtained = e.value['obtained'] as int;
-        final max = e.value['max'] as int;
-        final c = obtained >= max * 0.6 ? context.clr.success : obtained > 0 ? context.clr.accent : context.clr.error;
-        return Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: context.clr.border)),
-          child: Row(children: [
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(e.key, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w500)),
-              Text(e.value['desc'] as String, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
-            ])),
-            Text('$obtained/$max', style: TextStyle(color: c, fontWeight: FontWeight.bold, fontSize: 15)),
-          ]),
-        );
-      }),
-      const SizedBox(height: 16),
-      TextButton(onPressed: () => setState(() => _result = null), child: Text('Check Another Match', style: TextStyle(color: context.clr.accent))),
-      Text('Based on Vedic nakshatra calculations', style: TextStyle(color: context.clr.txtMuted, fontSize: 10)),
-      const SizedBox(height: 20),
+      const SizedBox(height: 6),
+      Text('${m['status'] ?? ''}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, height: 1.35)),
+      for (final c in (m['cancellations'] as List? ?? []))
+        Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $c', style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5))),
     ]);
   }
 }

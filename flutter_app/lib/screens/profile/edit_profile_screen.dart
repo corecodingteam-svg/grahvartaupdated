@@ -30,7 +30,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final user = context.read<AuthProvider>().user;
     _nameCtrl = TextEditingController(text: user?.name ?? '');
     _dobCtrl = TextEditingController(text: user?.dateOfBirth ?? '');
-    _tobCtrl = TextEditingController(text: user?.timeOfBirth ?? '');
+    // Saved as HH:MM:SS by the server; show HH:MM
+    final tob = user?.timeOfBirth ?? '';
+    _tobCtrl = TextEditingController(text: RegExp(r'^\d{2}:\d{2}').hasMatch(tob) ? tob.substring(0, 5) : tob);
     _placeCtrl = TextEditingController(text: user?.birthPlace ?? '');
     if (user?.dateOfBirth != null) {
       _selectedDob = DateTime.tryParse(user!.dateOfBirth!);
@@ -66,6 +68,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (d != null) {
       _selectedDob = d;
       _dobCtrl.text = '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      setState(() {});
+    }
+  }
+
+  /// Time of birth: a time picker (stored as HH:MM, the format Open Kundli uses).
+  Future<void> _pickTob() async {
+    final m = RegExp(r'^(\d{1,2}):(\d{2})').firstMatch(_tobCtrl.text.trim());
+    final initial = m != null ? TimeOfDay(hour: int.parse(m[1]!).clamp(0, 23), minute: int.parse(m[2]!).clamp(0, 59)) : const TimeOfDay(hour: 12, minute: 0);
+    final t = await showTimePicker(
+      context: context,
+      initialTime: initial,
+      helpText: 'Time of birth',
+      builder: (c, child) => Theme(
+        data: ThemeData.dark().copyWith(colorScheme: ColorScheme.dark(primary: context.clr.accent)),
+        child: child!,
+      ),
+    );
+    if (t != null) {
+      _tobCtrl.text = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
       setState(() {});
     }
   }
@@ -177,7 +198,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             const SizedBox(height: 14),
 
-            _field('Time of Birth', _tobCtrl, Icons.access_time_outlined, hint: 'e.g. 14:30'),
+            // Time of Birth
+            GestureDetector(
+              onTap: _pickTob,
+              child: AbsorbPointer(
+                child: _field('Time of Birth', _tobCtrl, Icons.access_time_outlined, hint: 'Tap to choose'),
+              ),
+            ),
             const SizedBox(height: 14),
 
             _field('Birth Place', _placeCtrl, Icons.place_outlined, hint: 'City, Country'),

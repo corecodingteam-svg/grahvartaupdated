@@ -24,6 +24,7 @@ class CallScreen extends StatefulWidget {
 }
 
 class _CallScreenState extends State<CallScreen> {
+  int? _prepaidLeft; // seconds left in an already-paid call (advance session / pooja); null = pay per minute
   final SocketService _socket = SocketService.instance;
 
   RtcEngine? _engine;
@@ -171,13 +172,16 @@ class _CallScreenState extends State<CallScreen> {
 
     _socket.on('consultation_started', (data) {
       if (other(data)) return;
-      if (mounted) setState(() => _isConnected = true);
+      // Advance session / pooja: already paid — show the time left instead of a charge
+      final prepaid = data is Map ? (data['prepaid_seconds'] as num?)?.toInt() : null;
+      if (mounted) setState(() { _isConnected = true; if (prepaid != null) _prepaidLeft = prepaid; });
     });
 
     _socket.on('billing_tick', (data) {
       if (mounted) setState(() {
         _timerSeconds = data['seconds'];
         _totalCharged = (data['amount_charged'] as num?)?.toDouble() ?? _totalCharged;
+        if (data['prepaid'] == true) _prepaidLeft = (data['seconds_left'] as num?)?.toInt() ?? _prepaidLeft;
       });
     });
 
@@ -324,7 +328,7 @@ class _CallScreenState extends State<CallScreen> {
 
         // Local video PiP (video call only)
         if (_isVideo && _engine != null && !_isEnded)
-          Positioned(top: 60, right: 16, child: Container(
+          Positioned(top: MediaQuery.paddingOf(context).top + 12, right: 16, child: Container(
             width: 100, height: 140,
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: context.clr.accent.withValues(alpha: 0.5))),
             child: ClipRRect(
@@ -371,7 +375,8 @@ class _CallScreenState extends State<CallScreen> {
         Text(_isConnected ? _formatTime(_timerSeconds) : 'Connecting…', style: TextStyle(color: context.clr.txtSecondary, fontSize: 16)),
         if (_isConnected) ...[
           const SizedBox(height: 8),
-          Text('₹${_totalCharged.toStringAsFixed(2)} charged', style: TextStyle(color: context.clr.accent, fontSize: 13)),
+          Text(_prepaidLeft != null ? 'Prepaid · ${_formatTime(_prepaidLeft!)} left' : '₹${_totalCharged.toStringAsFixed(2)} charged',
+              style: TextStyle(color: context.clr.accent, fontSize: 13)),
         ],
       ])),
     );
@@ -417,7 +422,7 @@ class _CallScreenState extends State<CallScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(color: context.clr.mediaScrim.withValues(alpha: 0.38), borderRadius: BorderRadius.circular(20)),
               child: Text(
-                '₹${_isVideo ? widget.astrologer.perMinuteRateVideo.toInt() : widget.astrologer.perMinuteRateCall.toInt()}/min',
+                _prepaidLeft != null ? 'Prepaid session' : '₹${_isVideo ? widget.astrologer.perMinuteRateVideo.toInt() : widget.astrologer.perMinuteRateCall.toInt()}/min',
                 style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold),
               ),
             ),

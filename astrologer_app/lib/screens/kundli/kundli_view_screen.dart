@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shimmer.dart';
 
 /// The full kundli for the birth details shared in a consultation or an advance booking
 /// (computed by the kundli engine on the server): overview, planets, divisional charts,
@@ -55,7 +56,7 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
           bottom: _s == null ? null : TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [for (final t in tabs) Tab(text: t)]),
         ),
         body: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const ShimmerSkeleton.detail()
             : _error != null
                 ? _ErrorView(message: _error!, onRetry: _load)
                 : TabBarView(children: [_overview(), _planets(), _charts(), _dasha(), _doshasYogas(), _remedies()]),
@@ -306,7 +307,7 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
                   url,
                   key: ValueKey(url),
                   headers: _headers,
-                  placeholderBuilder: (_) => const Center(child: CircularProgressIndicator()),
+                  placeholderBuilder: (_) => const AspectRatio(aspectRatio: 1, child: ShimmerBox(radius: 16)),
                   errorBuilder: (_, __, ___) => Center(child: Text('Chart image could not be loaded', style: TextStyle(color: context.clr.txtMuted))),
                 ),
         ),

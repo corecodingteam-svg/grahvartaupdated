@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../profile/edit_profile_screen.dart';
 import 'free_kundli_screen.dart';
 import 'kundli_matching_screen.dart';
 import 'compatibility_screen.dart';
@@ -21,28 +23,9 @@ class KundliScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          // User sign banner
-          if (user?.sunSign != null)
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              margin: const EdgeInsets.only(bottom: 20),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [context.clr.surface, context.clr.surfaceLight]),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: context.clr.accent.withValues(alpha: 0.3)),
-              ),
-              child: Row(children: [
-                const Text('☀️', style: TextStyle(fontSize: 32)),
-                const SizedBox(width: 12),
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Your Sun Sign', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
-                  Text(user!.sunSign!, style: TextStyle(color: context.clr.accent, fontSize: 22, fontWeight: FontWeight.bold)),
-                  if (user.birthPlace != null)
-                    Text('Born in ${user.birthPlace}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
-                ]),
-              ]),
-            ),
+          // Your signs from KundliPro (Lagna, Moon sign, Nakshatra), from the profile's birth details
+          const _ProfileSignCard(),
+          const SizedBox(height: 20),
 
           Text('Kundli Services', style: TextStyle(color: context.clr.txtMuted, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1)),
           const SizedBox(height: 12),
@@ -153,6 +136,112 @@ class _ServiceCard extends StatelessWidget {
           Icon(Icons.arrow_forward_ios, color: color, size: 16),
         ]),
       ),
+    );
+  }
+}
+
+
+/// Lagna, Moon sign (Rashi), Nakshatra and Vedic Sun sign from KundliPro for the signed-in
+/// user's profile birth details. Without a birth date and place it shows the Sun sign from the
+/// profile and asks the user to add the details.
+class _ProfileSignCard extends StatefulWidget {
+  const _ProfileSignCard();
+
+  @override
+  State<_ProfileSignCard> createState() => _ProfileSignCardState();
+}
+
+class _ProfileSignCardState extends State<_ProfileSignCard> {
+  Map<String, dynamic>? _basics;
+  String? _forKey; // which profile details _basics belongs to
+  bool _loading = false;
+
+  Future<void> _load(String key, Map<String, dynamic> intake) async {
+    _forKey = key;
+    setState(() => _loading = true);
+    try {
+      final d = await ApiService.getKundliForDetails(intake);
+      final b = (d['summary'] as Map?)?['basics'];
+      if (mounted && _forKey == key) setState(() => _basics = b is Map ? Map<String, dynamic>.from(b) : null);
+    } catch (_) {
+      if (mounted && _forKey == key) setState(() => _basics = null);
+    } finally {
+      if (mounted && _forKey == key) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final u = context.watch<AuthProvider>().user;
+    final dob = (u?.dateOfBirth ?? '').length >= 10 ? u!.dateOfBirth!.substring(0, 10) : null;
+    final place = (u?.birthPlace ?? '').trim();
+    final tob = RegExp(r'^\d{2}:\d{2}').hasMatch(u?.timeOfBirth ?? '') ? u!.timeOfBirth!.substring(0, 5) : null;
+    final hasDetails = dob != null && place.isNotEmpty;
+    if (hasDetails) {
+      final key = '$dob|$tob|$place';
+      if (_forKey != key) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _forKey != key) _load(key, {'name': u?.name ?? 'Me', 'dob': dob, 'tob': tob, 'place': place});
+        });
+      }
+    }
+
+    final b = hasDetails ? _basics : null;
+    Widget cell(String label, String? value) => Expanded(
+          child: Column(children: [
+            Text(label, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+            const SizedBox(height: 3),
+            Text(value ?? '—', textAlign: TextAlign.center, maxLines: 2, style: TextStyle(color: context.clr.accent, fontSize: 15, fontWeight: FontWeight.w800)),
+          ]),
+        );
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [context.clr.surface, context.clr.surfaceLight]),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.clr.accent.withValues(alpha: 0.3)),
+      ),
+      child: b != null
+          ? Column(children: [
+              Row(children: [
+                const Text('🪐', style: TextStyle(fontSize: 22)),
+                const SizedBox(width: 8),
+                Expanded(child: Text('Your Vedic signs', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w700))),
+                if (_loading) const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+              ]),
+              const SizedBox(height: 14),
+              Row(children: [
+                cell('Lagna (Ascendant)', b['birth_time_known'] == false ? 'Needs birth time' : b['lagna'] as String?),
+                cell('Moon sign (Rashi)', b['moon_sign'] as String?),
+                cell('Sun sign', b['sun_sign'] as String?),
+              ]),
+              const SizedBox(height: 12),
+              Text('Nakshatra: ${b['nakshatra'] ?? '—'}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text('Born in $place', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5)),
+            ])
+          : Row(children: [
+              const Text('☀️', style: TextStyle(fontSize: 32)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(u?.sunSign != null ? 'Your Sun Sign' : 'Your Vedic signs', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                  if (u?.sunSign != null) Text(u!.sunSign!, style: TextStyle(color: context.clr.accent, fontSize: 22, fontWeight: FontWeight.bold)),
+                  if (hasDetails && _loading)
+                    Text('Reading your chart…', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12))
+                  else if (!hasDetails)
+                    GestureDetector(
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileScreen())),
+                      child: Text('Add your birth date, time and place in your profile to see your Lagna, Moon sign and Nakshatra ›',
+                          style: TextStyle(color: context.clr.accent, fontSize: 12, fontWeight: FontWeight.w600)),
+                    )
+                  else if (place.isNotEmpty)
+                    Text('Born in $place', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+                ]),
+              ),
+            ]),
     );
   }
 }

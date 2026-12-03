@@ -7,6 +7,7 @@ import '../../widgets/birth_details_form.dart';
 import '../../widgets/coupon_widgets.dart';
 import '../wallet/wallet_screen.dart';
 import 'my_bookings_screen.dart';
+import '../../widgets/app_shimmer.dart';
 
 /// Book an astrology consultation in advance: pick chat / call / video, a duration and a time,
 /// pay the fixed price from the wallet. An astrologer then accepts the booking; its status
@@ -97,8 +98,6 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
   Future<void> _book() async {
     if (_duration == null || _price == null) return _snack('Choose a duration');
     if (_when == null) return _snack('Choose the date and time');
-    final err = _details.validate();
-    if (err != null) return _snack(err);
     final payable = _amount - _discount;
     final ok = await showDialog<bool>(
       context: context,
@@ -115,7 +114,6 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
     if (ok != true) return;
     setState(() => _booking = true);
     try {
-      await _details.remember();
       await ApiService.bookSession({
         'type': _type,
         'duration_minutes': _duration,
@@ -123,7 +121,9 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
         'topic': _topic,
         if (_language != null) 'language': _language,
         if (_notes.text.trim().isNotEmpty) 'notes': _notes.text.trim(),
-        'intake': _details.toJson(),
+        // No birth-details form here: send the user's saved details (if complete) so the
+        // astrologer can still open the kundli for this session.
+        if (_details.validate() == null) 'intake': _details.toJson(),
         if (_coupon != null) 'coupon_code': _coupon!.code,
       });
       if (!mounted) return;
@@ -165,7 +165,7 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
         actions: [TextButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyBookingsScreen())), child: const Text('My bookings'))],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const ShimmerSkeleton.detail()
           : _error != null
               ? Center(child: TextButton(onPressed: () { setState(() { _loading = true; _error = null; }); _init(); }, child: Text('$_error\nTap to retry', textAlign: TextAlign.center)))
               : ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 32), children: [
@@ -233,8 +233,6 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
                   ]),
                   const SizedBox(height: 12),
                   TextField(controller: _notes, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(labelText: 'Your question (optional)', hintText: 'What would you like to ask?')),
-                  const SizedBox(height: 8),
-                  BirthDetailsForm(controller: _details),
                   const SizedBox(height: 18),
                   _label('Coupon'),
                   CouponField(couponContext: 'scheduled_session', amount: _amount, onChanged: (c) => setState(() => _coupon = c)),

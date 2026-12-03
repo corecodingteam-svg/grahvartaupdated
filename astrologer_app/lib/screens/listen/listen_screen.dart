@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/user.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shimmer.dart';
 
 class ListenScreen extends StatefulWidget {
   const ListenScreen({super.key});
@@ -42,7 +43,7 @@ class _ListenScreenState extends State<ListenScreen> {
         slivers: [
           SliverToBoxAdapter(child: _buildHeader()),
           if (_isLoading)
-            SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator(color: context.clr.accent))))
+            SliverToBoxAdapter(child: Padding(padding: EdgeInsets.all(40), child: const ShimmerSkeleton.list(items: 5, shrinkWrap: true, padding: EdgeInsets.zero)))
           else
             SliverList(
               delegate: SliverChildBuilderDelegate(

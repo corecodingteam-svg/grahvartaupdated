@@ -3,6 +3,7 @@ import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../services/chat_crypto.dart';
 import 'thread_screen.dart';
+import '../../widgets/app_shimmer.dart';
 
 class ChatHistoryScreen extends StatefulWidget {
   const ChatHistoryScreen({super.key});
@@ -61,7 +62,7 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
         ],
       ),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: context.clr.accent))
+          ? const ShimmerSkeleton.list()
           : _error != null
               ? _buildError()
               : _threads.isEmpty

@@ -79,6 +79,18 @@ class ApiService {
     return _handle(r);
   }
 
+  /// Forgot password, step 1: emails a 6-digit code (same answer whether or not the account exists).
+  static Future<String> forgotPassword(String email) async {
+    final r = await http.post(Uri.parse('$baseUrl/auth/forgot-password'), headers: await _headers(), body: jsonEncode({'email': email}));
+    return ((await _handle(r))['message'] as String?) ?? 'Check your email for the code.';
+  }
+
+  /// Forgot password, step 2: the code from the email and the new password.
+  static Future<String> resetPassword(String email, String code, String newPassword) async {
+    final r = await http.post(Uri.parse('$baseUrl/auth/reset-password'), headers: await _headers(), body: jsonEncode({'email': email, 'code': code, 'new_password': newPassword}));
+    return ((await _handle(r))['message'] as String?) ?? 'Password changed.';
+  }
+
   static Future<Map<String, dynamic>> login(String email, String password, {String loginAs = 'user'}) async {
     final r = await http.post(Uri.parse('$baseUrl/auth/login'), headers: await _headers(), body: jsonEncode({'email': email, 'password': password, 'login_as': loginAs}));
     return _handle(r);
@@ -595,6 +607,12 @@ class ApiService {
   }
 
   /// scope: 'upcoming' (confirmed / in progress) | 'past'
+  /// Pooja bookings the admin assigned to me. scope: 'upcoming' (pending / confirmed) | 'past'
+  static Future<List<dynamic>> assignedPoojas({String scope = 'upcoming'}) async {
+    final r = await http.get(Uri.parse('$baseUrl/poojas/bookings/assigned?scope=$scope'), headers: await _headers(auth: true));
+    return (await _handle(r))['data'] as List? ?? [];
+  }
+
   static Future<List<dynamic>> myScheduledSessions({String scope = 'upcoming'}) async {
     final r = await http.get(Uri.parse('$baseUrl/scheduled-sessions/astrologer/mine?scope=$scope'), headers: await _headers(auth: true));
     return (await _handle(r))['data'] as List? ?? [];

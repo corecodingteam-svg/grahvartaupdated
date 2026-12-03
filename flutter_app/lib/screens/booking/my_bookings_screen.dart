@@ -7,6 +7,8 @@ import '../../theme/app_theme.dart';
 import '../consultation/call_screen.dart';
 import '../consultation/chat_screen.dart';
 import 'book_session_screen.dart';
+import '../pooja/pooja_screens.dart';
+import '../../widgets/app_shimmer.dart';
 
 const _statusText = {
   'open': 'Waiting for an astrologer',
@@ -48,9 +50,13 @@ class MyBookingsScreen extends StatefulWidget {
 }
 
 class _MyBookingsScreenState extends State<MyBookingsScreen> {
+  // Advance sessions and pooja bookings together; each item has 'kind': 'session' | 'pooja'
   List<Map<String, dynamic>>? _items;
   String? _error;
   Timer? _tick;
+
+  static const _sessionUpcoming = {'open', 'assigned', 'in_progress', 'paused'};
+  static const _poojaUpcoming = {'pending', 'confirmed'};
 
   void _onUpdate(dynamic _) => _load();
 
@@ -72,40 +78,89 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
   Future<void> _load() async {
     try {
-      final list = await ApiService.mySessions();
-      if (mounted) setState(() { _items = list.map((e) => Map<String, dynamic>.from(e as Map)).toList(); _error = null; });
+      final r = await Future.wait([ApiService.mySessions(), ApiService.myPoojaBookings()]);
+      final all = <Map<String, dynamic>>[
+        for (final e in r[0]) {...Map<String, dynamic>.from(e as Map), 'kind': 'session'},
+        for (final e in r[1]) {...Map<String, dynamic>.from(e as Map), 'kind': 'pooja'},
+      ];
+      if (mounted) setState(() { _items = all; _error = null; });
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     }
   }
 
+  bool _upcoming(Map<String, dynamic> b) => b['kind'] == 'pooja' ? _poojaUpcoming.contains(b['status']) : _sessionUpcoming.contains(b['status']);
+
+  /// When it happens: session slot, else the pooja's set date / preferred date, else booking time.
+  DateTime _when(Map<String, dynamic> b) =>
+      DateTime.tryParse('${b['kind'] == 'pooja' ? (b['scheduled_for'] ?? b['preferred_date'] ?? b['created_at']) : (b['scheduled_at'] ?? b['created_at'])}') ?? DateTime(2000);
+
+  void _book() => showModalBottomSheet(
+        context: context,
+        backgroundColor: context.clr.surface,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        builder: (ctx) => SafeArea(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const SizedBox(height: 8),
+            ListTile(
+              leading: Icon(Icons.event_available_rounded, color: context.clr.accent),
+              title: const Text('Book a session'),
+              subtitle: const Text('Chat, call or video at a time you choose'),
+              onTap: () { Navigator.pop(ctx); Navigator.push(context, MaterialPageRoute(builder: (_) => const BookSessionScreen())).then((_) => _load()); },
+            ),
+            ListTile(
+              leading: Icon(Icons.local_florist_rounded, color: context.clr.mystic),
+              title: const Text('Book a pooja'),
+              subtitle: const Text('Vedic poojas performed for you'),
+              onTap: () { Navigator.pop(ctx); Navigator.push(context, MaterialPageRoute(builder: (_) => const PoojaListScreen())).then((_) => _load()); },
+            ),
+            const SizedBox(height: 8),
+          ]),
+        ),
+      );
+
+  Widget _list(List<Map<String, dynamic>> items, String empty) => RefreshIndicator(
+        onRefresh: _load,
+        child: items.isEmpty
+            ? ListView(children: [
+                const SizedBox(height: 100),
+                Icon(Icons.event_available, size: 56, color: context.clr.txtMuted),
+                const SizedBox(height: 12),
+                Center(child: Text(empty, style: TextStyle(color: context.clr.txtMuted))),
+              ])
+            : ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 12),
+                itemBuilder: (_, i) => items[i]['kind'] == 'pooja'
+                    ? PoojaBookingCard(b: items[i], onChanged: _load)
+                    : _BookingCard(b: items[i], onChanged: _load),
+              ),
+      );
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('My bookings')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const BookSessionScreen())),
-        icon: const Icon(Icons.add),
-        label: const Text('Book a session'),
+    final items = _items ?? const <Map<String, dynamic>>[];
+    final upcoming = items.where(_upcoming).toList()..sort((a, b) => _when(a).compareTo(_when(b)));
+    final past = items.where((b) => !_upcoming(b)).toList()..sort((a, b) => _when(b).compareTo(_when(a)));
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('My bookings'),
+          bottom: TabBar(tabs: [
+            Tab(text: 'Upcoming${upcoming.isNotEmpty ? ' (${upcoming.length})' : ''}'),
+            const Tab(text: 'Past'),
+          ]),
+        ),
+        floatingActionButton: FloatingActionButton.extended(onPressed: _book, icon: const Icon(Icons.add), label: const Text('Book')),
+        body: _items == null
+            ? (_error != null ? Center(child: TextButton(onPressed: _load, child: Text('$_error\nTap to retry', textAlign: TextAlign.center))) : const ShimmerSkeleton.list())
+            : TabBarView(children: [
+                _list(upcoming, 'No upcoming sessions or poojas'),
+                _list(past, 'No past bookings yet'),
+              ]),
       ),
-      body: _items == null
-          ? (_error != null ? Center(child: TextButton(onPressed: _load, child: Text('$_error\nTap to retry', textAlign: TextAlign.center))) : const Center(child: CircularProgressIndicator()))
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: _items!.isEmpty
-                  ? ListView(children: [
-                      const SizedBox(height: 100),
-                      Icon(Icons.event_available, size: 56, color: context.clr.txtMuted),
-                      const SizedBox(height: 12),
-                      Center(child: Text('No bookings yet', style: TextStyle(color: context.clr.txtMuted))),
-                    ])
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-                      itemCount: _items!.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (_, i) => _BookingCard(b: _items![i], onChanged: _load),
-                    ),
-            ),
     );
   }
 }
@@ -230,7 +285,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(b?['booking_no'] as String? ?? 'Booking')),
       body: b == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const ShimmerSkeleton.list()
           : ListView(padding: const EdgeInsets.all(16), children: [
               _BookingCard(b: b, onChanged: _load),
               const SizedBox(height: 16),

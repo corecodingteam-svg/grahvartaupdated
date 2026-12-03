@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../cubits/notifications_cubit.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shimmer.dart';
 
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
@@ -62,7 +63,7 @@ class _NotificationsView extends StatelessWidget {
 
         return Scaffold(
           appBar: AppBar(
-            title: Row(children: [
+            title: Row(mainAxisSize: MainAxisSize.min, children: [
               const Text('Notifications'),
               if (unreadCount > 0) ...[
                 const SizedBox(width: 8),
@@ -82,7 +83,7 @@ class _NotificationsView extends StatelessWidget {
             ],
           ),
           body: state.loading
-              ? Center(child: CircularProgressIndicator(color: context.clr.accent))
+              ? const ShimmerSkeleton.list()
               : state.notifications.isEmpty
                   ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.notifications_none, size: 64, color: context.clr.txtMuted),

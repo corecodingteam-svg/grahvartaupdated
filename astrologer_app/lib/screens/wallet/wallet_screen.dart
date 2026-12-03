@@ -5,6 +5,7 @@ import '../../l10n/app_strings.dart';
 import '../../models/astrologer.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_shimmer.dart';
 
 class WalletScreen extends StatefulWidget {
   final double? initialAmount;
@@ -243,7 +244,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
         ),
       ),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: context.clr.accent))
+          ? const ShimmerSkeleton.detail()
           : TabBarView(controller: _tabController, children: [
               _buildWalletTab(),
               _buildTransactionsTab(),
