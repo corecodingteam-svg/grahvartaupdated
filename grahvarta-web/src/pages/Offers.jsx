@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { Copy, Gift, Share2, MessageCircle, Mail, MessageSquare, Ticket, Clock, CheckCircle2, Users, Wallet } from 'lucide-react'
+import { Copy, Gift, Share2, MessageCircle, Mail, MessageSquare, Ticket, Clock, CheckCircle2, Users, Wallet, Sparkles, Flower2, ShoppingBag, LogIn } from 'lucide-react'
 import { T } from '@i18n'
 import SectionHeading from '../components/ui/SectionHeading'
 import Card from '../components/ui/Card'
 import { useAuth } from '../context/AuthContext'
 import { useOpenLogin } from '../context/RequireAuthContext'
-import { fetchMyCoupons, fetchMyReferral } from '../lib/features'
+import { fetchMyCoupons, fetchMyReferral, fetchHomeCoupons } from '../lib/features'
 import { setPageMeta } from '../lib/demo'
 
 const TABS = [
@@ -185,6 +185,59 @@ function ReferTab() {
   )
 }
 
+const WAYS = [
+  { icon: Wallet, title: 'Recharge offers', text: 'Extra wallet credit on recharges, plus free minutes on your first chat or call.' },
+  { icon: Flower2, title: 'Pooja & store savings', text: "Use festival coupons or your astrologer's coupon code on pooja bookings and gemstones." },
+  { icon: Users, title: 'Refer & Earn', text: 'Invite friends with your code and earn wallet credit when they recharge.' },
+]
+
+/** Logged-out view: what's on offer right now, and why to sign in. */
+function GuestOffers({ onLogin }) {
+  const [offers, setOffers] = useState(null)
+  useEffect(() => { fetchHomeCoupons().then(setOffers).catch(() => setOffers([])) }, [])
+  return (
+    <div className="space-y-10">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-orange-dark via-orange to-gold text-white p-8 sm:p-12">
+        <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
+        <div className="absolute right-8 bottom-6 opacity-20 hidden sm:block" aria-hidden="true"><Gift size={140} /></div>
+        <div className="relative max-w-xl">
+          <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider bg-white/20 rounded-full px-3 py-1 mb-4">
+            <Sparkles size={12} /> Members save more
+          </p>
+          <h2 className="text-2xl sm:text-4xl font-extrabold leading-tight mb-3">Unlock your coupons, festival offers and invite rewards</h2>
+          <p className="text-white/90 mb-6">Log in to see every coupon you can use, your personal invite code and what you have saved so far.</p>
+          <button type="button" onClick={onLogin} className="inline-flex items-center gap-2 bg-white text-orange-dark font-semibold rounded-xl px-6 py-3 shadow-lg hover:scale-[1.02] transition-transform">
+            <LogIn size={18} /> Log in to see my offers
+          </button>
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-xl font-bold mb-1">Live offers</h2>
+        <p className="text-sm text-text-secondary mb-4">Available to everyone right now. Copy a code and use it after you log in.</p>
+        <CouponList items={offers} empty="New offers are coming soon. Log in to see coupons made just for you." />
+      </section>
+
+      <section>
+        <h2 className="text-xl font-bold mb-4">Ways to save on GrahVarta</h2>
+        <div className="grid md:grid-cols-3 gap-5">
+          {WAYS.map(({ icon: Icon, title, text }) => (
+            <Card key={title} className="flex flex-col gap-3">
+              <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange to-gold text-white flex items-center justify-center shadow-md"><Icon size={22} /></span>
+              <p className="font-semibold">{title}</p>
+              <p className="text-sm text-text-secondary">{text}</p>
+            </Card>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-3 justify-center mt-8">
+          <button type="button" onClick={onLogin} className="btn-primary"><LogIn size={16} /> Log in</button>
+          <a href="https://shops.grahvarta.com" target="_blank" rel="noreferrer" className="btn-outline"><ShoppingBag size={16} /> Visit the store</a>
+        </div>
+      </section>
+    </div>
+  )
+}
+
 export default function Offers() {
   const { user, loading } = useAuth()
   const openLogin = useOpenLogin()
@@ -208,11 +261,7 @@ export default function Offers() {
       <SectionHeading level="h1" eyebrow="Save more" title="Coupons & Offers" />
 
       {!loading && !user ? (
-        <Card className="card-static text-center py-12 flex flex-col items-center gap-3 max-w-md mx-auto">
-          <Gift size={32} className="text-orange" />
-          <p className="text-sm text-text-secondary">Log in to see your coupons and your invite code.</p>
-          <button type="button" className="btn-primary" onClick={() => openLogin('Log in to see your coupons and invite code.')}>Log In</button>
-        </Card>
+        <GuestOffers onLogin={() => openLogin('Log in to see your coupons and invite code.')} />
       ) : (
         <>
           <div className="flex gap-2 mb-6 overflow-x-auto">

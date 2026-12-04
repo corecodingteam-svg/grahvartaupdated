@@ -14,7 +14,7 @@ import AstrologerCard from '../components/astrologer/AstrologerCard'
 import TestimonialSlider from '../components/ui/TestimonialSlider'
 import HeroWheel from '../components/home/HeroWheel'
 import {
-  HomeCouponBanner, HomeRecentSessions, HomeStore, HomeTutorials, HomeSecureNote, HomeFloatingActions,
+  HomeCouponBanner, HomeRecentSessions, HomeStore, HomeTutorials, HomeSecureNote,
 } from '../components/home/HomeSections'
 import { useAuth } from '../context/AuthContext'
 import { fetchAstrologers } from '../lib/astrologers'
@@ -102,7 +102,6 @@ export default function Home() {
   return (
     <div>
       <HomeCouponBanner />
-      <HomeFloatingActions />
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-orange/10 via-transparent to-gold/10" aria-hidden="true" />

@@ -85,33 +85,44 @@ export function HomeStore() {
   useEffect(() => { fetchStoreProducts(8).then(setItems).catch(() => setItems([])) }, [])
   if (items !== null && !items.length) return null
   return (
-    <Reveal as="section" className="container-page py-10">
-      <div className="flex items-end justify-between gap-4 mb-5">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-orange mb-1 inline-flex items-center gap-1.5"><ShoppingBag size={14} /> GrahVarta Store</p>
-          <h2 className="text-2xl font-bold">Gemstones, rudraksha & more</h2>
+    <Reveal as="section" className="py-12 sm:py-16 bg-gradient-to-b from-orange/5 via-gold/5 to-transparent">
+      <div className="container-page">
+        <SectionHeading
+          eyebrow="GrahVarta Store"
+          title="Shop gemstones, rudraksha & more"
+          subtitle="Lab-certified gemstones and sacred items recommended by our astrologers, delivered to your door."
+        />
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+          {(items || Array.from({ length: 4 }, (_, k) => ({ id: `s${k}` }))).map((p) => (
+            p.name ? (
+              <a key={p.id} href={p.url} target="_blank" rel="noreferrer"
+                className="card group !p-0 overflow-hidden flex flex-col hover:border-orange/50 transition-colors">
+                <div className="relative aspect-square bg-surface-light overflow-hidden">
+                  {p.image
+                    ? <img src={p.image} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
+                    : <div className="w-full h-full flex items-center justify-center"><ShoppingBag className="text-text-muted" /></div>}
+                  {p.compare_at_price > p.price && (
+                    <span className="absolute top-2 left-2 badge-orange !text-[11px]">{Math.round((1 - p.price / p.compare_at_price) * 100)}% off</span>
+                  )}
+                </div>
+                <div className="p-3 flex flex-col gap-1.5 flex-1">
+                  <p className="text-sm font-semibold line-clamp-2 min-h-[2.5rem]">{p.name}</p>
+                  <div className="flex items-center gap-2 mt-auto">
+                    <span className="font-bold text-orange">{rs(p.price)}</span>
+                    {p.compare_at_price > p.price && <span className="text-xs text-text-muted line-through">{rs(p.compare_at_price)}</span>}
+                    {p.rating > 0 && <span className="ml-auto text-xs inline-flex items-center gap-0.5"><Star size={11} className="fill-gold text-gold" />{Number(p.rating).toFixed(1)}</span>}
+                  </div>
+                  <span className="text-xs font-semibold text-orange inline-flex items-center gap-1 group-hover:gap-1.5 transition-all">Shop now <ChevronRight size={14} /></span>
+                </div>
+              </a>
+            ) : <div key={p.id} className="card !p-0 aspect-[3/4] animate-pulse" />
+          ))}
         </div>
-        <a href={SHOP_URL} target="_blank" rel="noreferrer" className="text-sm text-orange font-medium inline-flex items-center gap-1 whitespace-nowrap">
-          Visit store <ExternalLink size={14} />
-        </a>
-      </div>
-      <div className="flex gap-4 overflow-x-auto pb-2 snap-x">
-        {(items || Array.from({ length: 4 }, (_, k) => ({ id: `s${k}` }))).map((p) => (
-          p.name ? (
-            <a key={p.id} href={p.url} target="_blank" rel="noreferrer"
-              className="card snap-start shrink-0 w-48 !p-3 flex flex-col gap-2 hover:border-orange/50 transition-colors">
-              {p.image
-                ? <img src={p.image} alt={p.name} className="w-full aspect-square object-cover rounded-xl" loading="lazy" />
-                : <div className="w-full aspect-square rounded-xl bg-surface-light flex items-center justify-center"><ShoppingBag className="text-text-muted" /></div>}
-              <p className="text-sm font-medium line-clamp-2 min-h-[2.5rem]">{p.name}</p>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-orange">{rs(p.price)}</span>
-                {p.compare_at_price > p.price && <span className="text-xs text-text-muted line-through">{rs(p.compare_at_price)}</span>}
-                {p.rating > 0 && <span className="ml-auto text-xs inline-flex items-center gap-0.5"><Star size={11} className="fill-gold text-gold" />{Number(p.rating).toFixed(1)}</span>}
-              </div>
-            </a>
-          ) : <div key={p.id} className="card shrink-0 w-48 h-64 animate-pulse" />
-        ))}
+        <div className="text-center mt-6">
+          <a href={SHOP_URL} target="_blank" rel="noreferrer" className="btn-outline inline-flex">
+            <ShoppingBag size={16} /> Visit the full store <ExternalLink size={14} />
+          </a>
+        </div>
       </div>
     </Reveal>
   )
@@ -135,16 +146,20 @@ export function HomeTutorials() {
 
   return (
     <Reveal as="section" className="container-page py-10">
-      <SectionHeading eyebrow="Learn" title="How to use GrahVarta" />
-      <div className="flex gap-4 overflow-x-auto pb-2 snap-x">
-        {videos.map((v) => (
-          <button key={v.id} type="button" onClick={() => play(v)} className="card snap-start shrink-0 w-72 !p-3 text-left flex flex-col gap-2 hover:border-orange/50 transition-colors">
-            <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-surface-light">
-              {v.thumbnail_url && <img src={v.thumbnail_url} alt="" className="w-full h-full object-cover" loading="lazy" />}
-              <span className="absolute inset-0 flex items-center justify-center bg-black/25"><PlayCircle size={44} className="text-white drop-shadow" /></span>
+      <SectionHeading eyebrow="Watch & learn" title="Videos from the GrahVarta app" subtitle="Short guides to get the most from your consultations, kundli and horoscope." />
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {videos.slice(0, 6).map((v) => (
+          <button key={v.id} type="button" onClick={() => play(v)} className="card group !p-0 overflow-hidden text-left flex flex-col hover:border-orange/50 transition-colors">
+            <div className="relative w-full aspect-video overflow-hidden bg-surface-light">
+              {v.thumbnail_url && <img src={v.thumbnail_url} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />}
+              <span className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
+                <span className="w-14 h-14 rounded-full bg-white/90 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform"><PlayCircle size={32} className="text-orange" /></span>
+              </span>
             </div>
-            <p className="text-sm font-semibold line-clamp-2">{v.title}</p>
-            {v.description && <p className="text-xs text-text-muted line-clamp-2">{v.description}</p>}
+            <div className="p-4 flex flex-col gap-1">
+              <p className="text-sm font-semibold line-clamp-2">{v.title}</p>
+              {v.description && <p className="text-xs text-text-muted line-clamp-2">{v.description}</p>}
+            </div>
           </button>
         ))}
       </div>
@@ -175,27 +190,5 @@ export function HomeSecureNote() {
         </div>
       </div>
     </section>
-  )
-}
-
-/** Chat / Call buttons that float above the page and tuck away while scrolling down. */
-export function HomeFloatingActions() {
-  const [hidden, setHidden] = useState(false)
-  useEffect(() => {
-    let last = window.scrollY
-    const onScroll = () => {
-      const y = window.scrollY
-      if (Math.abs(y - last) < 8) return
-      setHidden(y > last && y > 200)
-      last = y
-    }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-  return (
-    <div className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-40 flex gap-3 transition-all duration-300 ${hidden ? 'translate-y-28 opacity-0 pointer-events-none' : ''}`}>
-      <Link to="/astrologers" className="btn-primary shadow-xl !rounded-full !px-6"><MessageCircle size={18} /> Chat</Link>
-      <Link to="/astrologers" className="btn-primary shadow-xl !rounded-full !px-6 !bg-success"><PhoneCall size={18} /> Call</Link>
-    </div>
   )
 }

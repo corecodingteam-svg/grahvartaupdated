@@ -1,15 +1,27 @@
 import { useEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { Loader2, User, Sparkles } from 'lucide-react'
 import Modal from '../ui/Modal'
 import { useAuth } from '../../context/AuthContext'
-import { ApiError } from '../../lib/api'
+import { api, ApiError } from '../../lib/api'
 import { checkReferralCode, pendingRefCode, clearRefCode } from '../../lib/features'
 
 const emptyForm = { name: '', email: '', password: '', referralCode: '' }
 
+// The astrologer portal lives on this same site, so it shares this browser storage.
+const ASTRO_PORTAL = '/astrologer-portal'
+
+/** Signs an astrologer in and opens their portal dashboard (the portal reads 'token' / 'user'). */
+async function astrologerLogin(email, password) {
+  const res = await api.post('/api/auth/login', { email, password, login_as: 'astrologer' })
+  localStorage.setItem('token', res.data.token)
+  localStorage.setItem('user', JSON.stringify(res.data.user))
+  window.location.assign(`${ASTRO_PORTAL}/dashboard`)
+}
+
 export default function LoginModal({ open, onClose, onSuccess, message, initialMode = 'login' }) {
   const { login, register } = useAuth()
   const [mode, setMode] = useState('login')
+  const [role, setRole] = useState('user') // 'user' | 'astrologer'
   const [form, setForm] = useState(emptyForm)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -37,6 +49,7 @@ export default function LoginModal({ open, onClose, onSuccess, message, initialM
     setForm(emptyForm)
     setError('')
     setMode('login')
+    setRole('user')
     onClose()
   }
 
@@ -45,6 +58,10 @@ export default function LoginModal({ open, onClose, onSuccess, message, initialM
     setError('')
     setLoading(true)
     try {
+      if (role === 'astrologer') {
+        await astrologerLogin(form.email.trim(), form.password)
+        return
+      }
       if (mode === 'login') {
         await login(form.email.trim(), form.password)
       } else {
@@ -64,6 +81,18 @@ export default function LoginModal({ open, onClose, onSuccess, message, initialM
     <Modal open={open} onClose={handleClose} title={mode === 'login' ? 'Log In' : 'Create Account'}>
       {message && (
         <p className="text-sm text-text-secondary mb-4 bg-surface-light rounded-xl px-3 py-2.5">{message}</p>
+      )}
+
+      {mode === 'login' && (
+        <div className="grid grid-cols-2 gap-1 p-1 mb-5 rounded-xl bg-surface-light" role="tablist" aria-label="Log in as">
+          {[['user', 'User', User], ['astrologer', 'Astrologer', Sparkles]].map(([id, label, Icon]) => (
+            <button key={id} type="button" role="tab" aria-selected={role === id}
+              onClick={() => { setRole(id); setError('') }}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold transition-colors ${role === id ? 'bg-orange text-white shadow' : 'text-text-secondary hover:text-text-primary'}`}>
+              <Icon size={15} /> {label}
+            </button>
+          ))}
+        </div>
       )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -127,7 +156,7 @@ export default function LoginModal({ open, onClose, onSuccess, message, initialM
 
         <button type="submit" className="btn-primary w-full inline-flex items-center justify-center gap-2" disabled={loading}>
           {loading && <Loader2 size={16} className="animate-spin" />}
-          {loading ? 'Please wait…' : mode === 'login' ? 'Log In' : 'Create Account'}
+          {loading ? 'Please wait…' : mode === 'login' ? (role === 'astrologer' ? 'Log In as Astrologer' : 'Log In') : 'Create Account'}
         </button>
       </form>
 
@@ -135,9 +164,15 @@ export default function LoginModal({ open, onClose, onSuccess, message, initialM
         {mode === 'login' ? (
           <>
             New here?{' '}
-            <button type="button" onClick={() => setMode('register')} className="text-orange font-semibold hover:underline">
-              Create an account
-            </button>
+            {role === 'astrologer' ? (
+              <a href={`${ASTRO_PORTAL}/register`} className="text-orange font-semibold hover:underline">
+                Join as an astrologer
+              </a>
+            ) : (
+              <button type="button" onClick={() => setMode('register')} className="text-orange font-semibold hover:underline">
+                Create an account
+              </button>
+            )}
           </>
         ) : (
           <>

@@ -170,7 +170,7 @@ export default function PujaDetail() {
       <div className="grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 flex flex-col gap-8">
           {image ? (
-            <img src={image} alt={name} className="w-full h-64 sm:h-80 object-cover rounded-2xl border border-border" />
+            <img src={image} alt={name} className="w-full h-auto rounded-2xl border border-border" />
           ) : (
             <div className="w-full h-64 sm:h-80 rounded-2xl border border-border bg-gradient-to-br from-orange/20 to-gold/10 flex items-center justify-center">
               <Flower2 size={64} className="text-orange" />

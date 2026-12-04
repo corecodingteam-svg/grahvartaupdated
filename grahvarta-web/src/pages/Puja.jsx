@@ -88,15 +88,12 @@ export default function Puja() {
           {filtered.map((puja) => (
             <Card key={puja.id} className="flex flex-col gap-3 overflow-hidden hover:border-orange/50 transition-colors">
               {puja.image_url ? (
-                <img
-                  src={puja.image_url}
-                  alt={puja.name}
-                  className="w-full h-44 object-cover rounded-xl -mt-5 -mx-5 mb-1"
-                  style={{ width: 'calc(100% + 2.5rem)' }}
-                  loading="lazy"
-                />
+                <div className="-mt-5 -mx-5 mb-1 overflow-hidden bg-surface-light">
+                  {/* Pooja banners are wide (about 3.8 : 1): show the whole banner, never crop its text */}
+                  <img src={puja.image_url} alt={puja.name} className="block w-full aspect-[795/209] object-cover" loading="lazy" />
+                </div>
               ) : (
-                <div className="h-44 rounded-xl -mt-5 -mx-5 mb-1 bg-gradient-to-br from-orange/20 to-gold/10 flex items-center justify-center" style={{ width: 'calc(100% + 2.5rem)' }}>
+                <div className="-mt-5 -mx-5 mb-1 aspect-[795/209] bg-gradient-to-br from-orange/20 to-gold/10 flex items-center justify-center">
                   <Flower2 size={40} className="text-orange" />
                 </div>
               )}
