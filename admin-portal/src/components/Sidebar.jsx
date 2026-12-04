@@ -1,10 +1,10 @@
-import React from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Star, FileText, Wallet, Bell, LogOut, ArrowDownCircle, MessageSquare, UserCheck, Gift, ShieldCheck, ShieldAlert, ScrollText, Inbox, TicketPercent, CalendarClock, Flower2, Share2, PlayCircle, Smartphone } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { LayoutDashboard, Users, Star, FileText, Wallet, Bell, LogOut, ArrowDownCircle, MessageSquare, UserCheck, Gift, ShieldCheck, ShieldAlert, ScrollText, Inbox, TicketPercent, CalendarClock, Flower2, Share2, PlayCircle, Smartphone, ChevronDown } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 
-// Shown as one A–Z list (Dashboard first); the groups below just keep the source tidy.
+// Dashboard on top, then collapsible sections. Sections and the items inside them are shown A–Z.
 const navGroups = [
   { title: null, items: [
     { to: '/',                   icon: LayoutDashboard, label: 'Dashboard',        permission: 'dashboard', end: true },
@@ -50,16 +50,43 @@ export default function Sidebar() {
     navigate('/login');
   };
 
+  const { pathname } = useLocation();
   const canSee = (item) => (item.permission === null ? admin?.role === 'superadmin' : hasPermission(item.permission));
-  // One flat list: Dashboard pinned on top, everything else A–Z by label
-  const allItems = navGroups.flatMap(g => g.items).filter(canSee);
-  const visibleGroups = [{
-    title: null,
-    items: [
-      ...allItems.filter(i => i.to === '/'),
-      ...allItems.filter(i => i.to !== '/').sort((a, b) => a.label.localeCompare(b.label)),
-    ],
-  }].filter(g => g.items.length);
+  const byLabel = (a, b) => a.label.localeCompare(b.label);
+  const visibleGroups = navGroups
+    .map(g => ({ ...g, items: g.items.filter(canSee).sort(byLabel) }))
+    .filter(g => g.items.length)
+    .sort((a, b) => (a.title === null ? -1 : b.title === null ? 1 : a.title.localeCompare(b.title)));
+
+  const isActive = (to) => (to === '/' ? pathname === '/' : pathname === to || pathname.startsWith(to + '/'));
+  const activeGroup = visibleGroups.find(g => g.title && g.items.some(i => isActive(i.to)))?.title;
+
+  // Which sections are open is remembered in this browser
+  const [open, setOpen] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('admin_sidebar_open') || '{}'); } catch { return {}; }
+  });
+  useEffect(() => { localStorage.setItem('admin_sidebar_open', JSON.stringify(open)); }, [open]);
+  // The section holding the current page always opens
+  useEffect(() => {
+    if (activeGroup && !open[activeGroup]) setOpen(o => ({ ...o, [activeGroup]: true }));
+  }, [activeGroup]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggle = (title) => setOpen(o => ({ ...o, [title]: !o[title] }));
+
+  const renderItem = ({ to, icon: Icon, label, end }) => (
+    <NavLink
+      key={to}
+      to={to}
+      end={end}
+      className={({ isActive: active }) =>
+        `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+          active ? 'bg-orange/15 text-orange' : 'text-text-secondary hover:text-white hover:bg-surface-light'
+        }`
+      }
+    >
+      <Icon size={18} />
+      {label}
+    </NavLink>
+  );
 
   return (
     <aside className="w-60 min-h-screen bg-surface border-r border-border flex flex-col shrink-0">
@@ -73,31 +100,31 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <nav className="flex-1 px-3 py-4 overflow-y-auto">
-        {visibleGroups.map(group => (
-          <div key={group.title || 'main'} className="mb-3">
-            {group.title && <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted">{group.title}</p>}
-            <div className="space-y-1">
-        {group.items.map(({ to, icon: Icon, label, end }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={end}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                isActive
-                  ? 'bg-orange/15 text-orange'
-                  : 'text-text-secondary hover:text-white hover:bg-surface-light'
-              }`
-            }
-          >
-            <Icon size={18} />
-            {label}
-          </NavLink>
-        ))}
+      <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-1">
+        {visibleGroups.map(group => {
+          if (!group.title) return <div key="main" className="space-y-1 mb-2">{group.items.map(renderItem)}</div>;
+          const expanded = !!open[group.title];
+          const hasActive = group.title === activeGroup;
+          return (
+            <div key={group.title}>
+              <button
+                type="button"
+                onClick={() => toggle(group.title)}
+                aria-expanded={expanded}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-[11px] font-semibold uppercase tracking-wider transition-colors hover:bg-surface-light ${
+                  hasActive && !expanded ? 'text-orange' : 'text-text-muted hover:text-white'
+                }`}
+              >
+                <span>{group.title}</span>
+                <span className="flex items-center gap-2">
+                  {!expanded && <span className="text-[10px] font-medium normal-case tracking-normal opacity-70">{group.items.length}</span>}
+                  <ChevronDown size={14} className={`transition-transform ${expanded ? '' : '-rotate-90'}`} />
+                </span>
+              </button>
+              {expanded && <div className="space-y-1 mt-1 mb-2 pl-2">{group.items.map(renderItem)}</div>}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </nav>
 
       <div className="px-3 py-4 border-t border-border">
