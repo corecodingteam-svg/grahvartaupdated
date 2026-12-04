@@ -177,18 +177,3 @@ export function HomeTutorials() {
     </Reveal>
   )
 }
-
-/** Reassurance card at the bottom of the home page. */
-export function HomeSecureNote() {
-  return (
-    <section className="container-page py-8">
-      <div className="card card-static flex items-center gap-4 bg-gradient-to-r from-success/10 to-transparent">
-        <span className="w-12 h-12 rounded-2xl bg-success/15 text-success flex items-center justify-center shrink-0"><ShieldCheck size={24} /></span>
-        <div>
-          <p className="font-semibold inline-flex items-center gap-1.5"><Lock size={14} className="text-success" /> Your conversations are end-to-end encrypted</p>
-          <p className="text-sm text-text-secondary">Messages are end-to-end encrypted, with secure data support. Only you and your astrologer can read them.</p>
-        </div>
-      </div>
-    </section>
-  )
-}

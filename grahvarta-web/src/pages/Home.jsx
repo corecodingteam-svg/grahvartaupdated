@@ -14,7 +14,7 @@ import AstrologerCard from '../components/astrologer/AstrologerCard'
 import TestimonialSlider from '../components/ui/TestimonialSlider'
 import HeroWheel from '../components/home/HeroWheel'
 import {
-  HomeCouponBanner, HomeRecentSessions, HomeStore, HomeTutorials, HomeSecureNote,
+  HomeCouponBanner, HomeRecentSessions, HomeStore, HomeTutorials,
 } from '../components/home/HomeSections'
 import { useAuth } from '../context/AuthContext'
 import { fetchAstrologers } from '../lib/astrologers'
@@ -468,7 +468,6 @@ export default function Home() {
           </div>
         </div>
       </Reveal>
-      <HomeSecureNote />
     </div>
   )
 }
