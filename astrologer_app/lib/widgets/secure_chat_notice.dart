@@ -30,7 +30,7 @@ class SecureChatNotice extends StatelessWidget {
                     ? 'Messages are end-to-end encrypted. No one outside this chat, not even Grahvarta, can read them.'
                     : 'Your chats are secure and encrypted in transit. Your conversation stays private.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: context.clr.txtSecondary, fontSize: 11.5, height: 1.35),
+                style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, height: 1.35),
               ),
             ),
           ]),

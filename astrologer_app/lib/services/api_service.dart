@@ -617,7 +617,14 @@ class ApiService {
   /// Pass to [setChatCard] to leave a field unchanged.
   static const Object keepValue = Object();
 
-  /// This astrologer's own coupon code (created by the admin team), or null.
+  /// The astrologer's own coupon code: discount for users on pooja bookings and store orders,
+  /// commission %, totals and recent uses.
+  static Future<Map<String, dynamic>> getMyCoupon() async {
+    final r = await http.get(Uri.parse('$baseUrl/astrologer-coupon/me'), headers: await _headers(auth: true));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  /// An admin-made chat/call coupon for this astrologer, or null.
   static Future<Map<String, dynamic>?> getMyCode() async {
     final r = await http.get(Uri.parse('$baseUrl/astrologer-code/me'), headers: await _headers(auth: true));
     final d = (await _handle(r))['data'];

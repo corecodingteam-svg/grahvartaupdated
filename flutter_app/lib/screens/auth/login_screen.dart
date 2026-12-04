@@ -127,7 +127,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(width: 6),
                     GestureDetector(
                       onTap: () => setState(() => _remember = !_remember),
-                      child: Text('Remember Me', style: TextStyle(color: context.clr.txtPrimary, fontSize: 14.5)),
+                      child: Text('Remember Me', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium)),
                     ),
                     const Spacer(),
                     TextButton(onPressed: _forgot, child: const Text('Forgot Password?')),
@@ -137,7 +137,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 26),
                   AuthDividerText(
                     child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-                      Text(s.dontHaveAccount, style: TextStyle(color: context.clr.txtSecondary, fontSize: 14)),
+                      Text(s.dontHaveAccount, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.body)),
                       TextButton(
                         onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RegisterScreen())),
                         child: Text(s.signUp),

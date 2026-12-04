@@ -80,13 +80,13 @@ Future<ConsultationStart?> showConsultationStartSheet(BuildContext context, Astr
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: ctx.clr.handle, borderRadius: BorderRadius.circular(2)))),
                 const SizedBox(height: 14),
-                Text('$label with ${astrologer.displayName}', style: TextStyle(color: ctx.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+                Text('$label with ${astrologer.displayName}', style: TextStyle(color: ctx.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
                 Text(
                   needDetails
                       ? 'Share your birth details once so astrologers can open your kundli right away. We will not ask again.'
                       : 'You have a coupon for chats and calls. Apply it, or start without one.',
-                  style: TextStyle(color: ctx.clr.txtMuted, fontSize: 12),
+                  style: TextStyle(color: ctx.clr.txtMuted, fontSize: AppFontSize.caption),
                 ),
                 const SizedBox(height: 16),
                 if (needDetails) ...[
@@ -94,7 +94,7 @@ Future<ConsultationStart?> showConsultationStartSheet(BuildContext context, Astr
                   const SizedBox(height: 18),
                 ],
                 if (hasCoupon) ...[
-                  Text('Coupon', style: TextStyle(color: ctx.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
+                  Text('Coupon', style: TextStyle(color: ctx.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 6),
                   CouponField(couponContext: 'consultation', consultationType: type, astrologerId: astrologer.id, onChanged: (c) => setS(() => coupon = c)),
                   const SizedBox(height: 18),

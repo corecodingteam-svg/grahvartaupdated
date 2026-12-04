@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'app_typography.dart';
+
+export 'app_typography.dart';
 
 // Dark theme colors
 class AppColors {
@@ -87,30 +89,19 @@ class AppTheme {
         onSecondary: AppColors.white,
         onSurface: AppColors.textPrimary,
       ),
-      textTheme: GoogleFonts.interTextTheme(
-        const TextTheme(
-          displayLarge: TextStyle(color: AppColors.textPrimary, fontSize: 32, fontWeight: FontWeight.bold),
-          displayMedium: TextStyle(color: AppColors.textPrimary, fontSize: 28, fontWeight: FontWeight.bold),
-          displaySmall: TextStyle(color: AppColors.textPrimary, fontSize: 24, fontWeight: FontWeight.w600),
-          headlineLarge: TextStyle(color: AppColors.textPrimary, fontSize: 22, fontWeight: FontWeight.w600),
-          headlineMedium: TextStyle(color: AppColors.textPrimary, fontSize: 20, fontWeight: FontWeight.w600),
-          headlineSmall: TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.w600),
-          titleLarge: TextStyle(color: AppColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w600),
-          titleMedium: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w500),
-          bodyLarge: TextStyle(color: AppColors.textSecondary, fontSize: 16),
-          bodyMedium: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-          bodySmall: TextStyle(color: AppColors.textMuted, fontSize: 12),
-        ),
-      ),
+      fontFamily: AppFonts.family,
+      textTheme: AppTextStyles.textTheme(primary: AppColors.textPrimary, secondary: AppColors.textSecondary, muted: AppColors.textMuted),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.background,
         elevation: 0,
         centerTitle: true,
         iconTheme: IconThemeData(color: AppColors.textPrimary),
         titleTextStyle: TextStyle(
+          fontFamily: AppFonts.family,
           color: AppColors.textPrimary,
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
+          fontSize: AppFontSize.subsection,
+          fontWeight: AppFontWeight.semiBold,
+          height: 1.4,
         ),
       ),
       cardTheme: const CardThemeData(
@@ -127,7 +118,7 @@ class AppTheme {
           minimumSize: const Size(double.infinity, 52),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           elevation: 0,
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: AppTextStyles.button,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -136,7 +127,7 @@ class AppTheme {
           side: const BorderSide(color: AppColors.orange),
           minimumSize: const Size(double.infinity, 52),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: AppTextStyles.button,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -159,22 +150,36 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.error),
         ),
-        labelStyle: const TextStyle(color: AppColors.textSecondary),
-        hintStyle: const TextStyle(color: AppColors.textMuted),
+        labelStyle: AppTextStyles.inputLabel.copyWith(color: AppColors.textSecondary),
+        floatingLabelStyle: AppTextStyles.inputLabel.copyWith(color: AppColors.textSecondary),
+        hintStyle: AppTextStyles.bodyLarge.copyWith(height: 1.4).copyWith(color: AppColors.textMuted),
+        helperStyle: AppTextStyles.caption.copyWith(color: AppColors.textMuted),
+        errorStyle: AppTextStyles.caption.copyWith(color: AppColors.error),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
       dividerTheme: const DividerThemeData(color: AppColors.divider),
+      // Typography only (dark chips/tabs keep Material's default colours)
+      chipTheme: const ChipThemeData(
+        labelStyle: TextStyle(fontFamily: AppFonts.family, fontSize: AppFontSize.secondary, fontWeight: AppFontWeight.medium, color: AppColors.textPrimary),
+        secondaryLabelStyle: TextStyle(fontFamily: AppFonts.family, fontSize: AppFontSize.secondary, fontWeight: AppFontWeight.semiBold, color: AppColors.textPrimary),
+      ),
+      tabBarTheme: const TabBarThemeData(
+        labelStyle: TextStyle(fontFamily: AppFonts.family, fontSize: AppFontSize.body, fontWeight: AppFontWeight.semiBold),
+        unselectedLabelStyle: TextStyle(fontFamily: AppFonts.family, fontSize: AppFontSize.body, fontWeight: AppFontWeight.medium),
+      ),
       // Same shape as the light theme's textButtonTheme: switching themes animates
       // between the two, and a missing style here broke app-bar TextButtons mid-switch.
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: AppColors.orange, textStyle: const TextStyle(fontWeight: FontWeight.w600)),
+        style: TextButton.styleFrom(foregroundColor: AppColors.orange, textStyle: AppTextStyles.button),
       ),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: AppColors.surface,
         selectedItemColor: AppColors.orange,
         unselectedItemColor: AppColors.textMuted,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
+        selectedLabelStyle: AppTextStyles.navLabel,
+        unselectedLabelStyle: AppTextStyles.navLabel,
       ),
     );
   }
@@ -193,21 +198,8 @@ class AppTheme {
         onSecondary: LightColors.white,
         onSurface: LightColors.textPrimary,
       ),
-      textTheme: GoogleFonts.interTextTheme(
-        const TextTheme(
-          displayLarge: TextStyle(color: LightColors.textPrimary, fontSize: 32, fontWeight: FontWeight.bold),
-          displayMedium: TextStyle(color: LightColors.textPrimary, fontSize: 28, fontWeight: FontWeight.bold),
-          displaySmall: TextStyle(color: LightColors.textPrimary, fontSize: 24, fontWeight: FontWeight.w600),
-          headlineLarge: TextStyle(color: LightColors.textPrimary, fontSize: 22, fontWeight: FontWeight.w600),
-          headlineMedium: TextStyle(color: LightColors.textPrimary, fontSize: 20, fontWeight: FontWeight.w600),
-          headlineSmall: TextStyle(color: LightColors.textPrimary, fontSize: 18, fontWeight: FontWeight.w600),
-          titleLarge: TextStyle(color: LightColors.textPrimary, fontSize: 16, fontWeight: FontWeight.w600),
-          titleMedium: TextStyle(color: LightColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w500),
-          bodyLarge: TextStyle(color: LightColors.textSecondary, fontSize: 16),
-          bodyMedium: TextStyle(color: LightColors.textSecondary, fontSize: 14),
-          bodySmall: TextStyle(color: LightColors.textMuted, fontSize: 12),
-        ),
-      ),
+      fontFamily: AppFonts.family,
+      textTheme: AppTextStyles.textTheme(primary: LightColors.textPrimary, secondary: LightColors.textSecondary, muted: LightColors.textMuted),
       // Light header like the website: white bar, dark warm text, no tint on scroll
       appBarTheme: const AppBarTheme(
         backgroundColor: LightColors.surface,
@@ -219,9 +211,11 @@ class AppTheme {
         centerTitle: true,
         iconTheme: IconThemeData(color: LightColors.textPrimary),
         titleTextStyle: TextStyle(
+          fontFamily: AppFonts.family,
           color: LightColors.textPrimary,
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
+          fontSize: AppFontSize.subsection,
+          fontWeight: AppFontWeight.semiBold,
+          height: 1.4,
         ),
       ),
       cardTheme: const CardThemeData(
@@ -242,7 +236,7 @@ class AppTheme {
           minimumSize: const Size(double.infinity, 52),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           elevation: 0,
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: AppTextStyles.button,
         ),
       ),
       // Solid buttons only: secondary actions get a solid soft-saffron fill, no outline
@@ -254,7 +248,7 @@ class AppTheme {
           elevation: 0,
           minimumSize: const Size(double.infinity, 52),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: AppTextStyles.button,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -277,13 +271,16 @@ class AppTheme {
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: LightColors.error),
         ),
-        labelStyle: const TextStyle(color: LightColors.textSecondary),
-        hintStyle: const TextStyle(color: LightColors.textMuted),
+        labelStyle: AppTextStyles.inputLabel.copyWith(color: LightColors.textSecondary),
+        floatingLabelStyle: AppTextStyles.inputLabel.copyWith(color: LightColors.textSecondary),
+        hintStyle: AppTextStyles.bodyLarge.copyWith(height: 1.4).copyWith(color: LightColors.textMuted),
+        helperStyle: AppTextStyles.caption.copyWith(color: LightColors.textMuted),
+        errorStyle: AppTextStyles.caption.copyWith(color: LightColors.error),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
       dividerTheme: const DividerThemeData(color: LightColors.divider),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: LightColors.saffronDeep, textStyle: const TextStyle(fontWeight: FontWeight.w600)),
+        style: TextButton.styleFrom(foregroundColor: LightColors.saffronDeep, textStyle: AppTextStyles.button),
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: LightColors.saffron, foregroundColor: LightColors.white,
@@ -297,11 +294,13 @@ class AppTheme {
         backgroundColor: LightColors.surfaceLight,
         selectedColor: Color(0x33D9661C),
         checkmarkColor: LightColors.saffronDeep,
-        secondaryLabelStyle: TextStyle(color: LightColors.saffronDeep, fontWeight: FontWeight.w600),
+        secondaryLabelStyle: TextStyle(fontFamily: AppFonts.family, fontSize: AppFontSize.secondary, color: LightColors.saffronDeep, fontWeight: AppFontWeight.semiBold),
         side: BorderSide(color: LightColors.border),
-        labelStyle: TextStyle(color: LightColors.textSecondary),
+        labelStyle: TextStyle(fontFamily: AppFonts.family, fontSize: AppFontSize.secondary, fontWeight: AppFontWeight.medium, color: LightColors.textSecondary),
       ),
       tabBarTheme: const TabBarThemeData(
+        labelStyle: TextStyle(fontFamily: AppFonts.family, fontSize: AppFontSize.body, fontWeight: AppFontWeight.semiBold),
+        unselectedLabelStyle: TextStyle(fontFamily: AppFonts.family, fontSize: AppFontSize.body, fontWeight: AppFontWeight.medium),
         labelColor: LightColors.saffronDeep,
         unselectedLabelColor: LightColors.textMuted,
         indicatorColor: LightColors.saffron,
@@ -310,17 +309,24 @@ class AppTheme {
       progressIndicatorTheme: const ProgressIndicatorThemeData(color: LightColors.saffron),
       snackBarTheme: const SnackBarThemeData(
         backgroundColor: LightColors.textPrimary,
-        contentTextStyle: TextStyle(color: LightColors.white),
+        contentTextStyle: TextStyle(fontFamily: AppFonts.family, fontSize: AppFontSize.body, height: 1.4, color: LightColors.white),
         behavior: SnackBarBehavior.floating,
       ),
-      dialogTheme: const DialogThemeData(backgroundColor: LightColors.surface, surfaceTintColor: Colors.transparent),
+      dialogTheme: DialogThemeData(
+        backgroundColor: LightColors.surface,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: AppTextStyles.subsectionHeading.copyWith(color: LightColors.textPrimary),
+        contentTextStyle: AppTextStyles.body.copyWith(color: LightColors.textSecondary),
+      ),
       bottomSheetTheme: const BottomSheetThemeData(backgroundColor: LightColors.surface, surfaceTintColor: Colors.transparent),
-      bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: LightColors.surface,
         selectedItemColor: LightColors.saffron,
         unselectedItemColor: LightColors.textMuted,
         type: BottomNavigationBarType.fixed,
         elevation: 0,
+        selectedLabelStyle: AppTextStyles.navLabel,
+        unselectedLabelStyle: AppTextStyles.navLabel,
       ),
     );
   }

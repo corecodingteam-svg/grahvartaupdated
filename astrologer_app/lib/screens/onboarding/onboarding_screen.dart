@@ -108,10 +108,10 @@ Future<void> loadOnboardingSlides() async {
 // pills sit at identical positions on every page no matter how many lines the
 // text wraps to — nothing jumps while swiping.
 const double _iconBox = 168;
-const double _titleSize = 30;
+const double _titleSize = AppFontSize.display;
 const double _titleLineHeight = 1.2;
 const int _titleLines = 2;
-const double _subtitleSize = 15;
+const double _subtitleSize = AppFontSize.medium;
 const double _subtitleLineHeight = 1.6;
 const int _subtitleLines = 4;
 const double _pillsBox = 76; // room for two rows of pills
@@ -217,7 +217,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
                             padding: const EdgeInsets.only(right: 8),
                             child: TextButton(
                               onPressed: _finish,
-                              child: Text('Skip', style: TextStyle(color: context.clr.txtMuted, fontSize: 14)),
+                              child: Text('Skip', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.body)),
                             ),
                           ),
                         ),
@@ -333,7 +333,7 @@ class _OnboardingPage extends StatelessWidget {
                           style: TextStyle(
                             color: context.clr.txtPrimary,
                             fontSize: _titleSize,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             height: _titleLineHeight,
                             letterSpacing: -0.5,
                           ),
@@ -370,7 +370,7 @@ class _OnboardingPage extends StatelessWidget {
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(color: accentColor.withValues(alpha: 0.3)),
                             ),
-                            child: Text(p, style: TextStyle(color: accentColor, fontSize: 12, fontWeight: FontWeight.w600)),
+                            child: Text(p, style: TextStyle(color: accentColor, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
                           )).toList(),
                         ),
                       ),
@@ -495,7 +495,7 @@ class _BottomControls extends StatelessWidget {
                   child: Text(
                     isLast ? 'Get Started  →' : 'Continue  →',
                     key: ValueKey(isLast),
-                    style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700, letterSpacing: 0.3),
+                    style: const TextStyle(color: Colors.white, fontSize: AppFontSize.large, fontWeight: FontWeight.w700, letterSpacing: 0.3),
                   ),
                 ),
               ),
@@ -504,7 +504,7 @@ class _BottomControls extends StatelessWidget {
           const SizedBox(height: 16),
           // Always reserve the hint's space so the button never shifts
           SizedBox(
-            height: 18,
+            height: MediaQuery.textScalerOf(context).scale(AppFontSize.secondary) * 1.4 + 2,
             child: Opacity(
               opacity: hintOpacity,
               child: IgnorePointer(
@@ -513,7 +513,9 @@ class _BottomControls extends StatelessWidget {
                   onTap: onSkip,
                   child: Text(
                     'Already have an account? Sign in',
-                    style: TextStyle(color: context.clr.txtMuted, fontSize: 13),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary, height: 1.4),
                   ),
                 ),
               ),

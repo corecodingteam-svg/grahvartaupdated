@@ -120,11 +120,11 @@ class _ChatToolsScreenState extends State<ChatToolsScreen> {
                           Row(children: [
                             Icon(Icons.waving_hand_outlined, color: context.clr.accent),
                             const SizedBox(width: 10),
-                            Expanded(child: Text('Welcome message', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600))),
+                            Expanded(child: Text('Welcome message', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600))),
                             Switch(value: _enabled, activeThumbColor: Colors.white, activeTrackColor: context.clr.accent, onChanged: (v) => setState(() => _enabled = v)),
                           ]),
                           Text('Sent to the user automatically as soon as a chat starts.',
-                              style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                              style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                           const SizedBox(height: 12),
                           TextField(
                             controller: _welcome,
@@ -134,7 +134,7 @@ class _ChatToolsScreenState extends State<ChatToolsScreen> {
                             textCapitalization: TextCapitalization.sentences,
                             decoration: const InputDecoration(hintText: 'Namaste {name}! 🙏 Please share your date, time and place of birth.'),
                           ),
-                          Text('Tip: {name} becomes the user\'s first name.', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                          Text('Tip: {name} becomes the user\'s first name.', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                           const SizedBox(height: 12),
                           Align(
                             alignment: Alignment.centerRight,
@@ -145,7 +145,7 @@ class _ChatToolsScreenState extends State<ChatToolsScreen> {
                       Padding(
                         padding: const EdgeInsets.only(left: 4, bottom: 8),
                         child: Text('Remedies (${tools.remedies.length})',
-                            style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
+                            style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
                       ),
                       if (tools.remedies.isEmpty)
                         _card(
@@ -163,7 +163,7 @@ class _ChatToolsScreenState extends State<ChatToolsScreen> {
                               child: ListTile(
                               contentPadding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
                               title: Text(r.title, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600)),
-                              subtitle: Text(r.body, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                              subtitle: Text(r.body, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                               onTap: () => _editRemedy(r),
                               trailing: IconButton(icon: Icon(Icons.delete_outline_rounded, color: context.clr.error), onPressed: () => _delete(r)),
                             ),
@@ -225,7 +225,7 @@ class _RemedyEditorState extends State<_RemedyEditor> {
         top: false,
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(widget.remedy == null ? 'New remedy' : 'Edit remedy',
-              style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+              style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
           const SizedBox(height: 16),
           TextField(
             controller: _title,
@@ -244,7 +244,7 @@ class _RemedyEditorState extends State<_RemedyEditor> {
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(labelText: 'Remedy', hintText: 'What the user should do, when, and how often', alignLabelWithHint: true),
           ),
-          if (_err != null) Text(_err!, style: TextStyle(color: context.clr.error, fontSize: 13)),
+          if (_err != null) Text(_err!, style: TextStyle(color: context.clr.error, fontSize: AppFontSize.secondary)),
           const SizedBox(height: 12),
           SizedBox(height: 48, child: ElevatedButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Saving…' : 'Save remedy'))),
         ]),

@@ -110,7 +110,7 @@ class _CouponsScreenState extends State<CouponsScreen> with SingleTickerProvider
                     ? Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text('Tap a code to copy it. Each coupon can be used once — one per recharge, per chat/call and per booking.',
-                            textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+                            textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
                       )
                     : CouponCard(coupon: Map<String, dynamic>.from(items[i] as Map)),
               ),

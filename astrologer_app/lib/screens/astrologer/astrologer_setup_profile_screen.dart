@@ -158,7 +158,7 @@ class _AstrologerSetupProfileScreenState extends State<AstrologerSetupProfileScr
                   Wrap(
                     spacing: 8, runSpacing: 8,
                     children: _expertiseAreas.map((a) => Chip(
-                      label: Text(a, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                      label: Text(a, style: const TextStyle(color: Colors.white, fontSize: AppFontSize.caption)),
                       backgroundColor: context.clr.accent.withValues(alpha: 0.7),
                       deleteIconColor: Colors.white70,
                       onDeleted: () => setState(() => _expertiseAreas.remove(a)),
@@ -198,7 +198,7 @@ class _AstrologerSetupProfileScreenState extends State<AstrologerSetupProfileScr
         border: Border.all(color: context.clr.border),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 15)),
+        Text(title, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.medium)),
         const SizedBox(height: 12),
         ...children,
       ]),
@@ -238,7 +238,7 @@ class _AstrologerSetupProfileScreenState extends State<AstrologerSetupProfileScr
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: isSelected ? context.clr.accent : context.clr.border),
         ),
-        child: Text(label, style: TextStyle(color: isSelected ? Colors.white : context.clr.txtSecondary, fontSize: 13)),
+        child: Text(label, style: TextStyle(color: isSelected ? Colors.white : context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
       ),
     );
   }
@@ -246,7 +246,7 @@ class _AstrologerSetupProfileScreenState extends State<AstrologerSetupProfileScr
   Widget _rateSlider(String label, double value, ValueChanged<double> onChanged) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Text(label, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+        Text(label, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
         Text('₹${value.toStringAsFixed(0)}/min', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold)),
       ]),
       SliderTheme(

@@ -156,7 +156,7 @@ class _ChatPinSheetState extends State<_ChatPinSheet> {
         maxLength: 6,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         style: TextStyle(color: context.clr.txtPrimary, fontSize: 22, letterSpacing: 12, fontWeight: FontWeight.w600),
-        decoration: InputDecoration(hintText: hint, counterText: '', hintStyle: TextStyle(color: context.clr.txtMuted, fontSize: 14, letterSpacing: 0)),
+        decoration: InputDecoration(hintText: hint, counterText: '', hintStyle: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.body, letterSpacing: 0)),
         onSubmitted: (_) => _submit(),
       );
 
@@ -184,15 +184,15 @@ class _ChatPinSheetState extends State<_ChatPinSheet> {
             ),
           ),
           const SizedBox(height: 14),
-          Text(_title, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+          Text(_title, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          Text(_subtitle, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, height: 1.4)),
+          Text(_subtitle, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.4)),
           const SizedBox(height: 20),
           _field(_pin, _mode == _Mode.unlock ? 'Chat PIN' : 'New 6-digit PIN', autofocus: true),
           if (_mode != _Mode.unlock) ...[const SizedBox(height: 12), _field(_confirm, 'Confirm PIN')],
           if (_error != null) ...[
             const SizedBox(height: 10),
-            Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: context.clr.error, fontSize: 13)),
+            Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: context.clr.error, fontSize: AppFontSize.secondary)),
           ],
           const SizedBox(height: 20),
           SizedBox(

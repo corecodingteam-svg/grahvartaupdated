@@ -89,7 +89,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               if (_info != null && _codeSent && _error == null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 14),
-                  child: Text(_info!, textAlign: TextAlign.center, style: TextStyle(color: context.clr.success, fontSize: 13)),
+                  child: Text(_info!, textAlign: TextAlign.center, style: TextStyle(color: context.clr.success, fontSize: AppFontSize.secondary)),
                 ),
               AuthField(
                 controller: _email,

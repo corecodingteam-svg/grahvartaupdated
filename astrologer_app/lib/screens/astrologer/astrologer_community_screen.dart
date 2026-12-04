@@ -63,14 +63,14 @@ class _AstrologerCommunityViewState extends State<_AstrologerCommunityView> {
               )),
               const SizedBox(height: 20),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Text('Filter & Sort', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w700)),
+                Text('Filter & Sort', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w700)),
                 TextButton(
                   onPressed: () => setSheet(() { tempCategory = 'all'; tempSort = 'latest'; }),
-                  child: Text('Reset', style: TextStyle(color: context.clr.accent, fontSize: 13)),
+                  child: Text('Reset', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.secondary)),
                 ),
               ]),
               const SizedBox(height: 16),
-              Text('Category', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
+              Text('Category', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
               const SizedBox(height: 10),
               GridView.count(
                 crossAxisCount: 3,
@@ -90,7 +90,7 @@ class _AstrologerCommunityViewState extends State<_AstrologerCommunityView> {
                 ],
               ),
               const SizedBox(height: 20),
-              Text('Sort By', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
+              Text('Sort By', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
               const SizedBox(height: 10),
               GridView.count(
                 crossAxisCount: 3,
@@ -124,7 +124,7 @@ class _AstrologerCommunityViewState extends State<_AstrologerCommunityView> {
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: const Text('Apply', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                  child: const Text('Apply', style: TextStyle(fontSize: AppFontSize.medium, fontWeight: FontWeight.w600)),
                 ),
               ),
             ],
@@ -150,7 +150,7 @@ class _AstrologerCommunityViewState extends State<_AstrologerCommunityView> {
           label,
           style: TextStyle(
             color: isSelected ? Colors.white : context.clr.txtSecondary,
-            fontSize: 12,
+            fontSize: AppFontSize.caption,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
           ),
         ),
@@ -279,7 +279,7 @@ class _AstrologerCommunityViewState extends State<_AstrologerCommunityView> {
               controller: _postCtrl,
               maxLines: 3,
               minLines: 1,
-              style: TextStyle(color: context.clr.txtPrimary, fontSize: 14),
+              style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body),
               decoration: InputDecoration(
                 hintText: 'Share a tip, insight, or prediction...',
                 hintStyle: TextStyle(color: context.clr.txtMuted),
@@ -335,18 +335,18 @@ class _AstrologerCommunityViewState extends State<_AstrologerCommunityView> {
           CircleAvatar(
             radius: 16,
             backgroundColor: context.clr.accent.withValues(alpha: 0.2),
-            child: Text(post.authorName[0].toUpperCase(), style: TextStyle(color: context.clr.accent, fontSize: 12, fontWeight: FontWeight.bold)),
+            child: Text(post.authorName[0].toUpperCase(), style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption, fontWeight: FontWeight.bold)),
           ),
           const SizedBox(width: 8),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Text(post.authorName, style: TextStyle(color: context.clr.txtPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
+              Text(post.authorName, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
               if (post.isVerified == true) ...[
                 const SizedBox(width: 4),
                 Icon(Icons.verified, color: context.clr.accent, size: 13),
               ],
             ]),
-            Text(post.createdAt, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+            Text(post.createdAt, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
           ])),
           if (isMyPost)
             IconButton(
@@ -357,7 +357,7 @@ class _AstrologerCommunityViewState extends State<_AstrologerCommunityView> {
             ),
         ]),
         const SizedBox(height: 10),
-        Text(post.content, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, height: 1.4)),
+        Text(post.content, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, height: 1.4)),
         const SizedBox(height: 10),
         Row(children: [
           GestureDetector(
@@ -366,13 +366,13 @@ class _AstrologerCommunityViewState extends State<_AstrologerCommunityView> {
               Icon(post.isLiked ? Icons.favorite : Icons.favorite_border,
                 color: post.isLiked ? context.clr.error : context.clr.txtMuted, size: 18),
               const SizedBox(width: 4),
-              Text('${post.likesCount}', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+              Text('${post.likesCount}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
             ]),
           ),
           const SizedBox(width: 16),
           Icon(Icons.comment_outlined, color: context.clr.txtMuted, size: 18),
           const SizedBox(width: 4),
-          Text('${post.commentsCount}', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+          Text('${post.commentsCount}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
         ]),
       ]),
     );

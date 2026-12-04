@@ -95,11 +95,11 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
-              child: Text('Send a remedy', style: TextStyle(color: ctx.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+              child: Text('Send a remedy', style: TextStyle(color: ctx.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: Text('Tap one to send it to ${widget.userName}.', style: TextStyle(color: ctx.clr.txtMuted, fontSize: 12)),
+              child: Text('Tap one to send it to ${widget.userName}.', style: TextStyle(color: ctx.clr.txtMuted, fontSize: AppFontSize.caption)),
             ),
             if (remedies.isEmpty)
               Padding(
@@ -126,7 +126,7 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
                           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(r.title, style: TextStyle(color: ctx.clr.txtPrimary, fontWeight: FontWeight.w600)),
                             const SizedBox(height: 4),
-                            Text(r.body, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: ctx.clr.txtMuted, fontSize: 12, height: 1.35)),
+                            Text(r.body, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(color: ctx.clr.txtMuted, fontSize: AppFontSize.caption, height: 1.35)),
                           ])),
                           const SizedBox(width: 8),
                           Icon(Icons.send_rounded, color: ctx.clr.accent, size: 20),
@@ -229,7 +229,7 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
           // Booked (prepaid) session: the earning is the booking's share, added when it completes
           Text(_prepaid ? 'Prepaid booking — your earning is added when the booking completes' : 'Earned: ₹${(total * 0.8).toStringAsFixed(2)}',
               textAlign: TextAlign.center,
-              style: TextStyle(color: context.clr.success, fontSize: _prepaid ? 14 : 18, fontWeight: FontWeight.bold)),
+              style: TextStyle(color: context.clr.success, fontSize: _prepaid ? AppFontSize.body : AppFontSize.subsection, fontWeight: FontWeight.bold)),
         ]),
         actions: [
           ElevatedButton(
@@ -297,7 +297,7 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))),
-              const Text('Send Image', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              const Text('Send Image', style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
               const SizedBox(height: 16),
               ListTile(
                 leading: CircleAvatar(backgroundColor: context.clr.accent, child: const Icon(Icons.photo_library, color: Colors.white)),
@@ -390,10 +390,10 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
                 children: [
                   Text(
                     widget.userName.split(' ').map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}').join(' '),
-                    style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.bold),
                   ),
                   if (state.elapsed > 0)
-                    Text('Duration: ${_formatTime(state.elapsed)}', style: TextStyle(color: context.clr.accent, fontSize: 12)),
+                    Text('Duration: ${_formatTime(state.elapsed)}', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption)),
                 ],
               ),
               actions: [
@@ -506,7 +506,7 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
         child: Center(child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(color: context.clr.surface, borderRadius: BorderRadius.circular(20)),
-          child: Text(msg['content'] ?? msg['message'] ?? '', style: TextStyle(color: context.clr.txtMuted, fontSize: 12), textAlign: TextAlign.center),
+          child: Text(msg['content'] ?? msg['message'] ?? '', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption), textAlign: TextAlign.center),
         )),
       );
     }
@@ -557,7 +557,7 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.72),
         decoration: BoxDecoration(color: isMe ? context.clr.accent : context.clr.card, borderRadius: borderRadius),
-        child: Text(msg['content'] ?? msg['message'] ?? '', style: TextStyle(color: isMe ? Colors.white : context.clr.txtPrimary, fontSize: 14)),
+        child: Text(msg['content'] ?? msg['message'] ?? '', style: TextStyle(color: isMe ? Colors.white : context.clr.txtPrimary, fontSize: AppFontSize.body)),
       );
     }
 
@@ -572,7 +572,7 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
         children: [
           Padding(
             padding: EdgeInsets.only(left: isMe ? 0 : 4, right: isMe ? 4 : 0, bottom: 3),
-            child: Text(senderName, style: TextStyle(color: context.clr.txtMuted, fontSize: 11, fontWeight: FontWeight.w500)),
+            child: Text(senderName, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro, fontWeight: FontWeight.w500)),
           ),
           Align(
             alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
@@ -590,7 +590,7 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
         CircleAvatar(
           radius: 12,
           backgroundColor: context.clr.accent.withValues(alpha: 0.2),
-          child: Text(widget.userName[0].toUpperCase(), style: TextStyle(color: context.clr.accent, fontSize: 10)),
+          child: Text(widget.userName[0].toUpperCase(), style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.micro)),
         ),
         const SizedBox(width: 8),
         Container(

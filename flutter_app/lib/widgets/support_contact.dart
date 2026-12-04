@@ -48,13 +48,13 @@ class SupportContactCard extends StatelessWidget {
             child: Row(children: [
               Icon(icon, size: 18, color: context.clr.accent),
               const SizedBox(width: 10),
-              Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+              Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(value,
                     textAlign: TextAlign.right,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: context.clr.accent, fontSize: 13.5, fontWeight: FontWeight.w600)),
+                    style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.body, fontWeight: FontWeight.w600)),
               ),
             ]),
           ),

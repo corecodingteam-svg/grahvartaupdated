@@ -142,17 +142,17 @@ class _ThreadScreenState extends State<ThreadScreen> {
               shape: BoxShape.circle,
               border: Border.all(color: context.clr.accent.withValues(alpha: 0.3)),
             ),
-            child: Center(child: Text(initials, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700, fontSize: 13))),
+            child: Center(child: Text(initials, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700, fontSize: AppFontSize.secondary))),
           ),
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(widget.astrologerName, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
+            Text(widget.astrologerName, style: TextStyle(fontSize: AppFontSize.body, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
             Row(children: [
               Icon(Icons.star_rounded, color: context.clr.accentAlt, size: 12),
               const SizedBox(width: 2),
-              Text(widget.rating.toStringAsFixed(1), style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text(widget.rating.toStringAsFixed(1), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
               const SizedBox(width: 6),
-              Text('All sessions', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text('All sessions', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ]),
           ]),
         ]),
@@ -178,7 +178,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.chat_bubble_outline_rounded, color: context.clr.txtMuted, size: 48),
           const SizedBox(height: 12),
-          Text('No messages yet with ${widget.astrologerName}', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+          Text('No messages yet with ${widget.astrologerName}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
         ]),
       );
     }
@@ -220,7 +220,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: context.clr.border),
             ),
-            child: Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+            child: Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
           ),
         ),
         Expanded(child: Divider(color: context.clr.border)),
@@ -244,7 +244,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: context.clr.accent.withValues(alpha: 0.2)),
             ),
-            child: Text(msg['message'] ?? '', style: TextStyle(color: context.clr.accent, fontSize: 11, fontWeight: FontWeight.w500)),
+            child: Text(msg['message'] ?? '', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.micro, fontWeight: FontWeight.w500)),
           ),
         ),
       );
@@ -261,7 +261,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
             Container(
               width: 28, height: 28,
               decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.15), shape: BoxShape.circle),
-              child: Center(child: Text('A', style: TextStyle(color: context.clr.accent, fontSize: 12, fontWeight: FontWeight.w700))),
+              child: Center(child: Text('A', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption, fontWeight: FontWeight.w700))),
             ),
             const SizedBox(width: 6),
           ],
@@ -286,7 +286,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                     msg['message'] ?? '',
                     style: TextStyle(
                       color: isUser ? Colors.white : context.clr.txtPrimary,
-                      fontSize: 13,
+                      fontSize: AppFontSize.secondary,
                       height: 1.4,
                     ),
                   ),
@@ -294,7 +294,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
                 const SizedBox(height: 2),
                 Text(
                   _timeLabel(msg['created_at'] ?? ''),
-                  style: TextStyle(color: context.clr.txtMuted, fontSize: 10),
+                  style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro),
                 ),
               ],
             ),
@@ -318,7 +318,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
         Expanded(
           child: Text(
             'Read-only history. Start a new consultation to chat.',
-            style: TextStyle(color: context.clr.txtMuted, fontSize: 12),
+            style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -332,7 +332,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
               color: context.clr.accent,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Text('Book Now', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+            child: const Text('Book Now', style: TextStyle(color: Colors.white, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
           ),
         ),
       ]),

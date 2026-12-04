@@ -4,6 +4,7 @@
  *  - tutorial videos (admin-managed, per audience)
  *  - user referrals (invite code, admin-set reward paid on the friend's first qualifying recharge)
  *  - astrologer coupon codes (shown on the profile and in chats)
+ *  - astrologer's own coupon code for pooja + store (utils/astrologerCoupons)
  *  - astrologer "approach user" messages with an optional remedy
  *  - the pinned card on top of a chat (pooja + shop product chosen by the astrologer)
  *  - pooja feedback (after completion) and support requests (any time)
@@ -11,6 +12,7 @@
 const crypto = require('crypto');
 const db = require('../config/database');
 const C = require('../utils/coupons');
+const AC = require('../utils/astrologerCoupons');
 const { sendPushNotification } = require('./liveController');
 
 let ioRef = null;
@@ -542,7 +544,153 @@ exports.getMyAstrologerCode = async (req, res) => {
   } catch (e) { err500(res, 'my astrologer code', e); }
 };
 
+// ── Astrologer's own coupon code (pooja bookings + store orders) ─────────────
+
+/**
+ * POST /api/store/astrologer-coupon/check {code, grahvarta_user_id, amount} — called by the shop's
+ * server (X-SSO-Secret) to price an astrologer's code against a cart. 404 {found:false} = not a code.
+ */
+exports.storeCheckAstrologerCoupon = async (req, res) => {
+  if (!AC.isShopCaller(req.get('x-sso-secret'))) return res.status(401).json({ success: false, message: 'Unauthorized' });
+  try {
+    const b = req.body || {};
+    const amount = Number(b.amount);
+    if (!Number.isFinite(amount) || amount <= 0) return res.status(400).json({ success: false, message: 'Add items to your cart to use a coupon' });
+    let userId = null;
+    if (b.grahvarta_user_id) {
+      const u = await db.query('SELECT id FROM users WHERE id::text = $1', [String(b.grahvarta_user_id)]);
+      userId = u.rows[0]?.id || null;
+    }
+    const p = await AC.price({ code: b.code, userId, amount });
+    if (!p) return res.status(404).json({ success: false, found: false, message: 'Invalid coupon code' });
+    res.json({ success: true, data: { code: p.astrologer.code, discount: p.discount, summary: p.summary, astrologer_name: p.astrologer.display_name } });
+  } catch (e) {
+    if (e instanceof C.CouponError) return res.status(400).json({ success: false, found: true, message: e.message });
+    err500(res, 'store astrologer coupon check', e);
+  }
+};
+
+/** GET /api/astrologer-coupon/:astrologerId — the astrologer's coupon code and what it gives. Public. */
+exports.getAstrologerCoupon = async (req, res) => {
+  try {
+    const r = await db.query(
+      `SELECT u.referral_code FROM astrologers a JOIN users u ON u.id = a.user_id
+       WHERE a.id = $1 AND a.status = 'approved' AND COALESCE(a.is_banned, FALSE) = FALSE`,
+      [req.params.astrologerId]
+    );
+    const s = await AC.getSettings();
+    const code = r.rows[0]?.referral_code;
+    if (!code || !s.enabled || !(Number(s.percent) > 0)) return res.json({ success: true, data: null });
+    res.json({ success: true, data: { code, summary: AC.summary(s), percent: Number(s.percent), max_discount: Number(s.max_discount) || null, applies_to: ['pooja', 'store'] } });
+  } catch (e) {
+    if (e.code === '22P02') return res.json({ success: true, data: null });
+    err500(res, 'astrologer coupon', e);
+  }
+};
+
+/** GET /api/astrologer-coupon/me — the signed-in astrologer's code, rules, totals and recent uses. */
+exports.myAstrologerCoupon = async (req, res) => {
+  try {
+    const a = await astrologerOf(req.user.id);
+    if (!a) return res.status(403).json({ success: false, message: 'Not an astrologer' });
+    const { ensureReferralCode } = require('../utils/referralCode');
+    const code = await ensureReferralCode(req.user.id);
+    const s = await AC.getSettings();
+    const [totals, uses] = await Promise.all([
+      db.query(
+        `SELECT COUNT(*) FILTER (WHERE status <> 'cancelled')::int AS uses,
+                COALESCE(SUM(commission) FILTER (WHERE status = 'paid'), 0)::float AS earned,
+                COALESCE(SUM(commission) FILTER (WHERE status = 'pending'), 0)::float AS pending
+         FROM astrologer_coupon_uses WHERE astrologer_id = $1`, [a.id]),
+      db.query(
+        `SELECT x.id, x.source, x.reference_no, x.order_amount::float, x.discount::float, x.amount_paid::float,
+                x.commission::float, x.status, x.created_at, x.paid_at, u.name AS user_name
+         FROM astrologer_coupon_uses x LEFT JOIN users u ON u.id = x.user_id
+         WHERE x.astrologer_id = $1 ORDER BY x.created_at DESC LIMIT 50`, [a.id]),
+    ]);
+    res.json({
+      success: true,
+      data: {
+        code,
+        active: !!s.enabled && Number(s.percent) > 0,
+        summary: AC.summary(s),
+        percent: Number(s.percent),
+        max_discount: Number(s.max_discount) || null,
+        commission_percent: Number(s.commission_percent) || 0,
+        share_text: `Use my coupon code ${code} on GrahVarta for ${AC.summary(s)} on pooja bookings and store orders.`,
+        totals: totals.rows[0],
+        uses: uses.rows.map(u => ({ ...u, user_name: u.user_name ? String(u.user_name).split(' ')[0] : 'User' })),
+      },
+    });
+  } catch (e) { err500(res, 'my astrologer coupon', e); }
+};
+
+/** GET /api/admin/astrologer-coupons — settings, totals, per-astrologer summary, recent uses. */
+exports.adminGetAstrologerCoupons = async (req, res) => {
+  try {
+    if (req.query.sync !== '0') await AC.syncStoreOrders();
+    const s = await AC.getSettings();
+    const [totals, top, recent] = await Promise.all([
+      db.query(
+        `SELECT COUNT(*) FILTER (WHERE status <> 'cancelled')::int AS uses,
+                COALESCE(SUM(discount) FILTER (WHERE status <> 'cancelled'), 0)::float AS discount,
+                COALESCE(SUM(commission) FILTER (WHERE status = 'paid'), 0)::float AS commission_paid,
+                COALESCE(SUM(commission) FILTER (WHERE status = 'pending'), 0)::float AS commission_pending
+         FROM astrologer_coupon_uses`),
+      db.query(
+        `SELECT a.id, a.display_name, u.referral_code AS code,
+                COUNT(x.id) FILTER (WHERE x.status <> 'cancelled')::int AS uses,
+                COALESCE(SUM(x.commission) FILTER (WHERE x.status = 'paid'), 0)::float AS earned,
+                COALESCE(SUM(x.commission) FILTER (WHERE x.status = 'pending'), 0)::float AS pending
+         FROM astrologer_coupon_uses x JOIN astrologers a ON a.id = x.astrologer_id JOIN users u ON u.id = a.user_id
+         GROUP BY a.id, u.referral_code ORDER BY uses DESC LIMIT 50`),
+      db.query(
+        `SELECT x.*, x.order_amount::float AS order_amount, x.discount::float AS discount, x.amount_paid::float AS amount_paid,
+                x.commission::float AS commission, a.display_name AS astrologer_name, u.name AS user_name, u.email AS user_email
+         FROM astrologer_coupon_uses x LEFT JOIN astrologers a ON a.id = x.astrologer_id LEFT JOIN users u ON u.id = x.user_id
+         ORDER BY x.created_at DESC LIMIT 200`),
+    ]);
+    res.json({ success: true, data: { settings: s, summary: AC.summary(s), totals: totals.rows[0], astrologers: top.rows, recent: recent.rows } });
+  } catch (e) { err500(res, 'admin astrologer coupons', e); }
+};
+
+/** PUT /api/admin/astrologer-coupons {enabled?, percent?, max_discount?, commission_percent?} */
+exports.adminUpdateAstrologerCoupons = async (req, res) => {
+  try {
+    const b = req.body || {};
+    const next = { ...(await AC.getSettings()) };
+    if (b.enabled !== undefined) next.enabled = !!b.enabled;
+    const pct = (k, label) => {
+      if (b[k] === undefined) return null;
+      const v = Number(b[k]);
+      if (!Number.isFinite(v) || v < 0 || v > 100) return `${label} must be between 0 and 100`;
+      next[k] = v;
+      return null;
+    };
+    const e1 = pct('percent', 'Discount %') || pct('commission_percent', 'Commission %');
+    if (e1) return res.status(400).json({ success: false, message: e1 });
+    if (b.max_discount !== undefined) {
+      const v = b.max_discount === null || b.max_discount === '' ? 0 : Number(b.max_discount);
+      if (!Number.isFinite(v) || v < 0) return res.status(400).json({ success: false, message: 'Maximum discount must be 0 (no cap) or more' });
+      next.max_discount = v;
+    }
+    await AC.saveSettings(next, req.admin?.email || req.admin?.username);
+    res.json({ success: true, data: { settings: next, summary: AC.summary(next) } });
+  } catch (e) { err500(res, 'admin update astrologer coupons', e); }
+};
+
 // ── Pinned chat card ─────────────────────────────────────────────────────────
+
+/** { code, summary, title } for the astrologer's own coupon code, or null when switched off. */
+async function ownCouponCode(astrologerId) {
+  const s = await AC.getSettings();
+  if (!s.enabled || !(Number(s.percent) > 0)) return null;
+  const r = await db.query('SELECT user_id FROM astrologers WHERE id = $1', [astrologerId]);
+  if (!r.rows.length) return null;
+  const { ensureReferralCode } = require('../utils/referralCode');
+  const code = await ensureReferralCode(r.rows[0].user_id).catch(() => null);
+  return code ? { code, summary: `${AC.summary(s)} on pooja & store`, title: 'Coupon code' } : null;
+}
 
 async function chatCard(userId, astrologerId) {
   const t = await db.query(
@@ -553,7 +701,8 @@ async function chatCard(userId, astrologerId) {
     [userId, astrologerId]
   );
   const row = t.rows[0] || {};
-  const code = await astrologerCode(astrologerId);
+  // The astrologer's own coupon code (pooja + store); an admin-made chat/call code is the fallback
+  const code = (await ownCouponCode(astrologerId)) || await astrologerCode(astrologerId);
   const pooja = row.pooja_id ? {
     id: row.pooja_id, name: row.pooja_name, slug: row.pooja_slug, price: parseFloat(row.pooja_price), image: row.pooja_image,
     link: `${SITE_BASE}/app/pooja/${row.pooja_id}`,

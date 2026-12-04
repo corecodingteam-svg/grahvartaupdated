@@ -147,7 +147,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     _currentStep == 0
                         ? (isAstro ? 'Astrologer Account' : s.createAccount)
                         : s.birthDetails,
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: context.clr.txtPrimary),
+                    style: TextStyle(fontSize: AppFontSize.subsection, fontWeight: FontWeight.w600, color: context.clr.txtPrimary),
                   ),
                 ]),
                 const SizedBox(height: 6),
@@ -171,7 +171,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(s.joinCosmos, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+        Text(s.joinCosmos, style: TextStyle(fontSize: AppFontSize.display, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
         const SizedBox(height: 8),
         Text(s.createCosmicProfile, style: TextStyle(color: context.clr.txtSecondary)),
         const SizedBox(height: 32),
@@ -233,7 +233,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       builder: (context, auth, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(s.cosmicBlueprint, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+          Text(s.cosmicBlueprint, style: TextStyle(fontSize: AppFontSize.display, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
           const SizedBox(height: 8),
           Text(s.birthHelpChart, style: TextStyle(color: context.clr.txtSecondary)),
           const SizedBox(height: 32),
@@ -288,7 +288,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             Expanded(
               child: Text(
                 _selectedDate != null ? DateFormat('MMMM d, yyyy').format(_selectedDate!) : s.dateOfBirth,
-                style: TextStyle(color: _selectedDate != null ? context.clr.txtPrimary : context.clr.txtMuted, fontSize: 14),
+                style: TextStyle(color: _selectedDate != null ? context.clr.txtPrimary : context.clr.txtMuted, fontSize: AppFontSize.body),
               ),
             ),
             Icon(Icons.chevron_right, color: context.clr.txtMuted),
@@ -315,7 +315,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             Expanded(
               child: Text(
                 _selectedTime != null ? _selectedTime!.format(context) : s.timeOfBirth,
-                style: TextStyle(color: _selectedTime != null ? context.clr.txtPrimary : context.clr.txtMuted, fontSize: 14),
+                style: TextStyle(color: _selectedTime != null ? context.clr.txtPrimary : context.clr.txtMuted, fontSize: AppFontSize.body),
               ),
             ),
             Icon(Icons.chevron_right, color: context.clr.txtMuted),

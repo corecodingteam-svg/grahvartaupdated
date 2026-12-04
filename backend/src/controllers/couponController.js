@@ -1,5 +1,6 @@
 const db = require('../config/database');
 const C = require('../utils/coupons');
+const AC = require('../utils/astrologerCoupons');
 
 const LIVE = `is_active AND starts_at <= NOW() AND (expires_at IS NULL OR expires_at > NOW())
               AND (max_uses IS NULL OR used_count < max_uses)`;
@@ -65,6 +66,15 @@ exports.homeBanner = async (req, res) => {
 exports.validate = async (req, res) => {
   try {
     const { code, context, amount = 0, consultation_type = null, astrologer_id = null } = req.body || {};
+    // An astrologer's coupon code (pooja bookings here; store orders are checked by the shop)
+    const isNormal = (await db.query('SELECT 1 FROM coupons WHERE UPPER(code) = $1', [C.normalizeCode(code)])).rows.length > 0;
+    if (!isNormal && await AC.findByCode(code)) {
+      if (context !== 'pooja') {
+        throw new C.CouponError("An astrologer's coupon code works on pooja bookings and store orders", 'coupon_wrong_place');
+      }
+      const p = await AC.price({ code, userId: req.user.id, amount: Number(amount) || 0 });
+      return res.json({ success: true, data: { coupon: AC.publicCoupon(p, 'pooja'), benefit: { kind: 'discount', discount: p.discount, summary: `₹${p.discount} off` } } });
+    }
     const { coupon, benefit } = await C.validateCoupon({ code, userId: req.user.id, context, amount: Number(amount) || 0, consultationType: consultation_type, astrologerId: astrologer_id });
     res.json({ success: true, data: { coupon: C.publicCoupon(coupon), benefit } });
   } catch (err) {
@@ -177,6 +187,7 @@ exports.adminCreate = async (req, res) => {
     const [v, error] = parseCoupon(req.body || {});
     if (error) return res.status(400).json({ success: false, message: error });
     v.starts_at = v.starts_at || new Date();
+    if (await AC.isAstrologerCode(v.code)) return res.status(409).json({ success: false, message: "This code is an astrologer's coupon code. Choose another code." });
     const cross = crossCheck(v);
     if (cross) return res.status(400).json({ success: false, message: cross });
     const cols = Object.keys(v);
@@ -199,6 +210,9 @@ exports.adminUpdate = async (req, res) => {
     if (error) return res.status(400).json({ success: false, message: error });
     const cur = await db.query('SELECT * FROM coupons WHERE id = $1', [req.params.id]);
     if (!cur.rows.length) return res.status(404).json({ success: false, message: 'Coupon not found' });
+    if (v.code && v.code !== C.normalizeCode(cur.rows[0].code) && await AC.isAstrologerCode(v.code)) {
+      return res.status(409).json({ success: false, message: "This code is an astrologer's coupon code. Choose another code." });
+    }
     const cross = crossCheck({ ...cur.rows[0], ...v });
     if (cross) return res.status(400).json({ success: false, message: cross });
     const cols = Object.keys(v);

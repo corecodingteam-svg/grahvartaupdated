@@ -104,7 +104,7 @@ void _handleAstrologerStatusNotification(String type, String? reason, BuildConte
         const SizedBox(width: 10),
         Text(
           isApproved ? 'Profile Approved!' : 'Profile Not Approved',
-          style: const TextStyle(color: AppColors.textPrimary, fontSize: 18),
+          style: const TextStyle(color: AppColors.textPrimary, fontSize: AppFontSize.subsection),
         ),
       ]),
       content: Text(

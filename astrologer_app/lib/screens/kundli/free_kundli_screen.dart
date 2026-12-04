@@ -198,7 +198,7 @@ class _FreeKundliScreenState extends State<FreeKundliScreen> with SingleTickerPr
             onPressed: _isCalculating ? null : _calculate,
             child: _isCalculating
                 ? const CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
-                : const Text('Generate Kundli ✨', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                : const Text('Generate Kundli ✨', style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.bold)),
           ),
         ),
       ]),
@@ -221,9 +221,9 @@ class _FreeKundliScreenState extends State<FreeKundliScreen> with SingleTickerPr
               child: Text((r['name'] as String)[0].toUpperCase(), style: TextStyle(fontSize: 24, color: context.clr.accent, fontWeight: FontWeight.bold))),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(r['name'], style: TextStyle(color: context.clr.txtPrimary, fontSize: 17, fontWeight: FontWeight.bold)),
-            Text('${r['dob']}  ${r['tob']}', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
-            Text(r['place'], style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+            Text(r['name'], style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
+            Text('${r['dob']}  ${r['tob']}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
+            Text(r['place'], style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
           ])),
           TextButton(onPressed: () => setState(() => _result = null), child: Text('Reset', style: TextStyle(color: context.clr.accent))),
         ]),
@@ -265,17 +265,17 @@ class _FreeKundliScreenState extends State<FreeKundliScreen> with SingleTickerPr
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: context.clr.border)),
           child: Row(children: [
-            Text(p['name'], style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
+            Text(p['name'], style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, fontWeight: FontWeight.w600)),
             const Spacer(),
             Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Text(p['sign'], style: TextStyle(color: context.clr.accent, fontSize: 13)),
-              Text(p['nakshatra'], style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text(p['sign'], style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.secondary)),
+              Text(p['nakshatra'], style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ]),
             if (p['retrograde'] == true) ...[
               const SizedBox(width: 8),
               Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(6)),
-                child: Text('Rx', style: TextStyle(color: context.clr.accent, fontSize: 11))),
+                child: Text('Rx', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.micro))),
             ],
           ]),
         );
@@ -286,14 +286,14 @@ class _FreeKundliScreenState extends State<FreeKundliScreen> with SingleTickerPr
   Widget _buildDetailsTab(Map<String, dynamic> r) => SingleChildScrollView(
     padding: const EdgeInsets.all(16),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('BIRTH DETAILS', style: TextStyle(color: context.clr.txtMuted, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1)),
+      Text('Birth details', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
       const SizedBox(height: 10),
       _infoRow('Name', r['name']),
       _infoRow('Date of Birth', r['dob']),
       _infoRow('Time of Birth', r['tob']),
       _infoRow('Place', r['place']),
       const SizedBox(height: 20),
-      Text('KEY POSITIONS', style: TextStyle(color: context.clr.txtMuted, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1)),
+      Text('Key positions', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
       const SizedBox(height: 10),
       _infoRow('Sun Sign (Rashi)', r['sun_sign']),
       _infoRow('Moon Sign (Chandra Rashi)', r['moon_sign']),
@@ -307,9 +307,9 @@ class _FreeKundliScreenState extends State<FreeKundliScreen> with SingleTickerPr
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
     decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(12)),
     child: Row(children: [
-      Text(label, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+      Text(label, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
       const Spacer(),
-      Text(value, style: TextStyle(color: context.clr.txtPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
+      Text(value, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
     ]),
   );
 

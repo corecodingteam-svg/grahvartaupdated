@@ -40,7 +40,7 @@ class _AstrologerLiveView extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Create Live Session', style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+                Text('Create Live Session', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 16),
                 _modalField(context, titleCtrl, 'Session Title (optional, default: Prashnottari)'),
                 const SizedBox(height: 12),
@@ -69,7 +69,7 @@ class _AstrologerLiveView extends StatelessWidget {
                         scheduledAt != null
                             ? '${scheduledAt!.day}/${scheduledAt!.month}/${scheduledAt!.year} ${scheduledAt!.hour}:${scheduledAt!.minute.toString().padLeft(2, '0')}'
                             : 'Schedule date & time (optional)',
-                        style: TextStyle(color: scheduledAt != null ? context.clr.txtPrimary : context.clr.txtMuted, fontSize: 14),
+                        style: TextStyle(color: scheduledAt != null ? context.clr.txtPrimary : context.clr.txtMuted, fontSize: AppFontSize.body),
                       ),
                     ]),
                   ),
@@ -248,7 +248,7 @@ class _AstrologerLiveView extends StatelessWidget {
         Row(children: [
           Expanded(child: Text(
             session.title.split(' ').map((w) => w.isEmpty ? '' : '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}').join(' '),
-            style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.bold),
+            style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.bold),
           )),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -258,13 +258,13 @@ class _AstrologerLiveView extends StatelessWidget {
                 Container(width: 6, height: 6, decoration: BoxDecoration(color: context.clr.error, shape: BoxShape.circle)),
                 const SizedBox(width: 4),
               ],
-              Text(session.status.toUpperCase(), style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.w600)),
+              Text(session.status.toUpperCase(), style: TextStyle(color: statusColor, fontSize: AppFontSize.micro, fontWeight: FontWeight.w600)),
             ]),
           ),
         ]),
         if (session.description != null) ...[
           const SizedBox(height: 6),
-          Text(session.description!, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+          Text(session.description!, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
         ],
         const SizedBox(height: 12),
         Row(children: [
@@ -301,7 +301,7 @@ class _AstrologerLiveView extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(icon, color: context.clr.txtMuted, size: 14),
       const SizedBox(width: 4),
-      Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+      Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
     ]);
   }
 }

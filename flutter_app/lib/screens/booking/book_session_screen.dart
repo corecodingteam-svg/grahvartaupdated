@@ -173,7 +173,7 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(14)),
                     child: Text('Pick a time that suits you. Our astrologers see your booking and one of them confirms it. You will get a reminder before it starts.',
-                        style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+                        style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
                   ),
                   const SizedBox(height: 16),
                   _label('Consultation type'),
@@ -255,7 +255,7 @@ class _BookSessionScreenState extends State<BookSessionScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text('Free cancellation up to ${(_rules['user_cancel_hours'] as num?)?.toString() ?? '1'} hour(s) before the start. Full refund if no astrologer accepts.',
-                      textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+                      textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
                 ]),
     );
   }

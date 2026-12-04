@@ -90,7 +90,7 @@ class _BlockedUsersScreenState extends State<BlockedUsersScreen> {
                             if (blockedAt != null) 'Blocked ${blockedAt.day}/${blockedAt.month}/${blockedAt.year}',
                             if ((u['reason']?.toString() ?? '').isNotEmpty) u['reason'].toString(),
                           ].join(' · '),
-                          style: TextStyle(color: context.clr.txtMuted, fontSize: 12),
+                          style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption),
                         ),
                         trailing: TextButton(onPressed: () => _unblock(u), child: const Text('Unblock')),
                       );

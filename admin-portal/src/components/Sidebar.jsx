@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Star, FileText, Wallet, Bell, LogOut, ArrowDownCircle, MessageSquare, UserCheck, Gift, ShieldCheck, ShieldAlert, ScrollText, Inbox, TicketPercent, CalendarClock, Flower2, Share2, PlayCircle, Smartphone, ChevronDown } from 'lucide-react';
+import { LayoutDashboard, Users, Star, FileText, Wallet, Bell, LogOut, ArrowDownCircle, MessageSquare, UserCheck, Gift, ShieldCheck, ShieldAlert, ScrollText, Inbox, TicketPercent, CalendarClock, Flower2, Share2, PlayCircle, Smartphone, ChevronDown, Ticket } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -23,6 +23,7 @@ const navGroups = [
     { to: '/coupons',            icon: TicketPercent,   label: 'Coupons & Offers', permission: 'coupons' },
     { to: '/recharge-offers',    icon: Gift,            label: 'Recharge Offers',  permission: 'recharge_offers' },
     { to: '/referrals',          icon: Share2,          label: 'Refer & Earn',     permission: 'coupons' },
+    { to: '/astrologer-coupons', icon: Ticket,          label: 'Astrologer Coupon Codes', permission: 'coupons' },
     { to: '/transactions',       icon: Wallet,          label: 'Transactions',     permission: 'transactions' },
     { to: '/withdrawals',        icon: ArrowDownCircle, label: 'Withdrawals',      permission: 'withdrawals' },
   ] },

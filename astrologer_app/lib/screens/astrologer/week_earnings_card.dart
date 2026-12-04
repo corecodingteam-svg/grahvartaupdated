@@ -100,19 +100,19 @@ class _WeekEarningsCardState extends State<WeekEarningsCard> {
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text("This week's earnings", style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
+                Text("This week's earnings", style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 4),
-                Text(_money(total), style: TextStyle(color: context.clr.txtPrimary, fontSize: 28, fontWeight: FontWeight.bold)),
+                Text(_money(total), style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.price, fontWeight: FontWeight.bold)),
               ]),
             ),
-            Text(range, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+            Text(range, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
           ]),
           if (best >= 0)
             Padding(
               padding: const EdgeInsets.only(top: 2),
               child: Text(
                 'Best day: ${DateFormat('EEEE').format(start.add(Duration(days: best)))} · ${_money(totals[best])}',
-                style: TextStyle(color: context.clr.txtMuted, fontSize: 12),
+                style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption),
               ),
             ),
           const SizedBox(height: 16),
@@ -140,7 +140,7 @@ class _WeekEarningsCardState extends State<WeekEarningsCard> {
                         interval: step,
                         getTitlesWidget: (v, meta) => SideTitleWidget(
                           meta: meta,
-                          child: Text(_axis(v), style: TextStyle(color: context.clr.txtMuted, fontSize: 10)),
+                          child: Text(_axis(v), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
                         ),
                       ),
                     ),
@@ -157,7 +157,7 @@ class _WeekEarningsCardState extends State<WeekEarningsCard> {
                               isToday ? 'Today' : DateFormat('E').format(start.add(Duration(days: i))),
                               style: TextStyle(
                                 color: isToday ? context.clr.txtPrimary : context.clr.txtMuted,
-                                fontSize: 11,
+                                fontSize: AppFontSize.micro,
                                 fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
                               ),
                             ),
@@ -183,9 +183,9 @@ class _WeekEarningsCardState extends State<WeekEarningsCard> {
                       tooltipPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       getTooltipItem: (group, _, rod, __) => BarTooltipItem(
                         '${DateFormat('EEE, d MMM').format(start.add(Duration(days: group.x)))}\n',
-                        TextStyle(color: context.clr.bg, fontSize: 11),
+                        TextStyle(color: context.clr.bg, fontSize: AppFontSize.micro),
                         children: [
-                          TextSpan(text: _rupeeExact.format(totals[group.x]), style: TextStyle(color: context.clr.bg, fontSize: 13, fontWeight: FontWeight.bold)),
+                          TextSpan(text: _rupeeExact.format(totals[group.x]), style: TextStyle(color: context.clr.bg, fontSize: AppFontSize.secondary, fontWeight: FontWeight.bold)),
                         ],
                       ),
                     ),
@@ -224,7 +224,7 @@ class _WeekEarningsCardState extends State<WeekEarningsCard> {
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(color: context.clr.border),
                         ),
-                        child: Text('No earnings yet this week', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+                        child: Text('No earnings yet this week', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
                       ),
                     ),
                   ),

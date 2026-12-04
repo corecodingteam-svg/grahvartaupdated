@@ -340,7 +340,7 @@ class _ChatScreenState extends State<ChatScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(color: context.clr.handle, borderRadius: BorderRadius.circular(2))),
-              const Text('Send Image', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              const Text('Send Image', style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
               const SizedBox(height: 16),
               ListTile(
                 leading: CircleAvatar(backgroundColor: context.clr.accent, child: Icon(Icons.photo_library, color: context.clr.onAccent)),
@@ -434,7 +434,7 @@ class _ChatScreenState extends State<ChatScreen> {
               style: TextStyle(color: context.clr.txtSecondary)),
           const SizedBox(height: 4),
           Text('Total: ₹${double.tryParse(total.toString())?.toStringAsFixed(2) ?? total}',
-              style: TextStyle(color: context.clr.accent, fontSize: 18, fontWeight: FontWeight.bold)),
+              style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
         ]),
         actions: [
           TextButton(
@@ -673,10 +673,10 @@ class _ChatScreenState extends State<ChatScreen> {
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(widget.astrologer.displayName,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
+                style: TextStyle(fontSize: AppFontSize.medium, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
             Text(
               state.isConnected ? 'In session · ${_formatTime(state.timerSeconds)}' : 'Connecting…',
-              style: TextStyle(fontSize: 11, color: context.clr.txtMuted),
+              style: TextStyle(fontSize: AppFontSize.micro, color: context.clr.txtMuted),
             ),
           ])),
         ]),
@@ -705,21 +705,21 @@ class _ChatScreenState extends State<ChatScreen> {
         Icon(Icons.timer, color: context.clr.accent, size: 16),
         const SizedBox(width: 6),
         Text(_formatTime(state.timerSeconds),
-            style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: 14)),
+            style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: AppFontSize.body)),
         const Spacer(),
         // Advance session (already paid): the time left, no charge or wallet
         if (_prepaidLeft != null) ...[
           Icon(Icons.verified_rounded, color: context.clr.success, size: 14),
           const SizedBox(width: 4),
-          Text('Prepaid · ${_formatTime(_prepaidLeft!)} left', style: TextStyle(color: context.clr.success, fontSize: 12, fontWeight: FontWeight.w600)),
+          Text('Prepaid · ${_formatTime(_prepaidLeft!)} left', style: TextStyle(color: context.clr.success, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
         ] else ...[
           Text('₹${state.totalCharged.toStringAsFixed(2)} charged',
-              style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+              style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
           const SizedBox(width: 12),
           Icon(Icons.account_balance_wallet_outlined, color: context.clr.accentAlt, size: 14),
           const SizedBox(width: 4),
           Text('₹${state.walletBalance.toStringAsFixed(0)}',
-              style: TextStyle(color: context.clr.accentAlt, fontSize: 12, fontWeight: FontWeight.bold)),
+              style: TextStyle(color: context.clr.accentAlt, fontSize: AppFontSize.caption, fontWeight: FontWeight.bold)),
         ],
       ]),
     );
@@ -737,10 +737,10 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
         const SizedBox(height: 16),
         Text('Connecting to ${widget.astrologer.displayName}…',
-            style: TextStyle(color: context.clr.txtSecondary, fontSize: 15)),
+            style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.medium)),
         const SizedBox(height: 8),
         Text('Select a quick reply below to start',
-            style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+            style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
       ]));
     }
 
@@ -777,7 +777,7 @@ class _ChatScreenState extends State<ChatScreen> {
         child: Center(child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
           decoration: BoxDecoration(color: context.clr.surfaceLight, borderRadius: BorderRadius.circular(20)),
-          child: Text(msg.content, style: TextStyle(color: context.clr.txtMuted, fontSize: 12), textAlign: TextAlign.center),
+          child: Text(msg.content, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption), textAlign: TextAlign.center),
         )),
       );
     }
@@ -828,10 +828,10 @@ class _ChatScreenState extends State<ChatScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(color: isUser ? context.clr.accent : context.clr.card, borderRadius: borderRadius),
         child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(msg.content, style: TextStyle(color: isUser ? context.clr.onAccent : context.clr.txtPrimary, fontSize: 14)),
+          Text(msg.content, style: TextStyle(color: isUser ? context.clr.onAccent : context.clr.txtPrimary, fontSize: AppFontSize.body)),
           const SizedBox(height: 3),
           Text(DateFormat('h:mm a').format(msg.timestamp),
-              style: TextStyle(color: isUser ? context.clr.onAccent.withValues(alpha: 0.60) : context.clr.txtMuted, fontSize: 10)),
+              style: TextStyle(color: isUser ? context.clr.onAccent.withValues(alpha: 0.60) : context.clr.txtMuted, fontSize: AppFontSize.micro)),
         ]),
       );
     }
@@ -853,7 +853,7 @@ class _ChatScreenState extends State<ChatScreen> {
               senderName,
               style: TextStyle(
                 color: context.clr.txtMuted,
-                fontSize: 11,
+                fontSize: AppFontSize.micro,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -866,7 +866,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 CircleAvatar(
                   radius: 14,
                   backgroundColor: context.clr.accent.withValues(alpha: 0.2),
-                  child: Text(widget.astrologer.displayName[0], style: TextStyle(color: context.clr.accent, fontSize: 11)),
+                  child: Text(widget.astrologer.displayName[0], style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.micro)),
                 ),
                 const SizedBox(width: 8),
               ],
@@ -885,7 +885,7 @@ class _ChatScreenState extends State<ChatScreen> {
         CircleAvatar(
           radius: 12,
           backgroundColor: context.clr.accent.withValues(alpha: 0.2),
-          child: Text(widget.astrologer.displayName[0], style: TextStyle(color: context.clr.accent, fontSize: 10)),
+          child: Text(widget.astrologer.displayName[0], style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.micro)),
         ),
         const SizedBox(width: 8),
         Container(
@@ -913,7 +913,7 @@ class _ChatScreenState extends State<ChatScreen> {
         IconButton(icon: Icon(Icons.add_circle_outline, color: context.clr.txtMuted), onPressed: _showImageOptions),
         Expanded(child: TextField(
           controller: _messageCtrl,
-          style: TextStyle(color: context.clr.txtPrimary, fontSize: 14),
+          style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body),
           maxLines: 5, minLines: 1,
           onChanged: (v) {
             final id = state.consultationId;
@@ -969,7 +969,7 @@ class _ChatScreenState extends State<ChatScreen> {
               border: Border.all(color: context.clr.accent.withValues(alpha: 0.4)),
             ),
             child: Text(_quickReplies[i],
-                style: TextStyle(color: context.clr.accent, fontSize: 12, fontWeight: FontWeight.w500)),
+                style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption, fontWeight: FontWeight.w500)),
           ),
         ),
       ),

@@ -115,7 +115,7 @@ class _PoojaListScreenState extends State<PoojaListScreen> {
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
                 _banner(),
                 const SizedBox(height: 14),
-                Text('Traditional Vedic poojas performed by experienced pandits, with sankalp in your name and gotra.', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+                Text('Traditional Vedic poojas performed by experienced pandits, with sankalp in your name and gotra.', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
                 if (_cats.isNotEmpty)
                   SizedBox(
                     height: 48,
@@ -141,11 +141,11 @@ class _PoojaListScreenState extends State<PoojaListScreen> {
                             padding: const EdgeInsets.all(14),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Row(children: [
-                                Expanded(child: Text('${p['name']}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.bold))),
-                                Text('₹${(p['price'] as num).toStringAsFixed(0)}', style: TextStyle(color: context.clr.accent, fontSize: 16, fontWeight: FontWeight.bold)),
+                                Expanded(child: Text('${p['name']}', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.bold))),
+                                Text('₹${(p['price'] as num).toStringAsFixed(0)}', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.large, fontWeight: FontWeight.bold)),
                               ]),
-                              if (p['short_description'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${p['short_description']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12), maxLines: 2, overflow: TextOverflow.ellipsis)),
-                              if (p['duration'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: [Icon(Icons.schedule, size: 14, color: context.clr.txtMuted), const SizedBox(width: 4), Text('${p['duration']}', style: TextStyle(color: context.clr.txtMuted, fontSize: 12))])),
+                              if (p['short_description'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${p['short_description']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption), maxLines: 2, overflow: TextOverflow.ellipsis)),
+                              if (p['duration'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: [Icon(Icons.schedule, size: 14, color: context.clr.txtMuted), const SizedBox(width: 4), Text('${p['duration']}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption))])),
                             ]),
                           ),
                         ]),
@@ -180,9 +180,9 @@ class PoojaDetailScreen extends StatelessWidget {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         _poojaImage(context, ApiService.mediaUrl(pooja['image_url']), height: 200),
         const SizedBox(height: 14),
-        Text('${pooja['name']}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 20, fontWeight: FontWeight.bold)),
+        Text('${pooja['name']}', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.section, fontWeight: FontWeight.bold)),
         const SizedBox(height: 4),
-        Text([if (pooja['duration'] != null) '${pooja['duration']}', if (pooja['temple'] != null) '${pooja['temple']}'].join(' · '), style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+        Text([if (pooja['duration'] != null) '${pooja['duration']}', if (pooja['temple'] != null) '${pooja['temple']}'].join(' · '), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
         const SizedBox(height: 12),
         if (pooja['description'] != null) Text('${pooja['description']}', style: TextStyle(color: context.clr.txtSecondary, height: 1.4)),
         if (benefits.isNotEmpty) ...[
@@ -321,7 +321,7 @@ class _PoojaBookingScreenState extends State<PoojaBookingScreen> {
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [
-          Text('Devotee details', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 15)),
+          Text('Devotee details', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.medium)),
           const SizedBox(height: 10),
           _field(_name, 'Devotee name', icon: Icons.person_outline, required: true),
           _field(_gotra, 'Gotra (optional)', icon: Icons.family_restroom),
@@ -361,7 +361,7 @@ class _PoojaBookingScreenState extends State<PoojaBookingScreen> {
           const SizedBox(height: 16),
           ElevatedButton(onPressed: _busy ? null : _submit, child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text('Book & pay ₹${(_price - _discount).toStringAsFixed(0)}')),
           const SizedBox(height: 8),
-          Text('You can cancel for a full refund until the booking is confirmed.', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+          Text('You can cancel for a full refund until the booking is confirmed.', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
         ]),
       ),
     );
@@ -431,31 +431,31 @@ class PoojaBookingCard extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${b['pooja_name']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 15)),
-              Text('Pooja booking', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text('${b['pooja_name']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.medium)),
+              Text('Pooja booking', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ]),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-            child: Text(_poojaStatus[s] ?? '$s', style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600)),
+            child: Text(_poojaStatus[s] ?? '$s', style: TextStyle(color: color, fontSize: AppFontSize.micro, fontWeight: FontWeight.w600)),
           ),
         ]),
         const SizedBox(height: 8),
-        Text('For ${b['devotee_name']}${b['gotra'] != null ? ' · ${b['gotra']} gotra' : ''}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
-        Text('${b['booking_no']} · Paid ₹${num.tryParse('${b['amount_paid']}')?.toStringAsFixed(0)} · Booked ${_d(b['created_at'])}', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+        Text('For ${b['devotee_name']}${b['gotra'] != null ? ' · ${b['gotra']} gotra' : ''}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
+        Text('${b['booking_no']} · Paid ₹${num.tryParse('${b['amount_paid']}')?.toStringAsFixed(0)} · Booked ${_d(b['created_at'])}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
         if (b['scheduled_for'] != null)
           Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text('🪔 Pooja on ${_d(b['scheduled_for'], withTime: true)}${_dur(b['duration_minutes']).isNotEmpty ? ' · ${_dur(b['duration_minutes'])}' : ''}',
                   style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w600)))
         else if (b['preferred_date'] != null)
-          Padding(padding: const EdgeInsets.only(top: 6), child: Text('Preferred date: ${_d(b['preferred_date'])}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12))),
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text('Preferred date: ${_d(b['preferred_date'])}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption))),
         if (b['astrologer_name'] != null)
-          Padding(padding: const EdgeInsets.only(top: 6), child: Text('Performed by ${b['astrologer_name']}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 12.5, fontWeight: FontWeight.w600))),
-        if (b['admin_notes'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${b['admin_notes']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12))),
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text('Performed by ${b['astrologer_name']}', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600))),
+        if (b['admin_notes'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${b['admin_notes']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption))),
         if (refunded > 0)
-          Padding(padding: const EdgeInsets.only(top: 6), child: Text('₹${refunded.toStringAsFixed(0)} refunded to your wallet', style: TextStyle(color: context.clr.success, fontSize: 12))),
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text('₹${refunded.toStringAsFixed(0)} refunded to your wallet', style: TextStyle(color: context.clr.success, fontSize: AppFontSize.caption))),
         // The pooja's video call: the user joins at the pooja time and the assigned astrologer accepts
         if (b['can_join'] == true) ...[
           const SizedBox(height: 10),
@@ -463,11 +463,11 @@ class PoojaBookingCard extends StatelessWidget {
           if (b['join_closes_at'] != null)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text('Video call open until ${_d(b['join_closes_at'], withTime: true)}', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5)),
+              child: Text('Video call open until ${_d(b['join_closes_at'], withTime: true)}', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
             ),
         ] else if (b['astrologer_id'] != null && (s == 'pending' || s == 'confirmed') && b['join_opens_at'] != null) ...[
           const SizedBox(height: 6),
-          Text('Video call opens ${_d(b['join_opens_at'], withTime: true)}', style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5)),
+          Text('Video call opens ${_d(b['join_opens_at'], withTime: true)}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
         ],
         const SizedBox(height: 8),
         Divider(height: 1, color: context.clr.border),
@@ -571,8 +571,8 @@ class _PoojaCareSheetState extends State<PoojaCareSheet> {
         builder: (_, scroll) => ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(20, 12, 20, 24), children: [
           Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: context.clr.border, borderRadius: BorderRadius.circular(4)))),
           const SizedBox(height: 14),
-          Text('${widget.booking['pooja_name']}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.w700)),
-          Text('${widget.booking['booking_no'] ?? ''}', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+          Text('${widget.booking['pooja_name']}', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.w700)),
+          Text('${widget.booking['booking_no'] ?? ''}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
           const SizedBox(height: 16),
           if (care == null && _error == null) const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
           if (_error != null) Center(child: TextButton(onPressed: _load, child: Text('$_error\nTap to retry', textAlign: TextAlign.center))),
@@ -616,7 +616,7 @@ class _PoojaCareSheetState extends State<PoojaCareSheet> {
               Text('Support', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700)),
             ]),
             const SizedBox(height: 4),
-            Text('Questions about this booking? Our team usually replies within a few hours.', style: TextStyle(color: context.clr.txtMuted, fontSize: 12.5)),
+            Text('Questions about this booking? Our team usually replies within a few hours.', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
             const SizedBox(height: 10),
             // Email / call GrahVarta support directly
             SupportContactCard(subject: 'Pooja booking ${widget.booking['booking_no'] ?? ''}'.trim()),
@@ -657,8 +657,8 @@ class _PoojaCareSheetState extends State<PoojaCareSheet> {
       decoration: BoxDecoration(color: context.clr.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: context.clr.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text(_d(r['created_at'], withTime: true), style: TextStyle(color: context.clr.txtMuted, fontSize: 11))),
-          Text(resolved ? 'Resolved' : 'Open', style: TextStyle(color: resolved ? context.clr.success : Colors.amber.shade700, fontSize: 11, fontWeight: FontWeight.w700)),
+          Expanded(child: Text(_d(r['created_at'], withTime: true), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro))),
+          Text(resolved ? 'Resolved' : 'Open', style: TextStyle(color: resolved ? context.clr.success : Colors.amber.shade700, fontSize: AppFontSize.micro, fontWeight: FontWeight.w700)),
         ]),
         const SizedBox(height: 4),
         Text('${r['message']}', style: TextStyle(color: context.clr.txtPrimary)),
@@ -667,7 +667,7 @@ class _PoojaCareSheetState extends State<PoojaCareSheet> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
-            child: Text('GrahVarta team: ${r['admin_reply']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+            child: Text('GrahVarta team: ${r['admin_reply']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
           ),
         ],
       ]),

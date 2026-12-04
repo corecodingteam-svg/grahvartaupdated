@@ -446,7 +446,10 @@ exports.getChatThreads = async (req, res) => {
         ct.last_message_at,
         u.name AS user_name,
         u.avatar_url AS user_avatar,
-        EXISTS (SELECT 1 FROM astrologer_blocked_users b WHERE b.astrologer_id = ct.astrologer_id AND b.user_id = ct.user_id) AS is_blocked
+        EXISTS (SELECT 1 FROM astrologer_blocked_users b WHERE b.astrologer_id = ct.astrologer_id AND b.user_id = ct.user_id) AS is_blocked,
+        -- consultation types with this client (chat / voice / video), for the Chat History tabs
+        COALESCE((SELECT ARRAY_AGG(DISTINCT c.type) FROM consultations c
+                  WHERE c.astrologer_id = ct.astrologer_id AND c.user_id = ct.user_id), '{}') AS types
       FROM chat_threads ct
       JOIN users u ON u.id = ct.user_id
       WHERE ct.astrologer_id = $1

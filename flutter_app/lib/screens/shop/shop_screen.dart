@@ -215,7 +215,7 @@ class _ShopScreenState extends State<ShopScreen> {
         },
         child: GridView.builder(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 220, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 0.66),
+          gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 220, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: ShopProductCard.extentFor(context)),
           itemCount: _items.length + (_loadingMore ? 1 : 0),
           itemBuilder: (_, i) {
             if (i >= _items.length) return const Center(child: CircularProgressIndicator(strokeWidth: 2));
@@ -231,6 +231,17 @@ class _ShopScreenState extends State<ShopScreen> {
 class ShopProductCard extends StatelessWidget {
   final Map<String, dynamic> product;
   const ShopProductCard({super.key, required this.product});
+
+  /// Grid tile height: the square image plus name (2 lines) and price lines, sized for the
+  /// current text scale so nothing is cut off with larger accessibility text.
+  static double extentFor(BuildContext context) {
+    const maxExtent = 220.0, spacing = 12.0, sidePadding = 32.0;
+    final usable = MediaQuery.sizeOf(context).width - sidePadding;
+    final cols = (usable / (maxExtent + spacing)).ceil();
+    final tile = (usable - spacing * (cols - 1)) / cols;
+    final sc = MediaQuery.textScalerOf(context);
+    return tile + 18 + sc.scale(AppFontSize.secondary) * 1.25 * 2 + 6 + sc.scale(AppFontSize.body) * 1.5 + sc.scale(AppFontSize.caption) * 1.5 + 2;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -259,22 +270,22 @@ class ShopProductCard extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(8)),
-                      child: const Text('Out of stock', style: TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600)),
+                      child: const Text('Out of stock', style: TextStyle(color: Colors.white, fontSize: AppFontSize.micro, fontWeight: FontWeight.w600)),
                     ),
                   ),
               ]),
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10), // keep in step with extentFor()
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(p['name'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: 13, height: 1.25)),
+                      style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: AppFontSize.secondary, height: 1.25)),
                   const Spacer(),
                   Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
-                    Text('${many ? 'From ' : ''}${ShopService.rupees(price)}', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w800, fontSize: 14)),
+                    Text('${many ? 'From ' : ''}${ShopService.rupees(price)}', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700, fontSize: AppFontSize.body)),
                     if (mrp != null && mrp > price)
-                      Text(ShopService.rupees(mrp), style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5, decoration: TextDecoration.lineThrough)),
+                      Text(ShopService.rupees(mrp), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption, decoration: TextDecoration.lineThrough)),
                   ]),
                 ]),
               ),
@@ -411,28 +422,28 @@ class _ShopProductScreenState extends State<ShopProductScreen> {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          if (brand != null && brand.isNotEmpty) Text(brand.toUpperCase(), style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5, letterSpacing: 1, fontWeight: FontWeight.w600)),
-          Text(p['name'].toString(), style: TextStyle(color: context.clr.txtPrimary, fontSize: 21, fontWeight: FontWeight.w700, height: 1.25)),
+          if (brand != null && brand.isNotEmpty) Text(brand.toUpperCase(), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption, letterSpacing: 1, fontWeight: FontWeight.w600)),
+          Text(p['name'].toString(), style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.section, fontWeight: FontWeight.w700, height: 1.25)),
           const SizedBox(height: 10),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text(ShopService.rupees(price), style: TextStyle(color: context.clr.accent, fontSize: 24, fontWeight: FontWeight.w800)),
+            Text(ShopService.rupees(price), style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.price, fontWeight: FontWeight.w700)),
             if (mrp != null && mrp > price) ...[
               const SizedBox(width: 8),
               Padding(
                 padding: const EdgeInsets.only(bottom: 3),
-                child: Text(ShopService.rupees(mrp), style: TextStyle(color: context.clr.txtMuted, fontSize: 14, decoration: TextDecoration.lineThrough)),
+                child: Text(ShopService.rupees(mrp), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.body, decoration: TextDecoration.lineThrough)),
               ),
               const SizedBox(width: 8),
               Padding(
                 padding: const EdgeInsets.only(bottom: 3),
-                child: Text('${(((mrp - price) / mrp) * 100).round()}% off', style: TextStyle(color: context.clr.success, fontSize: 13, fontWeight: FontWeight.w700)),
+                child: Text('${(((mrp - price) / mrp) * 100).round()}% off', style: TextStyle(color: context.clr.success, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w700)),
               ),
             ],
           ]),
           const SizedBox(height: 4),
           Text(
             _stock <= 0 ? 'Out of stock' : _stock <= 5 ? 'Only $_stock left' : 'In stock',
-            style: TextStyle(color: _stock <= 0 ? context.clr.error : _stock <= 5 ? context.clr.accentAlt : context.clr.success, fontSize: 13, fontWeight: FontWeight.w600),
+            style: TextStyle(color: _stock <= 0 ? context.clr.error : _stock <= 5 ? context.clr.accentAlt : context.clr.success, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600),
           ),
           if (variants.length > 1) ...[
             const SizedBox(height: 18),
@@ -471,14 +482,14 @@ class _ShopProductScreenState extends State<ShopProductScreen> {
             child: Row(children: [
               Icon(Icons.local_shipping_outlined, color: context.clr.success, size: 20),
               const SizedBox(width: 10),
-              Expanded(child: Text('Free delivery · Cash on Delivery available', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13))),
+              Expanded(child: Text('Free delivery · Cash on Delivery available', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary))),
             ]),
           ),
           if ((p['description']?.toString() ?? '').trim().isNotEmpty) ...[
             const SizedBox(height: 20),
-            Text('About this product', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: 16)),
+            Text('About this product', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: AppFontSize.large)),
             const SizedBox(height: 8),
-            Text(p['description'].toString().trim(), style: TextStyle(color: context.clr.txtSecondary, fontSize: 14, height: 1.55)),
+            Text(p['description'].toString().trim(), style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.body, height: 1.55)),
           ],
         ]),
       ),

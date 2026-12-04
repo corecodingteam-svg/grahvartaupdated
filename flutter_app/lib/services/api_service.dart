@@ -197,10 +197,10 @@ class ApiService {
     return Astrologer.fromJson((await _handle(r))['data']);
   }
 
-  /// The astrologer's Refer & Earn code (new users enter it when signing up), or null.
-  static Future<String?> getAstrologerReferralCode(String id) async {
-    final r = await http.get(Uri.parse('$baseUrl/astrologers/$id'), headers: await _headers(auth: true));
-    final c = (await _handle(r))['data']?['referral_code']?.toString().trim();
+  /// The astrologer's coupon code (discount on pooja bookings and store orders), or null when off.
+  static Future<String?> getAstrologerCouponCode(String id) async {
+    final r = await http.get(Uri.parse('$baseUrl/astrologer-coupon/$id'), headers: await _headers());
+    final c = (await _handle(r))['data']?['code']?.toString().trim();
     return (c == null || c.isEmpty) ? null : c;
   }
 

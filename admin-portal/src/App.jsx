@@ -24,6 +24,7 @@ import PoojasPage from './pages/PoojasPage';
 import TutorialsPage from './pages/TutorialsPage';
 import OnboardingPage from './pages/OnboardingPage';
 import ReferralsPage from './pages/ReferralsPage';
+import AstrologerCouponsPage from './pages/AstrologerCouponsPage';
 
 function ProtectedRoute({ children }) {
   const { admin, loading } = useAuth();
@@ -61,6 +62,7 @@ function AppRoutes() {
         <Route path="scheduled-sessions" element={<ScheduledSessionsPage />} />
         <Route path="poojas" element={<PoojasPage />} />
         <Route path="referrals" element={<ReferralsPage />} />
+        <Route path="astrologer-coupons" element={<AstrologerCouponsPage />} />
         <Route path="tutorials" element={<TutorialsPage />} />
         <Route path="onboarding" element={<OnboardingPage />} />
         <Route path="sub-admins" element={<SuperAdminRoute><SubadminsPage /></SuperAdminRoute>} />

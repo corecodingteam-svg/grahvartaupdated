@@ -120,7 +120,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
         padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 30),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text(ctx.s.addMoneyToWallet, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.clr.txtPrimary))),
+            Expanded(child: Text(ctx.s.addMoneyToWallet, style: TextStyle(fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold, color: context.clr.txtPrimary))),
             IconButton(icon: Icon(Icons.close, color: context.clr.txtMuted), onPressed: () => Navigator.pop(ctx)),
           ]),
           const SizedBox(height: 16),
@@ -154,7 +154,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(Icons.lock, size: 12, color: context.clr.txtMuted),
             const SizedBox(width: 4),
-            Text(context.s.securedByRazorpay, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+            Text(context.s.securedByRazorpay, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
           ]),
         ]),
       )),
@@ -201,7 +201,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('₹${plan.price.toInt()}/month will be deducted from your wallet.', style: TextStyle(color: context.clr.txtSecondary)),
           const SizedBox(height: 8),
-          Text('Wallet balance: ₹${_wallet?.balance.toStringAsFixed(0) ?? 0}', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+          Text('Wallet balance: ₹${_wallet?.balance.toStringAsFixed(0) ?? 0}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
         ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text('Cancel', style: TextStyle(color: context.clr.txtMuted))),
@@ -267,9 +267,9 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
             border: Border.all(color: context.clr.accent.withValues(alpha: 0.3)),
           ),
           child: Column(children: [
-            Text(context.s.availableBalance, style: TextStyle(color: context.clr.txtSecondary, fontSize: 14)),
+            Text(context.s.availableBalance, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.body)),
             const SizedBox(height: 8),
-            Text('₹${_wallet?.balance.toStringAsFixed(2) ?? '0.00'}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 36, fontWeight: FontWeight.bold)),
+            Text('₹${_wallet?.balance.toStringAsFixed(2) ?? '0.00'}', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.price, fontWeight: FontWeight.bold)),
             const SizedBox(height: 20),
             Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
               _statCol(context.s.totalAdded, '₹${_wallet?.totalAdded.toStringAsFixed(0) ?? 0}', context.clr.success),
@@ -281,7 +281,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
         const SizedBox(height: 20),
 
         // Quick add
-        Align(alignment: Alignment.centerLeft, child: Text(context.s.quickAdd, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: context.clr.txtPrimary))),
+        Align(alignment: Alignment.centerLeft, child: Text(context.s.quickAdd, style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.w600, color: context.clr.txtPrimary))),
         const SizedBox(height: 12),
         GridView.count(
           shrinkWrap: true,
@@ -308,10 +308,10 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
 
         const SizedBox(height: 20),
         // Payment methods
-        Align(alignment: Alignment.centerLeft, child: Text(context.s.acceptedPayments, style: TextStyle(fontSize: 14, color: context.clr.txtMuted))),
+        Align(alignment: Alignment.centerLeft, child: Text(context.s.acceptedPayments, style: TextStyle(fontSize: AppFontSize.body, color: context.clr.txtMuted))),
         const SizedBox(height: 10),
         Wrap(spacing: 8, children: ['UPI', 'Debit Card', 'Credit Card', 'Net Banking', 'Wallet'].map((m) => Chip(
-          label: Text(m, style: TextStyle(color: context.clr.txtSecondary, fontSize: 11)),
+          label: Text(m, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.micro)),
           backgroundColor: context.clr.card,
           side: BorderSide(color: context.clr.border),
         )).toList()),
@@ -320,9 +320,9 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
   }
 
   Widget _statCol(String label, String value, Color color) => Column(children: [
-    Text(value, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.bold)),
+    Text(value, style: TextStyle(color: color, fontSize: AppFontSize.large, fontWeight: FontWeight.bold)),
     const SizedBox(height: 4),
-    Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+    Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
   ]);
 
   Widget _buildTransactionsTab() {
@@ -355,12 +355,12 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
             ),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tx.description, style: TextStyle(color: context.clr.txtPrimary, fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis),
+              Text(tx.description, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary), maxLines: 2, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 3),
-              Text(_formatDate(tx.createdAt), style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text(_formatDate(tx.createdAt), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ])),
             const SizedBox(width: 8),
-            Text('${isCredit ? '+' : '-'}₹${tx.amount.toStringAsFixed(0)}', style: TextStyle(color: isCredit ? context.clr.success : context.clr.error, fontSize: 15, fontWeight: FontWeight.bold)),
+            Text('${isCredit ? '+' : '-'}₹${tx.amount.toStringAsFixed(0)}', style: TextStyle(color: isCredit ? context.clr.success : context.clr.error, fontSize: AppFontSize.medium, fontWeight: FontWeight.bold)),
           ]),
         );
       },
@@ -401,17 +401,17 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                 Text(planIcons[i % planIcons.length], style: const TextStyle(fontSize: 24)),
                 const SizedBox(width: 10),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(plan.name, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
+                  Text(plan.name, style: TextStyle(fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold, color: color)),
                   if (plan.price > 0)
-                    Text('₹${plan.price.toInt()}/month', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13))
+                    Text('₹${plan.price.toInt()}/month', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary))
                   else
-                    Text(context.s.freeForever, style: TextStyle(color: context.clr.success, fontSize: 13)),
+                    Text(context.s.freeForever, style: TextStyle(color: context.clr.success, fontSize: AppFontSize.secondary)),
                 ])),
                 if (plan.price > 0)
                   ElevatedButton(
                     onPressed: () => _purchasePlan(plan),
                     style: ElevatedButton.styleFrom(backgroundColor: color, minimumSize: const Size(80, 36), padding: EdgeInsets.zero),
-                    child: Text(context.s.buyText, style: const TextStyle(fontSize: 13)),
+                    child: Text(context.s.buyText, style: const TextStyle(fontSize: AppFontSize.secondary)),
                   ),
               ]),
               if (plan.freeMinutes > 0) ...[
@@ -419,7 +419,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
-                  child: Text('${plan.freeMinutes} FREE minutes/month', style: TextStyle(color: context.clr.accent, fontSize: 11, fontWeight: FontWeight.w600)),
+                  child: Text('${plan.freeMinutes} FREE minutes/month', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.micro, fontWeight: FontWeight.w600)),
                 ),
               ],
               const SizedBox(height: 12),
@@ -428,7 +428,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                 child: Row(children: [
                   Icon(Icons.check_circle, color: color, size: 15),
                   const SizedBox(width: 8),
-                  Text(f, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+                  Text(f, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
                 ]),
               )),
             ]),
@@ -437,7 +437,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
             Positioned(top: 12, right: 28, child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
               decoration: BoxDecoration(color: context.clr.accent, borderRadius: BorderRadius.circular(12)),
-              child: const Text('POPULAR', style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1)),
+              child: const Text('Popular', style: TextStyle(color: Colors.white, fontSize: AppFontSize.micro, fontWeight: FontWeight.bold, letterSpacing: 1)),
             )),
         ]);
       },

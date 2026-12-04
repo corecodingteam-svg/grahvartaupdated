@@ -28,12 +28,12 @@ class BecomeAstrologerScreen extends StatelessWidget {
               child: Icon(Icons.auto_awesome, color: context.clr.accent, size: 44),
             ),
             const SizedBox(height: 24),
-            Text('Share Your Knowledge', style: TextStyle(color: context.clr.txtPrimary, fontSize: 26, fontWeight: FontWeight.bold)),
+            Text('Share Your Knowledge', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.heading, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
             Text(
               'Join our community of expert astrologers and help thousands of people navigate their lives through cosmic wisdom.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: context.clr.txtSecondary, fontSize: 15, height: 1.5),
+              style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.medium, height: 1.5),
             ),
             const SizedBox(height: 32),
             ..._benefits.map((b) => _buildBenefit(context, b)),
@@ -47,7 +47,7 @@ class BecomeAstrologerScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  Text('How It Works', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.bold)),
+                  Text('How It Works', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.bold)),
                   SizedBox(height: 12),
                   _Step(num: '1', text: 'Create your astrologer profile'),
                   _Step(num: '2', text: 'Wait for admin approval (24-48hrs)'),
@@ -62,7 +62,7 @@ class BecomeAstrologerScreen extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AstrologerSetupProfileScreen())),
                 style: ElevatedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)),
-                child: const Text('Get Started', style: TextStyle(fontSize: 16)),
+                child: const Text('Get Started', style: TextStyle(fontSize: AppFontSize.large)),
               ),
             ),
           ],
@@ -95,9 +95,9 @@ class BecomeAstrologerScreen extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(b.$1, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
+          Text(b.$1, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, fontWeight: FontWeight.w600)),
           const SizedBox(height: 2),
-          Text(b.$2, style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, height: 1.3)),
+          Text(b.$2, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, height: 1.3)),
         ])),
       ]),
     );
@@ -117,10 +117,10 @@ class _Step extends StatelessWidget {
         Container(
           width: 24, height: 24,
           decoration: BoxDecoration(color: context.clr.accent, shape: BoxShape.circle),
-          child: Center(child: Text(num, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold))),
+          child: Center(child: Text(num, style: const TextStyle(color: Colors.white, fontSize: AppFontSize.caption, fontWeight: FontWeight.bold))),
         ),
         const SizedBox(width: 10),
-        Text(text, style: TextStyle(color: context.clr.txtPrimary, fontSize: 13)),
+        Text(text, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary)),
       ]),
     );
   }

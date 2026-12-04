@@ -55,7 +55,7 @@ class _FreeKundliScreenState extends State<FreeKundliScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text('Your complete Vedic birth chart: Lagna, planets, houses, Vimshottari dasha, doshas, yogas and remedies.',
-                        style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5, height: 1.4)),
+                        style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.4)),
                   ),
                 ]),
               ),
@@ -65,7 +65,7 @@ class _FreeKundliScreenState extends State<FreeKundliScreen> {
               ElevatedButton.icon(onPressed: _generate, icon: const Icon(Icons.auto_awesome), label: const Text('Generate Kundli')),
               const SizedBox(height: 10),
               Text('Pick the birth place from the list for an accurate chart. An exact birth time gives the most precise Lagna and dasha.',
-                  textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+                  textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ]),
     );
   }

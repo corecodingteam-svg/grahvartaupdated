@@ -73,7 +73,7 @@ class _ReferEarnViewState extends State<ReferEarnView> with AutomaticKeepAliveCl
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             CircleAvatar(radius: 20, backgroundColor: color.withValues(alpha: 0.14), child: Icon(icon, color: color, size: 20)),
             const SizedBox(height: 5),
-            Text(label, style: TextStyle(color: context.clr.txtSecondary, fontSize: 11)),
+            Text(label, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.micro)),
           ]),
         ),
       );
@@ -120,13 +120,13 @@ class _ReferEarnViewState extends State<ReferEarnView> with AutomaticKeepAliveCl
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(enabled ? 'Earn $percent% when friends join' : 'Invite your friends',
-                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800, height: 1.25)),
+                    style: const TextStyle(color: Colors.white, fontSize: AppFontSize.subsection, fontWeight: FontWeight.w700, height: 1.25)),
                 const SizedBox(height: 6),
                 Text(
                   enabled
                       ? 'Get $percent% of your friend\'s first recharge${maxReward > 0 ? ' (up to ${_rupees(maxReward)})' : ''} in your wallet.'
                       : 'Rewards are paused right now, but your friends can still join with your code.',
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 13, height: 1.4),
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: AppFontSize.secondary, height: 1.4),
                 ),
               ]),
             ),
@@ -144,13 +144,13 @@ class _ReferEarnViewState extends State<ReferEarnView> with AutomaticKeepAliveCl
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Flexible(
                 child: SelectableText(code,
-                    style: TextStyle(color: context.clr.txtPrimary, fontSize: 26, fontWeight: FontWeight.w800, letterSpacing: 2)),
+                    style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.price, fontWeight: FontWeight.w700, letterSpacing: 2)),
               ),
               const SizedBox(width: 14),
               OutlinedButton.icon(
                 onPressed: () => _copy(code, 'Invite code'),
                 icon: const Icon(Icons.copy_rounded, size: 18),
-                label: const Text('COPY'),
+                label: const Text('Copy'),
               ),
             ]),
             const SizedBox(height: 14),
@@ -190,9 +190,9 @@ class _ReferEarnViewState extends State<ReferEarnView> with AutomaticKeepAliveCl
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Copy & share your invite link', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: 13)),
+                Text('Copy & share your invite link', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: AppFontSize.secondary)),
                 const SizedBox(height: 4),
-                Text(link, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.accent, fontSize: 12)),
+                Text(link, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption)),
               ]),
             ),
             const SizedBox(width: 8),
@@ -213,9 +213,9 @@ class _ReferEarnViewState extends State<ReferEarnView> with AutomaticKeepAliveCl
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: context.clr.border)),
                 child: Column(children: [
-                  Text(st[1], style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.w800)),
+                  Text(st[1], style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 2),
-                  Text(st[0], style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5)),
+                  Text(st[0], style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                 ]),
               ),
             ),
@@ -225,20 +225,20 @@ class _ReferEarnViewState extends State<ReferEarnView> with AutomaticKeepAliveCl
 
         // Rules
         const SizedBox(height: 20),
-        Text('Rules', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
+        Text('Rules', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         for (final r in (d['rules'] as List? ?? const []))
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('•  ', style: TextStyle(color: context.clr.txtMuted)),
-              Expanded(child: Text(r.toString(), style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, height: 1.4))),
+              Expanded(child: Text(r.toString(), style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.4))),
             ]),
           ),
 
         if (rewards.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text('Your rewards', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
+          Text('Your rewards', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
           for (final r in rewards)
             ListTile(
@@ -246,7 +246,7 @@ class _ReferEarnViewState extends State<ReferEarnView> with AutomaticKeepAliveCl
               dense: true,
               leading: CircleAvatar(backgroundColor: context.clr.success.withValues(alpha: 0.15), child: Icon(Icons.card_giftcard_rounded, color: context.clr.success, size: 18)),
               title: Text('${r['friend']} recharged', style: TextStyle(color: context.clr.txtPrimary)),
-              subtitle: Text(_date(r['created_at']?.toString()), style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5)),
+              subtitle: Text(_date(r['created_at']?.toString()), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
               trailing: Text('+${_rupees((r['amount'] as num?) ?? 0)}', style: TextStyle(color: context.clr.success, fontWeight: FontWeight.w700)),
             ),
         ],

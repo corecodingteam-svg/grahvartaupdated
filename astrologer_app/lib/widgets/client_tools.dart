@@ -80,10 +80,10 @@ class _ApproachUserSheetState extends State<ApproachUserSheet> {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Message ${widget.userName}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+            Text('Message ${widget.userName}', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
             Text('They get it as a notification and can tap it to chat with you. Up to $_limit messages a day per client.',
-                style: TextStyle(color: context.clr.txtMuted, fontSize: 12.5)),
+                style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
             const SizedBox(height: 14),
             TextField(
               controller: _msg,
@@ -107,7 +107,7 @@ class _ApproachUserSheetState extends State<ApproachUserSheet> {
               if (_remedy != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text(_remedy!.body, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5)),
+                  child: Text(_remedy!.body, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
                 ),
             ],
             const SizedBox(height: 16),
@@ -118,12 +118,12 @@ class _ApproachUserSheetState extends State<ApproachUserSheet> {
             ),
             if (_sent.isNotEmpty) ...[
               const SizedBox(height: 18),
-              Text('Sent before', style: TextStyle(color: context.clr.txtMuted, fontSize: 12, fontWeight: FontWeight.w600)),
+              Text('Sent before', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
               for (final m in _sent.take(5))
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
                   child: Text('• ${m['message']}${m['remedy_title'] != null ? '  (+ ${m['remedy_title']})' : ''}',
-                      maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5)),
+                      maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
                 ),
             ],
           ]),
@@ -136,7 +136,7 @@ class _ApproachUserSheetState extends State<ApproachUserSheet> {
 // ── Pin a pooja / shop product on top of the chat ─────────────────────────────
 
 /// Choose what the user sees pinned on top of your chat: a pooja and a product from the store.
-/// Your coupon code (set up by the GrahVarta team) is always shown there too.
+/// Your coupon code (users get a discount on pooja bookings and store orders) is always shown there too.
 class PinCardSheet extends StatefulWidget {
   final String userId;
   final String userName;
@@ -208,10 +208,10 @@ class _PinCardSheetState extends State<PinCardSheet> {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.85),
         child: ListView(shrinkWrap: true, padding: const EdgeInsets.fromLTRB(20, 20, 20, 20), children: [
-          Text('Pin on chat with ${widget.userName}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+          Text('Pin on chat with ${widget.userName}', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
           Text('${widget.userName} sees these in a small card on top of your chat and can tap them to open.',
-              style: TextStyle(color: context.clr.txtMuted, fontSize: 12.5)),
+              style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
           const SizedBox(height: 14),
           if (card == null && _error == null) const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
           if (_error != null) Text(_error!, style: TextStyle(color: context.clr.error)),
@@ -219,14 +219,14 @@ class _PinCardSheetState extends State<PinCardSheet> {
             _section(
               icon: Icons.confirmation_number_rounded,
               title: 'Your coupon code',
-              value: coupon == null ? 'Not set up yet. Ask the GrahVarta team for your own code.' : '${coupon['code']} · ${coupon['summary'] ?? ''}',
+              value: coupon == null ? 'Coupon codes are switched off right now.' : '${coupon['code']} · ${coupon['summary'] ?? ''}',
               trailing: coupon == null
                   ? null
                   : IconButton(
                       icon: const Icon(Icons.copy_rounded, size: 18),
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: coupon['code'].toString()));
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Code copied')));
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Coupon code ${coupon['code']} copied')));
                       },
                     ),
             ),
@@ -264,9 +264,9 @@ class _PinCardSheetState extends State<PinCardSheet> {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5, fontWeight: FontWeight.w600)),
+              Text(title, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
-              Text(value, style: TextStyle(color: context.clr.txtPrimary, fontSize: 13.5)),
+              Text(value, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body)),
             ]),
           ),
           if (trailing != null) trailing,
@@ -311,7 +311,7 @@ class _PinCardSheetState extends State<PinCardSheet> {
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.75),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Padding(padding: const EdgeInsets.all(16), child: Text(title, style: TextStyle(color: ctx.clr.txtPrimary, fontSize: 17, fontWeight: FontWeight.bold))),
+              Padding(padding: const EdgeInsets.all(16), child: Text(title, style: TextStyle(color: ctx.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold))),
               Flexible(
                 child: ListView.builder(
                   shrinkWrap: true,
@@ -389,10 +389,10 @@ class _AstroPinnedStripState extends State<AstroPinnedStrip> {
                 parts.isEmpty ? 'Pin a pooja or product for ${widget.userName}' : 'Pinned: ${parts.join(' · ')}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5, fontWeight: FontWeight.w600),
+                style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600),
               ),
             ),
-            Text(parts.isEmpty ? 'Add' : 'Edit', style: TextStyle(color: context.clr.accent, fontSize: 12.5, fontWeight: FontWeight.w700)),
+            Text(parts.isEmpty ? 'Add' : 'Edit', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w700)),
           ]),
         ),
       ),

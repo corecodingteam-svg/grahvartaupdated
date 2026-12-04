@@ -91,9 +91,9 @@ class _UnlockedReportsScreenState extends State<UnlockedReportsScreen> {
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         const Text('📭', style: TextStyle(fontSize: 64)),
         const SizedBox(height: 16),
-        Text('No unlocked reports yet', style: TextStyle(color: context.clr.txtSecondary, fontSize: 16)),
+        Text('No unlocked reports yet', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.large)),
         const SizedBox(height: 8),
-        Text('Go to Reports and unlock your first one', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+        Text('Go to Reports and unlock your first one', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
         const SizedBox(height: 24),
         OutlinedButton(
           onPressed: () => Navigator.pop(context),
@@ -118,7 +118,7 @@ class _UnlockedReportsScreenState extends State<UnlockedReportsScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 8, bottom: 10),
-            child: Text(entry.key, style: TextStyle(color: context.clr.txtMuted, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.8)),
+            child: Text(entry.key, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600, letterSpacing: 0.8)),
           ),
           ...entry.value.map((u) => Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -155,11 +155,11 @@ class _UnlockCard extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(unlock.reportName, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 14)),
+            Text(unlock.reportName, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.body)),
             const SizedBox(height: 3),
-            Text('For ${unlock.personLabel}', style: TextStyle(color: context.clr.accent, fontSize: 12, fontWeight: FontWeight.w500)),
+            Text('For ${unlock.personLabel}', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption, fontWeight: FontWeight.w500)),
             const SizedBox(height: 3),
-            Text(_formatDate(unlock.createdAt), style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+            Text(_formatDate(unlock.createdAt), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
           ])),
           Icon(Icons.arrow_forward_ios_rounded, color: context.clr.txtMuted, size: 16),
         ]),

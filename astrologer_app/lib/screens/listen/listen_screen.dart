@@ -62,12 +62,12 @@ class _ListenScreenState extends State<ListenScreen> {
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       child: Column(
         children: [
-          Text('Sleep stories', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+          Text('Sleep stories', style: TextStyle(fontSize: AppFontSize.display, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
           const SizedBox(height: 8),
           Text(
             'Transits explain the current themes of your life and the where you are being asked to grow and show up.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, height: 1.5),
+            style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.5),
           ),
         ],
       ),
@@ -100,11 +100,11 @@ class _ListenScreenState extends State<ListenScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 17, fontWeight: FontWeight.bold)),
+                Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
                 Text(
                   "I don't have a birth chart, a but if I did, I'd be Mercury ruled curious.",
-                  style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, height: 1.4),
+                  style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, height: 1.4),
                   maxLines: 2,
                 ),
                 const SizedBox(height: 12),

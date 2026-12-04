@@ -93,8 +93,8 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
   Widget _title(String t, [String? sub]) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(t, style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
-          if (sub != null) Text(sub, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+          Text(t, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w700)),
+          if (sub != null) Text(sub, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
         ]),
       );
 
@@ -105,11 +105,11 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
           Row(children: [
             Icon(icon, size: 16, color: context.clr.accent),
             const SizedBox(width: 6),
-            Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtMuted, fontSize: 12))),
+            Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption))),
           ]),
           const SizedBox(height: 8),
-          Text(value, style: TextStyle(color: context.clr.txtPrimary, fontSize: 20, fontWeight: FontWeight.bold)),
-          if (hint != null) Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+          Text(value, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.section, fontWeight: FontWeight.bold)),
+          if (hint != null) Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
         ]),
       );
 
@@ -159,20 +159,20 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
           child: Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Scorecard', style: TextStyle(color: context.clr.txtPrimary, fontSize: 17, fontWeight: FontWeight.w700)),
+              Text('Scorecard', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.w700)),
               Text(rated.isEmpty ? 'Scores appear once you have consultations' : '$excellent of ${rated.length} indicators excellent',
-                  style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                  style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
             ])),
-            Text('Last $_days days', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+            Text('Last $_days days', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
           ]),
         ),
         Container(
           color: context.clr.surfaceLight,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: Row(children: [
-            Expanded(child: Text('Indicator', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, fontWeight: FontWeight.w600))),
-            SizedBox(width: 72, child: Text('Score', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, fontWeight: FontWeight.w600))),
-            SizedBox(width: 128, child: Text('Rating', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, fontWeight: FontWeight.w600))),
+            Expanded(child: Text('Indicator', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600))),
+            SizedBox(width: 72, child: Text('Score', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600))),
+            SizedBox(width: 128, child: Text('Rating', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600))),
           ]),
         ),
         for (var i = 0; i < rows.length; i++) _scoreRow(rows[i] as Map, last: i == rows.length - 1),
@@ -193,23 +193,23 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
         decoration: BoxDecoration(border: last ? null : Border(bottom: BorderSide(color: context.clr.divider))),
         child: Row(children: [
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(r['label'] as String, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
+            Text(r['label'] as String, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, fontWeight: FontWeight.w600)),
             Text(unit == '★' && (r['count'] ?? 0) > 0 ? '${r['count']} reviews' : unit == '★' ? 'stars' : unit,
-                style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+                style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
           ])),
           Container(
             width: 64,
             margin: const EdgeInsets.only(right: 8),
             padding: const EdgeInsets.symmetric(vertical: 6),
             decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
-            child: Text(shown, textAlign: TextAlign.center, style: TextStyle(color: band == null ? context.clr.txtMuted : color, fontWeight: FontWeight.w700, fontSize: 14)),
+            child: Text(shown, textAlign: TextAlign.center, style: TextStyle(color: band == null ? context.clr.txtMuted : color, fontWeight: FontWeight.w700, fontSize: AppFontSize.body)),
           ),
           SizedBox(
             width: 92,
             child: Row(children: [
               Icon(_bandIcon(band), size: 18, color: color),
               const SizedBox(width: 4),
-              Flexible(child: Text(_bandLabel(band), overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600))),
+              Flexible(child: Text(_bandLabel(band), overflow: TextOverflow.ellipsis, style: TextStyle(color: color, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600))),
             ]),
           ),
           Icon(Icons.info_outline_rounded, size: 18, color: context.clr.txtMuted),
@@ -229,7 +229,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             Text(
               'Users see your rating and whether you are online, and they come back to astrologers who answer quickly. '
               'Keeping these indicators Excellent brings more consultations and more repeat users. Tap any row to see how it is measured.',
-              style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5, height: 1.45),
+              style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.45),
             ),
           ])),
         ]),
@@ -279,19 +279,19 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             child: Row(children: [
               Container(width: 10, height: 10, decoration: BoxDecoration(color: _outcomeColor(k), shape: BoxShape.circle)),
               const SizedBox(width: 8),
-              Expanded(child: Text(_outcomeLabel[k]!, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13))),
+              Expanded(child: Text(_outcomeLabel[k]!, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary))),
               Text('${s[k]}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600)),
               SizedBox(
                 width: 54,
                 child: Text(total == 0 ? '' : '${((s[k] as int) * 100 / total).toStringAsFixed(0)}%',
-                    textAlign: TextAlign.right, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                    textAlign: TextAlign.right, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
               ),
             ]),
           ),
         if ((s['waiting'] as int) > 0)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('${s['waiting']} waiting or in progress right now', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+            child: Text('${s['waiting']} waiting or in progress right now', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
           ),
       ]),
     );
@@ -330,8 +330,8 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
   }
 
   Widget _mini(String k, String v) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(v, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: 14)),
-        Text(k, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+        Text(v, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: AppFontSize.body)),
+        Text(k, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
       ]);
 
   Widget _daily(List daily) {
@@ -364,7 +364,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             Expanded(
               child: (i % labelEvery == 0 || i == daily.length - 1) && !(i != daily.length - 1 && daily.length - 1 - i < labelEvery ~/ 2)
                   ? Text(DateFormat('d MMM').format(DateTime.parse(daily[i]['day'] as String)),
-                      maxLines: 1, overflow: TextOverflow.visible, softWrap: false, style: TextStyle(color: context.clr.txtMuted, fontSize: 9))
+                      maxLines: 1, overflow: TextOverflow.visible, softWrap: false, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro))
                   : const SizedBox.shrink(),
             ),
         ]),
@@ -374,7 +374,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             Row(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 8, height: 8, decoration: BoxDecoration(color: _outcomeColor(k), borderRadius: BorderRadius.circular(2))),
               const SizedBox(width: 4),
-              Text(_outcomeLabel[k]!, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text(_outcomeLabel[k]!, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ]),
         ]),
       ]),
@@ -406,10 +406,10 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
         ),
         const SizedBox(height: 4),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          for (final h in const [0, 6, 12, 18, 23]) Text(hourLabel(h), style: TextStyle(color: context.clr.txtMuted, fontSize: 9)),
+          for (final h in const [0, 6, 12, 18, 23]) Text(hourLabel(h), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
         ]),
         const SizedBox(height: 8),
-        Text('Light = requests, dark = answered', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+        Text('Light = requests, dark = answered', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
       ]),
     );
   }
@@ -435,7 +435,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(children: [
-                Expanded(child: Text(_reasonLabel[r['reason']] ?? r['reason'].toString(), style: TextStyle(color: context.clr.txtSecondary, fontSize: 13))),
+                Expanded(child: Text(_reasonLabel[r['reason']] ?? r['reason'].toString(), style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary))),
                 Text('${r['n']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600)),
               ]),
             ),
@@ -474,15 +474,15 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${c['user_name']}${when == null ? '' : ' · ${DateFormat('d MMM, h:mm a').format(when)}'}',
-              style: TextStyle(color: context.clr.txtPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
-          if (details.isNotEmpty) Text(details, maxLines: 2, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
+          if (details.isNotEmpty) Text(details, maxLines: 2, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
         ])),
         const SizedBox(width: 8),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
           child: Text(_outcomeLabel[outcome] ?? (outcome == 'in_progress' ? 'Live' : 'Waiting'),
-              style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600)),
+              style: TextStyle(color: color, fontSize: AppFontSize.micro, fontWeight: FontWeight.w600)),
         ),
       ]),
     );
@@ -551,7 +551,7 @@ class _PerformanceScreenState extends State<PerformanceScreen> {
               _recent(d['recent'] as List),
               Text(
                 'Declines, call drops and end reasons are recorded from 18 Nov 2026. Older requests that were never answered count as missed.',
-                style: TextStyle(color: context.clr.txtMuted, fontSize: 11, height: 1.4),
+                style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro, height: 1.4),
               ),
             ],
           ],

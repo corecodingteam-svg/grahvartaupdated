@@ -122,10 +122,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   const SizedBox(height: 24),
                 ],
                 Text(widget.isSettings ? 'Change Password' : 'Set New Password',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+                  style: TextStyle(fontSize: AppFontSize.display, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
                 const SizedBox(height: 8),
                 Text(widget.isSettings ? 'Update your account password' : 'For your security, please set a new password before continuing.',
-                  style: TextStyle(fontSize: 14, color: context.clr.txtSecondary, height: 1.5)),
+                  style: TextStyle(fontSize: AppFontSize.body, color: context.clr.txtSecondary, height: 1.5)),
                 if (!widget.isSettings) ...[
                   const SizedBox(height: 8),
                   Container(
@@ -142,7 +142,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                         _knowsTemporary
                             ? 'This step is mandatory. Choose a new password to replace the temporary one from your email.'
                             : 'This step is mandatory. Use the temporary password sent to your email.',
-                        style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, height: 1.4),
+                        style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, height: 1.4),
                       )),
                     ]),
                   ),
@@ -161,7 +161,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     child: Row(children: [
                       Icon(Icons.error_outline, color: context.clr.error, size: 16),
                       const SizedBox(width: 8),
-                      Expanded(child: Text(_error!, style: TextStyle(color: context.clr.error, fontSize: 13))),
+                      Expanded(child: Text(_error!, style: TextStyle(color: context.clr.error, fontSize: AppFontSize.secondary))),
                     ]),
                   ),
                   const SizedBox(height: 16),
@@ -213,7 +213,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     ),
                     child: _loading
                         ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                        : Text(widget.isSettings ? 'Update Password' : 'Set Password & Continue', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                        : Text(widget.isSettings ? 'Update Password' : 'Set Password & Continue', style: const TextStyle(fontSize: AppFontSize.medium, fontWeight: FontWeight.w600)),
                   ),
                 ),
               ],

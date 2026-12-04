@@ -153,12 +153,12 @@ class _AstrologerUserThreadScreenState extends State<AstrologerUserThreadScreen>
               shape: BoxShape.circle,
               border: Border.all(color: context.clr.accent.withValues(alpha: 0.3)),
             ),
-            child: Center(child: Text(initials, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700, fontSize: 13))),
+            child: Center(child: Text(initials, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700, fontSize: AppFontSize.secondary))),
           ),
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(widget.userName, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
-            Text(_blocked ? 'Blocked' : 'All sessions', style: TextStyle(color: _blocked ? context.clr.error : context.clr.txtMuted, fontSize: 11)),
+            Text(widget.userName, style: TextStyle(fontSize: AppFontSize.body, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
+            Text(_blocked ? 'Blocked' : 'All sessions', style: TextStyle(color: _blocked ? context.clr.error : context.clr.txtMuted, fontSize: AppFontSize.micro)),
           ]),
         ]),
         actions: [
@@ -235,7 +235,7 @@ class _AstrologerUserThreadScreenState extends State<AstrologerUserThreadScreen>
         const SizedBox(height: 12),
         Icon(Icons.chat_bubble_outline_rounded, color: context.clr.txtMuted, size: 48),
         const SizedBox(height: 12),
-        Text('No messages yet with ${widget.userName}', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+        Text('No messages yet with ${widget.userName}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
       ]));
     }
 
@@ -266,7 +266,7 @@ class _AstrologerUserThreadScreenState extends State<AstrologerUserThreadScreen>
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: context.clr.border)),
-            child: Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+            child: Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
           ),
         ),
         Expanded(child: Divider(color: context.clr.border)),
@@ -286,7 +286,7 @@ class _AstrologerUserThreadScreenState extends State<AstrologerUserThreadScreen>
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: context.clr.accent.withValues(alpha: 0.2)),
         ),
-        child: Text(msg['message'] ?? msg['content'] ?? '', style: TextStyle(color: context.clr.accent, fontSize: 11, fontWeight: FontWeight.w500)),
+        child: Text(msg['message'] ?? msg['content'] ?? '', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.micro, fontWeight: FontWeight.w500)),
       ));
       // Sub-link under a voice/video session: open the saved call transcript
       final showTranscript = type == 'session_start' && msg['has_transcript'] == true && msg['consultation_id'] != null;
@@ -305,7 +305,7 @@ class _AstrologerUserThreadScreenState extends State<AstrologerUserThreadScreen>
                 Icon(isVideo ? Icons.videocam_outlined : Icons.call_outlined, size: 14, color: context.clr.accentAlt),
                 const SizedBox(width: 4),
                 Text('View ${isVideo ? 'video' : 'voice'} call transcript',
-                    style: TextStyle(color: context.clr.accentAlt, fontSize: 12, fontWeight: FontWeight.w600, decoration: TextDecoration.underline)),
+                    style: TextStyle(color: context.clr.accentAlt, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600, decoration: TextDecoration.underline)),
               ]),
             ),
           ],
@@ -357,7 +357,7 @@ class _AstrologerUserThreadScreenState extends State<AstrologerUserThreadScreen>
         ),
         child: Text(
           content,
-          style: TextStyle(color: isMe ? Colors.white : context.clr.txtPrimary, fontSize: 13, height: 1.4),
+          style: TextStyle(color: isMe ? Colors.white : context.clr.txtPrimary, fontSize: AppFontSize.secondary, height: 1.4),
         ),
       );
     }
@@ -372,7 +372,7 @@ class _AstrologerUserThreadScreenState extends State<AstrologerUserThreadScreen>
             Container(
               width: 28, height: 28,
               decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.15), shape: BoxShape.circle),
-              child: Center(child: Text(widget.userName[0].toUpperCase(), style: TextStyle(color: context.clr.accent, fontSize: 12, fontWeight: FontWeight.w700))),
+              child: Center(child: Text(widget.userName[0].toUpperCase(), style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption, fontWeight: FontWeight.w700))),
             ),
             const SizedBox(width: 6),
           ],
@@ -381,7 +381,7 @@ class _AstrologerUserThreadScreenState extends State<AstrologerUserThreadScreen>
             children: [
               bubbleChild,
               const SizedBox(height: 2),
-              Text(_timeLabel(msg['created_at'] ?? ''), style: TextStyle(color: context.clr.txtMuted, fontSize: 10)),
+              Text(_timeLabel(msg['created_at'] ?? ''), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ],
           )),
           if (isMe) const SizedBox(width: 4),
@@ -398,7 +398,7 @@ class _AstrologerUserThreadScreenState extends State<AstrologerUserThreadScreen>
         Icon(Icons.lock_outline_rounded, color: context.clr.txtMuted, size: 14),
         const SizedBox(width: 6),
         Expanded(
-          child: Text('Read-only history. Consult with this user to chat.', style: TextStyle(color: context.clr.txtMuted, fontSize: 12), maxLines: 2, overflow: TextOverflow.ellipsis),
+          child: Text('Read-only history. Consult with this user to chat.', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption), maxLines: 2, overflow: TextOverflow.ellipsis),
         ),
         const SizedBox(width: 8),
         GestureDetector(
@@ -406,7 +406,7 @@ class _AstrologerUserThreadScreenState extends State<AstrologerUserThreadScreen>
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(color: context.clr.accent, borderRadius: BorderRadius.circular(10)),
-            child: const Text('Back', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+            child: const Text('Back', style: TextStyle(color: Colors.white, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
           ),
         ),
       ]),

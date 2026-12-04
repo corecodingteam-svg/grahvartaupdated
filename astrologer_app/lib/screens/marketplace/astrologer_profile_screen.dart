@@ -118,9 +118,9 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Your wallet balance is ₹${balance.toStringAsFixed(2)}.', style: TextStyle(color: context.clr.txtSecondary)),
           const SizedBox(height: 6),
-          Text('Minimum ₹${required.toStringAsFixed(0)} required (1 min @ ₹${rate.toInt()}/min).', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+          Text('Minimum ₹${required.toStringAsFixed(0)} required (1 min @ ₹${rate.toInt()}/min).', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
           const SizedBox(height: 12),
-          Text('Please add money to your wallet to continue.', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+          Text('Please add money to your wallet to continue.', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
         ]),
         actions: [
           TextButton(
@@ -290,7 +290,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
 
               // Name
               Text(a.displayName, style: const TextStyle(
-                color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 0.3,
+                color: Colors.white, fontSize: AppFontSize.heading, fontWeight: FontWeight.bold, letterSpacing: 0.3,
               )),
 
               const SizedBox(height: 6),
@@ -303,9 +303,9 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
                   itemBuilder: (_, __) => Icon(Icons.star_rounded, color: context.clr.accentAlt),
                 ),
                 const SizedBox(width: 6),
-                Text('${a.ratingFormatted}', style: TextStyle(color: context.clr.accentAlt, fontSize: 13, fontWeight: FontWeight.w600)),
+                Text('${a.ratingFormatted}', style: TextStyle(color: context.clr.accentAlt, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
                 const SizedBox(width: 4),
-                Text('· ${a.reviewCount} reviews', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                Text('· ${a.reviewCount} reviews', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
               ]),
 
               const SizedBox(height: 16),
@@ -343,9 +343,9 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
   );
 
   Widget _heroStat(String val, String label) => Column(children: [
-    Text(val, style: TextStyle(color: context.clr.accent, fontSize: 17, fontWeight: FontWeight.bold)),
+    Text(val, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
     const SizedBox(height: 2),
-    Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: 10)),
+    Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
   ]);
 
   Widget _heroDivider() => Container(
@@ -409,7 +409,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
           const SizedBox(width: 5),
           Text(label, style: TextStyle(
             color: isSelected ? Colors.white : context.clr.txtMuted,
-            fontSize: 13, fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+            fontSize: AppFontSize.secondary, fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
           )),
         ]),
       ),
@@ -422,7 +422,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
       if (a.bio != null) ...[
         _sectionHeader('About', Icons.person_outline_rounded),
         const SizedBox(height: 10),
-        _GlassCard(child: Text(a.bio!, style: TextStyle(color: context.clr.txtSecondary, fontSize: 14, height: 1.7))),
+        _GlassCard(child: Text(a.bio!, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.body, height: 1.7))),
         const SizedBox(height: 22),
       ],
 
@@ -441,9 +441,9 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
           border: Border.all(color: context.clr.border),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Text('🌐', style: TextStyle(fontSize: 13)),
+          const Text('🌐', style: TextStyle(fontSize: AppFontSize.secondary)),
           const SizedBox(width: 5),
-          Text(l, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+          Text(l, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
         ]),
       )).toList()),
       const SizedBox(height: 22),
@@ -461,7 +461,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
   Widget _sectionHeader(String title, IconData icon) => Row(children: [
     Icon(icon, size: 16, color: context.clr.accent),
     const SizedBox(width: 8),
-    Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
+    Text(title, style: TextStyle(fontSize: AppFontSize.medium, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
   ]);
 
   // ─── Reviews tab ───────────────────────────────────────────────────────────
@@ -473,7 +473,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
       return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.star_outline_rounded, size: 52, color: context.clr.txtMuted),
         const SizedBox(height: 12),
-        Text('No reviews yet', style: TextStyle(color: context.clr.txtMuted, fontSize: 15)),
+        Text('No reviews yet', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.medium)),
       ]));
     }
     return ListView.separated(
@@ -532,10 +532,10 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
                   Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(a.isOnline ? 'Chat Now' : 'Offline',
                       style: TextStyle(color: a.isOnline ? Colors.white : context.clr.txtMuted,
-                        fontSize: 14, fontWeight: FontWeight.bold)),
+                        fontSize: AppFontSize.body, fontWeight: FontWeight.bold)),
                     Text('₹${a.perMinuteRateChat.toInt()}/min',
                       style: TextStyle(color: a.isOnline ? Colors.white.withOpacity(0.7) : context.clr.txtMuted,
-                        fontSize: 11)),
+                        fontSize: AppFontSize.micro)),
                   ]),
                 ]),
               ),
@@ -598,7 +598,7 @@ class _SpecTagState extends State<_SpecTag> with SingleTickerProviderStateMixin 
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: context.clr.accent.withValues(alpha: 0.3)),
           ),
-          child: Text(widget.label, style: TextStyle(color: context.clr.accent, fontSize: 13, fontWeight: FontWeight.w500)),
+          child: Text(widget.label, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w500)),
         ),
       ),
     );
@@ -654,13 +654,13 @@ class _AnimatedRateCardState extends State<_AnimatedRateCard> with SingleTickerP
             ),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(widget.label, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w500)),
-              Text(widget.sublabel, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text(widget.label, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, fontWeight: FontWeight.w500)),
+              Text(widget.sublabel, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ])),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(color: widget.color.withOpacity(0.12), borderRadius: BorderRadius.circular(10)),
-              child: Text('₹${widget.rate.toInt()}/min', style: TextStyle(color: widget.color, fontSize: 13, fontWeight: FontWeight.bold)),
+              child: Text('₹${widget.rate.toInt()}/min', style: TextStyle(color: widget.color, fontSize: AppFontSize.secondary, fontWeight: FontWeight.bold)),
             ),
           ]),
         ),
@@ -717,11 +717,11 @@ class _ReviewCardState extends State<_ReviewCard> with SingleTickerProviderState
                   color: avatarColor.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Center(child: Text(r.userName[0], style: TextStyle(color: avatarColor, fontSize: 16, fontWeight: FontWeight.bold))),
+                child: Center(child: Text(r.userName[0], style: TextStyle(color: avatarColor, fontSize: AppFontSize.large, fontWeight: FontWeight.bold))),
               ),
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(r.userName, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w500)),
+                Text(r.userName, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, fontWeight: FontWeight.w500)),
                 const SizedBox(height: 2),
                 RatingBarIndicator(
                   rating: r.rating.toDouble(),
@@ -730,11 +730,11 @@ class _ReviewCardState extends State<_ReviewCard> with SingleTickerProviderState
                 ),
               ])),
               Text(r.createdAt.length > 10 ? r.createdAt.substring(0, 10) : r.createdAt,
-                  style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+                  style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ]),
             if (r.reviewText != null && r.reviewText!.isNotEmpty) ...[
               const SizedBox(height: 10),
-              Text(r.reviewText!, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, height: 1.6)),
+              Text(r.reviewText!, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.6)),
             ],
           ]),
         ),

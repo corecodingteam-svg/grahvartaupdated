@@ -2,7 +2,7 @@ import Flutter
 import UIKit
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UIDocumentInteractionControllerDelegate {
   private let captureShieldTag = 0x5EC0
 
   override func application(
@@ -22,7 +22,45 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    // "grahvarta/downloads": save generated files (e.g. the Payment Report PDF) where the Files
+    // app shows them (On My iPhone › Grahvarta Astro) and open them in a preview.
+    if let messenger = engineBridge.pluginRegistry.registrar(forPlugin: "GrahvartaDownloads")?.messenger() {
+      FlutterMethodChannel(name: "grahvarta/downloads", binaryMessenger: messenger).setMethodCallHandler { [weak self] call, result in
+        let args = call.arguments as? [String: Any] ?? [:]
+        switch call.method {
+        case "save":
+          guard let data = (args["bytes"] as? FlutterStandardTypedData)?.data else {
+            result(FlutterError(code: "save_failed", message: "No data", details: nil)); return
+          }
+          let name = (args["name"] as? String) ?? "download.pdf"
+          do {
+            let dir = try FileManager.default.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+            var url = dir.appendingPathComponent(name)
+            var i = 1
+            while FileManager.default.fileExists(atPath: url.path) {
+              url = dir.appendingPathComponent(name.replacingOccurrences(of: ".pdf", with: " (\(i)).pdf")); i += 1
+            }
+            try data.write(to: url, options: .atomic)
+            result(url.path)
+          } catch {
+            result(FlutterError(code: "save_failed", message: error.localizedDescription, details: nil))
+          }
+        case "open":
+          guard let path = args["ref"] as? String else { result(false); return }
+          DispatchQueue.main.async {
+            let preview = UIDocumentInteractionController(url: URL(fileURLWithPath: path))
+            preview.delegate = self
+            self?.filePreview = preview
+            result(preview.presentPreview(animated: true))
+          }
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
   }
+
+  private var filePreview: UIDocumentInteractionController?
 
   @objc private func updateCaptureShield() {
     DispatchQueue.main.async {
@@ -58,5 +96,14 @@ import UIKit
         }
       }
     }
+  }
+
+  // Present file previews over whatever screen is showing
+  func documentInteractionControllerViewControllerForPreview(_ controller: UIDocumentInteractionController) -> UIViewController {
+    var top = UIApplication.shared.connectedScenes
+      .compactMap { ($0 as? UIWindowScene)?.windows.first(where: { $0.isKeyWindow }) }
+      .first?.rootViewController ?? UIViewController()
+    while let presented = top.presentedViewController { top = presented }
+    return top
   }
 }

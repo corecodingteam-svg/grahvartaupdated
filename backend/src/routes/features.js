@@ -5,6 +5,7 @@ const ctrl = require('../controllers/featuresController');
 // Store (shops.grahvarta.com) and tutorials: public
 router.get('/store/products', ctrl.storeProducts);
 router.post('/store/session', authenticate, ctrl.storeSession); // shop single sign-on
+router.post('/store/astrologer-coupon/check', ctrl.storeCheckAstrologerCoupon); // shop server only (X-SSO-Secret)
 router.get('/tutorials', ctrl.listTutorials);
 router.get('/onboarding', ctrl.listOnboarding);
 
@@ -15,6 +16,10 @@ router.post('/referrals/check', ctrl.checkReferralCode);
 // Astrologer coupon codes
 router.get('/astrologer-code/me', authenticate, ctrl.getMyAstrologerCode);
 router.get('/astrologer-code/:astrologerId', ctrl.getAstrologerCode);
+
+// Astrologer's own coupon code (pooja bookings + store orders)
+router.get('/astrologer-coupon/me', authenticate, ctrl.myAstrologerCoupon);
+router.get('/astrologer-coupon/:astrologerId', ctrl.getAstrologerCoupon);
 
 // Pinned chat card (pooja + product + astrologer code)
 router.get('/chat-card', authenticate, ctrl.getChatCard);

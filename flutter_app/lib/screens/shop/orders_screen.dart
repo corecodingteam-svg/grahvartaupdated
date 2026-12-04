@@ -39,7 +39,7 @@ class _StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-      child: Text(ShopService.statusLabel(status), style: TextStyle(color: c, fontSize: 12, fontWeight: FontWeight.w700)),
+      child: Text(ShopService.statusLabel(status), style: TextStyle(color: c, fontSize: AppFontSize.caption, fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -168,12 +168,12 @@ class _ShopOrdersScreenState extends State<ShopOrdersScreen> {
                     style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 2),
-                  Text('#${o['orderNumber']} · ${_date(o['placedAt'])}', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                  Text('#${o['orderNumber']} · ${_date(o['placedAt'])}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                   const SizedBox(height: 6),
                   Row(children: [
                     _StatusChip(o['status']?.toString()),
                     const Spacer(),
-                    Text(ShopService.rupees(o['total']), style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w800)),
+                    Text(ShopService.rupees(o['total']), style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700)),
                   ]),
                 ]),
               ),
@@ -269,7 +269,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
 
   Widget _title(String t) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: Text(t, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: 15.5)),
+        child: Text(t, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: AppFontSize.large)),
       );
 
   Widget _details(Map<String, dynamic> o) {
@@ -290,9 +290,9 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Order placed', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w800, fontSize: 17)),
+                Text('Order placed', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: AppFontSize.subsection)),
                 Text(isCod ? 'Pay ${ShopService.rupees(o['total'])} in cash when it arrives. We\'ll keep you updated here.' : 'We\'ll keep you updated here.',
-                    style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+                    style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
               ]),
             ),
           ]),
@@ -302,11 +302,11 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
           Row(children: [
             _StatusChip(status),
             const Spacer(),
-            Text(_date(o['placedAt'], time: true), style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+            Text(_date(o['placedAt'], time: true), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
           ]),
           if ((o['cancelReason'] ?? o['rejectionReason']) != null) ...[
             const SizedBox(height: 8),
-            Text('Reason: ${o['cancelReason'] ?? o['rejectionReason']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+            Text('Reason: ${o['cancelReason'] ?? o['rejectionReason']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
           ],
           if (history.isNotEmpty) ...[
             const SizedBox(height: 14),
@@ -321,10 +321,10 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(ShopService.statusLabel(history[i]['status']?.toString()), style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: 13.5)),
+                      Text(ShopService.statusLabel(history[i]['status']?.toString()), style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: AppFontSize.body)),
                       Text(
                         [_date(history[i]['changedAt'], time: true), if ((history[i]['note']?.toString() ?? '').isNotEmpty) history[i]['note'].toString()].join(' · '),
-                        style: TextStyle(color: context.clr.txtMuted, fontSize: 12),
+                        style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption),
                       ),
                     ]),
                   ),
@@ -340,12 +340,12 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
             for (final i in shipped) ...[
               if (i['dispatchMethod'] == 'SELF_DELIVERY')
                 Text('Delivered by ${i['deliveryPersonName'] ?? 'the seller'}${i['deliveryPersonPhone'] != null ? ' · ${i['deliveryPersonPhone']}' : ''}',
-                    style: TextStyle(color: context.clr.txtSecondary, fontSize: 13.5))
+                    style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.body))
               else
                 Text('${i['customCourierName'] ?? i['courierPartner'] ?? 'Courier'}${i['trackingNumber'] != null ? ' · Tracking no. ${i['trackingNumber']}' : ''}',
-                    style: TextStyle(color: context.clr.txtSecondary, fontSize: 13.5)),
+                    style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.body)),
               if (i['expectedDeliveryDate'] != null)
-                Text('Expected by ${_date(i['expectedDeliveryDate'])}', style: TextStyle(color: context.clr.txtMuted, fontSize: 12.5)),
+                Text('Expected by ${_date(i['expectedDeliveryDate'])}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
               const SizedBox(height: 6),
             ],
           ]),
@@ -361,10 +361,10 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(it['productNameSnapshot']?.toString() ?? '', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: 13.5)),
+                    Text(it['productNameSnapshot']?.toString() ?? '', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: AppFontSize.body)),
                     Builder(builder: (_) {
                       final attrs = ((it['variantSnapshot'] as Map?)?['attributes'] as List? ?? []).map((a) => (a as Map)['value']?.toString()).whereType<String>().join(' · ');
-                      return Text([if (attrs.isNotEmpty) attrs, 'Qty ${it['quantity']}'].join(' · '), style: TextStyle(color: context.clr.txtMuted, fontSize: 12));
+                      return Text([if (attrs.isNotEmpty) attrs, 'Qty ${it['quantity']}'].join(' · '), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption));
                     }),
                     if (it['status'] != null && it['status'] != status)
                       Padding(padding: const EdgeInsets.only(top: 4), child: _StatusChip(it['status'].toString())),
@@ -389,7 +389,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
             Text(
               const {'PAID': 'Paid', 'CAPTURED': 'Paid', 'UNPAID': 'To be paid on delivery', 'PENDING': 'Pending', 'FAILED': 'Failed', 'REFUNDED': 'Refunded'}[payment['status']] ??
                   payment['status'].toString(),
-              style: TextStyle(color: context.clr.txtMuted, fontSize: 12.5),
+              style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary),
             ),
           ]),
         ),
@@ -408,7 +408,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
         ),
       const SizedBox(height: 8),
       const SizedBox(height: 8),
-      Text('Questions about this order? Contact GrahVarta support:', style: TextStyle(color: context.clr.txtMuted, fontSize: 12.5)),
+      Text('Questions about this order? Contact GrahVarta support:', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
       const SizedBox(height: 8),
       SupportContactCard(subject: 'Store order ${o['orderNumber'] ?? ''}'.trim()),
     ]);
@@ -419,7 +419,7 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
         child: Row(children: [
           Text(label, style: TextStyle(color: bold ? context.clr.txtPrimary : context.clr.txtSecondary, fontWeight: bold ? FontWeight.w700 : FontWeight.w500)),
           const Spacer(),
-          Text(value, style: TextStyle(color: context.clr.txtPrimary, fontWeight: bold ? FontWeight.w800 : FontWeight.w600)),
+          Text(value, style: TextStyle(color: context.clr.txtPrimary, fontWeight: bold ? FontWeight.w700 : FontWeight.w600)),
         ]),
       );
 }

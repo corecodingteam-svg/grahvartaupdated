@@ -52,6 +52,7 @@ const SECTION_PERMISSIONS = [
   ['/tutorials', 'tutorials'],
   ['/onboarding', 'onboarding'],
   ['/referrals', 'coupons'],
+  ['/astrologer-coupons', 'coupons'],
 ];
 router.use((req, res, next) => {
   if (req.admin?.isSuperAdmin) return next();
@@ -202,6 +203,8 @@ router.put('/onboarding/:id', features.adminUpdateOnboarding);
 router.delete('/onboarding/:id', features.adminDeleteOnboarding);
 router.get('/referrals', features.adminGetReferral);
 router.put('/referrals', features.adminUpdateReferral);
+router.get('/astrologer-coupons', features.adminGetAstrologerCoupons);
+router.put('/astrologer-coupons', features.adminUpdateAstrologerCoupons);
 router.patch('/pooja-bookings/:id', pooja.adminUpdateBooking);
 
 // Rule violators: astrologers / users who tried to share contact details

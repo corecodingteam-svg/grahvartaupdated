@@ -70,7 +70,7 @@ class _KundliScreenState extends State<KundliScreen> {
           _ProfileSignCard(key: _signKey),
           const SizedBox(height: 20),
 
-          Text('Kundli Services', style: TextStyle(color: context.clr.txtMuted, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1)),
+          Text('Kundli Services', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600, letterSpacing: 1)),
           const SizedBox(height: 12),
 
           _ServiceCard(
@@ -101,7 +101,7 @@ class _KundliScreenState extends State<KundliScreen> {
           ),
 
           const SizedBox(height: 24),
-          Text('Quick Reference', style: TextStyle(color: context.clr.txtMuted, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1)),
+          Text('Quick Reference', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600, letterSpacing: 1)),
           const SizedBox(height: 12),
           _buildZodiacGrid(context),
         ]),
@@ -148,8 +148,8 @@ class _KundliScreenState extends State<KundliScreen> {
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Text(s['symbol']!, style: const TextStyle(fontSize: 24)),
                   const SizedBox(height: 4),
-                  Text(s['sign']!, style: TextStyle(color: context.clr.txtPrimary, fontSize: 12, fontWeight: FontWeight.w600)),
-                  Text(s['dates']!, style: TextStyle(color: context.clr.txtMuted, fontSize: 9), textAlign: TextAlign.center),
+                  Text(s['sign']!, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
+                  Text(s['dates']!, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro), textAlign: TextAlign.center),
                 ]),
               ),
             ),
@@ -186,9 +186,9 @@ class _ServiceCard extends StatelessWidget {
           const SizedBox(width: 14),
           Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
+            Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
-            Text(subtitle, style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, height: 1.4), maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(subtitle, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, height: 1.4), maxLines: 2, overflow: TextOverflow.ellipsis),
           ])),
           Icon(Icons.arrow_forward_ios, color: color, size: 16),
         ]),
@@ -245,9 +245,9 @@ class _ProfileSignCardState extends State<_ProfileSignCard> {
     final b = hasDetails ? _basics : null;
     Widget cell(String label, String? value) => Expanded(
           child: Column(children: [
-            Text(label, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+            Text(label, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             const SizedBox(height: 3),
-            Text(value ?? '—', textAlign: TextAlign.center, maxLines: 2, style: TextStyle(color: context.clr.accent, fontSize: 15, fontWeight: FontWeight.w800)),
+            Text(value ?? '—', textAlign: TextAlign.center, maxLines: 2, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.medium, fontWeight: FontWeight.w700)),
           ]),
         );
 
@@ -264,7 +264,7 @@ class _ProfileSignCardState extends State<_ProfileSignCard> {
               Row(children: [
                 const Text('🪐', style: TextStyle(fontSize: 22)),
                 const SizedBox(width: 8),
-                Expanded(child: Text('Your Vedic signs', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w700))),
+                Expanded(child: Text('Your Vedic signs', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w700))),
                 if (_loading) const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
               ]),
               const SizedBox(height: 14),
@@ -274,27 +274,27 @@ class _ProfileSignCardState extends State<_ProfileSignCard> {
                 cell('Sun sign', b['sun_sign'] as String?),
               ]),
               const SizedBox(height: 12),
-              Text('Nakshatra: ${b['nakshatra'] ?? '—'}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5, fontWeight: FontWeight.w600)),
+              Text('Nakshatra: ${b['nakshatra'] ?? '—'}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
-              Text('Born in $place', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5)),
+              Text('Born in $place', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
             ])
           : Row(children: [
               const Text('☀️', style: TextStyle(fontSize: 32)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(u?.sunSign != null ? 'Your Sun Sign' : 'Your Vedic signs', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
-                  if (u?.sunSign != null) Text(u!.sunSign!, style: TextStyle(color: context.clr.accent, fontSize: 22, fontWeight: FontWeight.bold)),
+                  Text(u?.sunSign != null ? 'Your Sun Sign' : 'Your Vedic signs', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
+                  if (u?.sunSign != null) Text(u!.sunSign!, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.section, fontWeight: FontWeight.bold)),
                   if (hasDetails && _loading)
-                    Text('Reading your chart…', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12))
+                    Text('Reading your chart…', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption))
                   else if (!hasDetails)
                     GestureDetector(
                       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EditProfileScreen())),
                       child: Text('Add your birth date, time and place in your profile to see your Lagna, Moon sign and Nakshatra ›',
-                          style: TextStyle(color: context.clr.accent, fontSize: 12, fontWeight: FontWeight.w600)),
+                          style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
                     )
                   else if (place.isNotEmpty)
-                    Text('Born in $place', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+                    Text('Born in $place', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
                 ]),
               ),
             ]),

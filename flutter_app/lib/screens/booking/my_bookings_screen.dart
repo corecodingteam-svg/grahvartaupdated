@@ -193,25 +193,25 @@ class _BookingCard extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('${_typeLabel(b['type'] as String?)} · ${b['duration_minutes']} min', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold)),
-              Text(_when(b['scheduled_at']), style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+              Text(_when(b['scheduled_at']), style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
             ])),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-              child: Text(_statusText[status] ?? '$status', style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600)),
+              child: Text(_statusText[status] ?? '$status', style: TextStyle(color: color, fontSize: AppFontSize.micro, fontWeight: FontWeight.w600)),
             ),
           ]),
           const SizedBox(height: 10),
           Text(b['astrologer_name'] != null ? 'Astrologer: ${b['astrologer_name']}' : 'An astrologer will confirm your booking soon',
-              style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+              style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
           Text('${b['booking_no']} · Paid ₹${num.tryParse('${b['amount_paid']}')?.toStringAsFixed(0) ?? b['amount_paid']}',
-              style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
           if (b['can_join'] == true) ...[
             const SizedBox(height: 10),
             SizedBox(width: double.infinity, child: ElevatedButton.icon(onPressed: () => _join(context), icon: Icon(_typeIcon(b['type'] as String?)), label: const Text('Join session'))),
           ] else if (status == 'assigned') ...[
             const SizedBox(height: 6),
-            Text('You can join from ${_when(b['join_opens_at'])}', style: TextStyle(color: context.clr.accent, fontSize: 12)),
+            Text('You can join from ${_when(b['join_opens_at'])}', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption)),
           ],
         ]),
       ),
@@ -289,7 +289,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
           : ListView(padding: const EdgeInsets.all(16), children: [
               _BookingCard(b: b, onChanged: _load),
               const SizedBox(height: 16),
-              Text('Status', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
+              Text('Status', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.large)),
               const SizedBox(height: 8),
               for (final e in (b['events'] as List? ?? []))
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -300,8 +300,8 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                   const SizedBox(width: 10),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(_statusText[e['status']] ?? '${e['status']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600)),
-                    if (e['note'] != null) Text('${e['note']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
-                    Text(_when(e['created_at']), style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+                    if (e['note'] != null) Text('${e['note']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
+                    Text(_when(e['created_at']), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
                   ])),
                 ]),
               const SizedBox(height: 12),

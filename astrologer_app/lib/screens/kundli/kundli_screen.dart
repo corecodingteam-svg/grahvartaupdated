@@ -36,15 +36,15 @@ class KundliScreen extends StatelessWidget {
                 const Text('☀️', style: TextStyle(fontSize: 32)),
                 const SizedBox(width: 12),
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Your Sun Sign', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
-                  Text(user!.sunSign!, style: TextStyle(color: context.clr.accent, fontSize: 22, fontWeight: FontWeight.bold)),
+                  Text('Your Sun Sign', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
+                  Text(user!.sunSign!, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.section, fontWeight: FontWeight.bold)),
                   if (user.birthPlace != null)
-                    Text('Born in ${user.birthPlace}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+                    Text('Born in ${user.birthPlace}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
                 ]),
               ]),
             ),
 
-          Text('Kundli Services', style: TextStyle(color: context.clr.txtMuted, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1)),
+          Text('Kundli Services', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600, letterSpacing: 1)),
           const SizedBox(height: 12),
 
           _ServiceCard(
@@ -72,7 +72,7 @@ class KundliScreen extends StatelessWidget {
           ),
 
           const SizedBox(height: 24),
-          Text('Quick Reference', style: TextStyle(color: context.clr.txtMuted, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1)),
+          Text('Quick Reference', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600, letterSpacing: 1)),
           const SizedBox(height: 12),
           _buildZodiacGrid(context),
         ]),
@@ -112,8 +112,8 @@ class KundliScreen extends StatelessWidget {
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(s['symbol']!, style: const TextStyle(fontSize: 24)),
               const SizedBox(height: 4),
-              Text(s['sign']!, style: TextStyle(color: context.clr.txtPrimary, fontSize: 12, fontWeight: FontWeight.w600)),
-              Text(s['dates']!, style: TextStyle(color: context.clr.txtMuted, fontSize: 9), textAlign: TextAlign.center),
+              Text(s['sign']!, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
+              Text(s['dates']!, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro), textAlign: TextAlign.center),
             ]),
           ),
         );
@@ -146,9 +146,9 @@ class _ServiceCard extends StatelessWidget {
           ),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
+            Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
-            Text(subtitle, style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, height: 1.4), maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(subtitle, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, height: 1.4), maxLines: 2, overflow: TextOverflow.ellipsis),
           ])),
           Icon(Icons.arrow_forward_ios, color: color, size: 16),
         ]),

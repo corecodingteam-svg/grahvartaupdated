@@ -80,7 +80,7 @@ class _AvailabilityPanelState extends State<AvailabilityPanel> {
             child: Icon(icon, color: c, size: 22),
           ),
           title: Text(title, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600)),
-          subtitle: Text(subtitle, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+          subtitle: Text(subtitle, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
           trailing: _saving == key
               ? SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2, color: c))
               : Switch(
@@ -98,9 +98,9 @@ class _AvailabilityPanelState extends State<AvailabilityPanel> {
     }
 
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Availability', style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+      Text('Availability', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
       const SizedBox(height: 4),
-      Text('Choose how users can reach you right now', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+      Text('Choose how users can reach you right now', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
       const SizedBox(height: 8),
       ValueListenableBuilder<bool>(
         valueListenable: SocketService.instance.connection,
@@ -122,7 +122,7 @@ class _AvailabilityPanelState extends State<AvailabilityPanel> {
       if (online && noneOn)
         Padding(
           padding: const EdgeInsets.only(top: 6),
-          child: Text('All consultation types are off — users will see you as unavailable.', style: TextStyle(color: context.clr.error, fontSize: 12)),
+          child: Text('All consultation types are off — users will see you as unavailable.', style: TextStyle(color: context.clr.error, fontSize: AppFontSize.caption)),
         ),
       Divider(color: context.clr.border, height: 16),
       InkWell(
@@ -135,7 +135,7 @@ class _AvailabilityPanelState extends State<AvailabilityPanel> {
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Weekly schedule', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600)),
-              Text('Set the days and times you are usually available', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+              Text('Set the days and times you are usually available', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
             ])),
             Icon(Icons.chevron_right_rounded, color: context.clr.txtMuted),
           ]),

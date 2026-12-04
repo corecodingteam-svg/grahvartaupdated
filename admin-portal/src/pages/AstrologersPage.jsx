@@ -134,7 +134,7 @@ function EditProfileModal({ astrologer, onClose, onSaved }) {
             {field('Phone', 'phone')}
           </div>
           <div>
-            {field('Refer & Earn code', 'referral_code', { placeholder: 'e.g. ACHARYA108', maxLength: 16, style: { textTransform: 'uppercase' } })}
+            {field('Coupon code (pooja & store)', 'referral_code', { placeholder: 'e.g. ACHARYA108', maxLength: 16, style: { textTransform: 'uppercase' } })}
             <p className="text-xs text-text-muted mt-1">4–16 letters or numbers. People enter it when they sign up. Changing it stops the old code (and links already shared with it) from working; friends who already joined stay linked.</p>
           </div>
           {field('Avatar image URL', 'avatar_url', { placeholder: 'https://…' })}
@@ -280,7 +280,7 @@ export default function AstrologersPage() {
                     <div>
                       <p className="font-medium text-white">{a.display_name}</p>
                       <p className="text-text-muted text-xs">{a.email}</p>
-                      {a.referral_code && <p className="text-text-muted text-xs font-mono">Refer code: {a.referral_code}</p>}
+                      {a.referral_code && <p className="text-text-muted text-xs font-mono">Coupon code: {a.referral_code}</p>}
                       {a.is_banned && a.ban_reason && (
                         <p className="text-red-400 text-xs mt-0.5">Reason: {a.ban_reason}</p>
                       )}

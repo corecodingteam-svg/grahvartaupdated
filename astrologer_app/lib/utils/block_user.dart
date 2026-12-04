@@ -18,7 +18,7 @@ Future<bool> confirmAndBlockUser(BuildContext context, {required String userId, 
         Text(
           'They will not be able to contact you by chat, voice call, video call or in your live sessions. '
           'Any session in progress with them will end. You can unblock them later from your profile.',
-          style: TextStyle(color: ctx.clr.txtSecondary, fontSize: 13, height: 1.4),
+          style: TextStyle(color: ctx.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.4),
         ),
         const SizedBox(height: 14),
         TextField(

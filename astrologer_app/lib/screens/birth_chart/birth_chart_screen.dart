@@ -81,7 +81,7 @@ class _BirthChartScreenState extends State<BirthChartScreen> {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.auto_graph, color: context.clr.txtMuted, size: 64),
         const SizedBox(height: 16),
-        Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtSecondary, fontSize: 14, height: 1.6)),
+        Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.body, height: 1.6)),
         const SizedBox(height: 20),
         ElevatedButton(onPressed: _loadChart, child: const Text('Try Again')),
         const SizedBox(height: 10),
@@ -130,7 +130,7 @@ class _BirthChartScreenState extends State<BirthChartScreen> {
   Widget _badge(String text) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20), border: Border.all(color: context.clr.accent.withValues(alpha: 0.2))),
-    child: Text(text, style: TextStyle(color: context.clr.accent, fontSize: 12)),
+    child: Text(text, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption)),
   );
 
   Widget _buildTabSelector() {
@@ -146,7 +146,7 @@ class _BirthChartScreenState extends State<BirthChartScreen> {
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(vertical: 10),
               decoration: BoxDecoration(color: isSelected ? context.clr.accent : context.clr.card, borderRadius: BorderRadius.circular(10)),
-              child: Text(_tabs[i], textAlign: TextAlign.center, style: TextStyle(color: isSelected ? Colors.white : context.clr.txtSecondary, fontSize: 12, fontWeight: FontWeight.w500)),
+              child: Text(_tabs[i], textAlign: TextAlign.center, style: TextStyle(color: isSelected ? Colors.white : context.clr.txtSecondary, fontSize: AppFontSize.caption, fontWeight: FontWeight.w500)),
             ),
           ),
         ));
@@ -180,14 +180,14 @@ class _BirthChartScreenState extends State<BirthChartScreen> {
             Container(
               width: 44, height: 44,
               decoration: BoxDecoration(gradient: LinearGradient(colors: [context.clr.surface, context.clr.card]), borderRadius: BorderRadius.circular(22)),
-              child: Center(child: Text(symbol, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: 13))),
+              child: Center(child: Text(symbol, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: AppFontSize.secondary))),
             ),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
-              Text(nakshatra, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text(name, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, fontWeight: FontWeight.w600)),
+              Text(nakshatra, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ])),
-            Text(value, style: TextStyle(color: context.clr.accent, fontSize: 13, fontWeight: FontWeight.w500)),
+            Text(value, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w500)),
           ]),
         );
       }).toList()),

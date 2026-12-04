@@ -32,7 +32,6 @@ dependencies:
   go_router: ^17.0.0
 
   # UI Components
-  google_fonts: ^6.1.0
   cached_network_image: ^3.3.1
   shimmer: ^3.0.0
   lottie: ^3.0.0
@@ -96,3 +95,19 @@ flutter:
     - family: CinzelDecorative
       fonts:
         - asset: assets/fonts/CinzelDecorative-Regular.ttf
+    # Inter: the app's typeface (see lib/theme/app_typography.dart). Bundled, so no runtime download.
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    # Poppins: login-screen tagline only
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-SemiBold.ttf
+          weight: 600

@@ -75,8 +75,9 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
     }
   }
 
-  Future<void> _loadPosts() async {
-    if (mounted) setState(() => _postsLoading = true);
+  /// [silent]: pull-to-refresh keeps the list on screen (no skeleton) while reloading.
+  Future<void> _loadPosts({bool silent = false}) async {
+    if (mounted && !silent) setState(() => _postsLoading = true);
     try {
       final posts = await ApiService.getCommunityPosts(category: _filterCategory);
       if (mounted) setState(() { _posts = posts; _postsLoading = false; });
@@ -122,19 +123,19 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
               const SizedBox(height: 80),
               Center(child: Icon(Icons.live_tv_outlined, size: 64, color: context.clr.txtMuted)),
               const SizedBox(height: 16),
-              Center(child: Text('No live sessions right now', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600))),
+              Center(child: Text('No live sessions right now', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600))),
               const SizedBox(height: 8),
-              Center(child: Text('Check back soon for upcoming sessions', style: TextStyle(color: context.clr.txtMuted, fontSize: 13))),
+              Center(child: Text('Check back soon for upcoming sessions', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary))),
             ])
           : ListView(padding: const EdgeInsets.all(16), children: [
               if (liveSessions.isNotEmpty) ...[
-                Text('🔴 Live Now', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+                Text('🔴 Live Now', style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
                 const SizedBox(height: 12),
                 ...liveSessions.map((s) => _buildLiveCard(s, isLive: true)),
                 const SizedBox(height: 20),
               ],
               if (upcoming.isNotEmpty) ...[
-                Text('📅 Upcoming', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+                Text('📅 Upcoming', style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
                 const SizedBox(height: 12),
                 ...upcoming.map((s) => _buildLiveCard(s, isLive: false)),
               ],
@@ -192,7 +193,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.fiber_manual_record, color: context.clr.onMedia, size: 8),
                       SizedBox(width: 4),
-                      Text('LIVE', style: TextStyle(color: context.clr.onMedia, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1)),
+                      Text('LIVE', style: TextStyle(color: context.clr.onMedia, fontSize: AppFontSize.micro, fontWeight: FontWeight.bold, letterSpacing: 1)),
                     ]),
                   )),
                 // Viewer count
@@ -203,7 +204,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.remove_red_eye_outlined, color: context.clr.onMedia.withValues(alpha: 0.70), size: 12),
                       const SizedBox(width: 4),
-                      Text('${session.viewerCount}', style: TextStyle(color: context.clr.onMedia.withValues(alpha: 0.70), fontSize: 11)),
+                      Text('${session.viewerCount}', style: TextStyle(color: context.clr.onMedia.withValues(alpha: 0.70), fontSize: AppFontSize.micro)),
                     ]),
                   )),
                 // Astrologer name at bottom
@@ -217,7 +218,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                         : null,
                   ),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(session.astrologerName, style: TextStyle(color: context.clr.onMedia, fontWeight: FontWeight.w600, fontSize: 14), overflow: TextOverflow.ellipsis)),
+                  Expanded(child: Text(session.astrologerName, style: TextStyle(color: context.clr.onMedia, fontWeight: FontWeight.w600, fontSize: AppFontSize.body), overflow: TextOverflow.ellipsis)),
                 ])),
                 // Join button overlay
                 if (isLive)
@@ -226,7 +227,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                       decoration: BoxDecoration(color: context.clr.error, borderRadius: BorderRadius.circular(20)),
-                      child: Text('Join Live', style: TextStyle(color: context.clr.onMedia, fontSize: 12, fontWeight: FontWeight.bold)),
+                      child: Text('Join Live', style: TextStyle(color: context.clr.onMedia, fontSize: AppFontSize.caption, fontWeight: FontWeight.bold)),
                     ),
                   )),
               ]),
@@ -236,21 +237,21 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           Padding(
             padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(session.title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
+              Text(session.title, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w600)),
               if (session.description != null) ...[
                 const SizedBox(height: 4),
-                Text(session.description!, style: TextStyle(color: context.clr.txtMuted, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(session.description!, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption), maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
               const SizedBox(height: 10),
               Row(children: [
                 if (isLive) ...[
                   Icon(Icons.monetization_on, color: context.clr.accentAlt, size: 14),
                   const SizedBox(width: 4),
-                  Text('₹${session.totalTips.toStringAsFixed(0)} tips', style: TextStyle(color: context.clr.accentAlt, fontSize: 12)),
+                  Text('₹${session.totalTips.toStringAsFixed(0)} tips', style: TextStyle(color: context.clr.accentAlt, fontSize: AppFontSize.caption)),
                 ] else ...[
                   Icon(Icons.schedule, color: context.clr.txtMuted, size: 14),
                   const SizedBox(width: 4),
-                  Text(_formatSchedule(session.scheduledAt), style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                  Text(_formatSchedule(session.scheduledAt), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                   const Spacer(),
                   OutlinedButton(
                     onPressed: () {},
@@ -259,7 +260,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       side: BorderSide(color: context.clr.accent),
                     ),
-                    child: Text('Remind Me', style: TextStyle(fontSize: 12, color: context.clr.accent)),
+                    child: Text('Remind Me', style: TextStyle(fontSize: AppFontSize.caption, color: context.clr.accent)),
                   ),
                 ],
               ]),
@@ -319,7 +320,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(children: [
-              Text('Sort:', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+              Text('Sort:', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
               const SizedBox(width: 8),
               ..._sortOptions.map((s) => _filterChip(
                 s['label']!,
@@ -335,14 +336,19 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       Expanded(child: _postsLoading
         ? _buildPostShimmer()
         : RefreshIndicator(
-            onRefresh: _loadPosts,
+            onRefresh: () => _loadPosts(silent: true),
             color: context.clr.accent,
             backgroundColor: context.clr.card,
             child: _sortedPosts.isEmpty
-                ? Center(child: Text(
-                    _filterCategory == null ? 'No posts yet.' : 'No posts in this category.',
-                    style: TextStyle(color: context.clr.txtMuted)))
+                // Scrollable even when empty, so it can still be pulled to refresh
+                ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
+                    const SizedBox(height: 120),
+                    Center(child: Text(
+                        _filterCategory == null ? 'No posts yet.' : 'No posts in this category.',
+                        style: TextStyle(color: context.clr.txtMuted))),
+                  ])
                 : ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
                     itemCount: _sortedPosts.length,
                     itemBuilder: (_, i) => _buildPostCard(_sortedPosts[i], i),
@@ -363,7 +369,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: isSelected ? color : context.clr.border),
         ),
-        child: Text(label, style: TextStyle(color: isSelected ? context.clr.onAccent : context.clr.txtSecondary, fontSize: 12, fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal)),
+        child: Text(label, style: TextStyle(color: isSelected ? context.clr.onAccent : context.clr.txtSecondary, fontSize: AppFontSize.caption, fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal)),
       ),
     );
   }
@@ -384,16 +390,16 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Text(post.authorName, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
+              Text(post.authorName, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, fontWeight: FontWeight.w600)),
               if (post.isVerified == true) ...[SizedBox(width: 4), Icon(Icons.verified, color: context.clr.accent, size: 14)],
             ]),
             if (post.authorSign != null)
-              Text(post.authorSign!, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text(post.authorSign!, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
           ])),
-          Text(_timeAgo(post.createdAt), style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+          Text(_timeAgo(post.createdAt), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
         ]),
         const SizedBox(height: 12),
-        Text(post.content, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, height: 1.6)),
+        Text(post.content, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, height: 1.6)),
         const SizedBox(height: 12),
         Row(children: [
           _actionBtn(Icons.favorite_border, '${post.likesCount}', post.isLiked ? context.clr.error : context.clr.txtMuted, () {
@@ -419,7 +425,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
   Widget _actionBtn(IconData icon, String label, Color color, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
-      child: Row(children: [Icon(icon, color: color, size: 18), const SizedBox(width: 4), Text(label, style: TextStyle(color: color, fontSize: 12))]),
+      child: Row(children: [Icon(icon, color: color, size: 18), const SizedBox(width: 4), Text(label, style: TextStyle(color: color, fontSize: AppFontSize.caption))]),
     );
   }
 
@@ -527,7 +533,7 @@ class _LiveScreenState extends State<LiveScreen> with SingleTickerProviderStateM
       builder: (_) => Padding(
         padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 30),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('Share with Community', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+          Text('Share with Community', style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
           const SizedBox(height: 16),
           TextField(controller: ctrl, maxLines: 5, autofocus: true, style: TextStyle(color: context.clr.txtPrimary),
               decoration: InputDecoration(hintText: 'What\'s on your mind? Share astrology insights, experiences…', hintStyle: TextStyle(color: context.clr.txtMuted), border: InputBorder.none)),
@@ -615,9 +621,9 @@ class _CommentsSheetState extends State<_CommentsSheet> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
           child: Row(children: [
-            Text('Comments', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.bold)),
+            Text('Comments', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.bold)),
             const SizedBox(width: 8),
-            Text('(${widget.post.commentsCount})', style: TextStyle(color: context.clr.txtMuted, fontSize: 14)),
+            Text('(${widget.post.commentsCount})', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.body)),
           ]),
         ),
         Divider(height: 1, color: context.clr.border),
@@ -664,17 +670,17 @@ class _CommentsSheetState extends State<_CommentsSheet> {
                               radius: 17,
                               backgroundColor: context.clr.accent.withValues(alpha: 0.2),
                               child: Text(author.isNotEmpty ? author[0].toUpperCase() : '?',
-                                  style: TextStyle(color: context.clr.accent, fontSize: 12, fontWeight: FontWeight.bold)),
+                                  style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption, fontWeight: FontWeight.bold)),
                             ),
                             const SizedBox(width: 10),
                             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Row(children: [
-                                Text(author, style: TextStyle(color: context.clr.txtPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
+                                Text(author, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
                                 const SizedBox(width: 8),
-                                Text(_timeAgo(createdAt), style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+                                Text(_timeAgo(createdAt), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
                               ]),
                               const SizedBox(height: 3),
-                              Text(content, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, height: 1.5)),
+                              Text(content, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.5)),
                             ])),
                           ]),
                         );
@@ -690,7 +696,7 @@ class _CommentsSheetState extends State<_CommentsSheet> {
               Expanded(
                 child: TextField(
                   controller: _ctrl,
-                  style: TextStyle(color: context.clr.txtPrimary, fontSize: 14),
+                  style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body),
                   decoration: InputDecoration(
                     hintText: 'Write a comment…',
                     hintStyle: TextStyle(color: context.clr.txtMuted),
@@ -888,8 +894,8 @@ class _LiveViewScreenState extends State<LiveViewScreen> {
             ),
             const SizedBox(width: 8),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(widget.session.astrologerName, style: TextStyle(color: context.clr.onMedia, fontWeight: FontWeight.bold, fontSize: 14)),
-              Text(widget.session.title, style: TextStyle(color: context.clr.onMedia.withValues(alpha: 0.70), fontSize: 11), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(widget.session.astrologerName, style: TextStyle(color: context.clr.onMedia, fontWeight: FontWeight.bold, fontSize: AppFontSize.body)),
+              Text(widget.session.title, style: TextStyle(color: context.clr.onMedia.withValues(alpha: 0.70), fontSize: AppFontSize.micro), maxLines: 1, overflow: TextOverflow.ellipsis),
             ])),
             // Viewer count
             Container(
@@ -898,7 +904,7 @@ class _LiveViewScreenState extends State<LiveViewScreen> {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.remove_red_eye_outlined, color: context.clr.onMedia.withValues(alpha: 0.70), size: 12),
                 const SizedBox(width: 4),
-                Text('$_viewerCount', style: TextStyle(color: context.clr.onMedia.withValues(alpha: 0.70), fontSize: 11)),
+                Text('$_viewerCount', style: TextStyle(color: context.clr.onMedia.withValues(alpha: 0.70), fontSize: AppFontSize.micro)),
               ]),
             ),
             const SizedBox(width: 8),
@@ -909,7 +915,7 @@ class _LiveViewScreenState extends State<LiveViewScreen> {
               child: Row(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.fiber_manual_record, color: context.clr.onMedia, size: 8),
                 SizedBox(width: 4),
-                Text('LIVE', style: TextStyle(color: context.clr.onMedia, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
+                Text('LIVE', style: TextStyle(color: context.clr.onMedia, fontSize: AppFontSize.micro, fontWeight: FontWeight.bold, letterSpacing: 0.8)),
               ]),
             ),
           ]),
@@ -989,7 +995,7 @@ class _LiveViewScreenState extends State<LiveViewScreen> {
         CircleAvatar(
           radius: 14,
           backgroundColor: isTip ? context.clr.accentAlt.withValues(alpha: 0.8) : context.clr.accent.withValues(alpha: 0.7),
-          child: Text(msg['avatar'] ?? '?', style: TextStyle(color: context.clr.onMedia, fontSize: 11, fontWeight: FontWeight.bold)),
+          child: Text(msg['avatar'] ?? '?', style: TextStyle(color: context.clr.onMedia, fontSize: AppFontSize.micro, fontWeight: FontWeight.bold)),
         ),
         const SizedBox(width: 8),
         // Message bubble
@@ -1004,9 +1010,9 @@ class _LiveViewScreenState extends State<LiveViewScreen> {
                 borderRadius: BorderRadius.circular(16),
                 border: isTip ? Border.all(color: context.clr.accentAlt.withValues(alpha: 0.4)) : null,
               ),
-              child: RichText(text: TextSpan(style: const TextStyle(fontSize: 13), children: [
-                TextSpan(text: '${msg['user']}  ', style: TextStyle(color: isTip ? context.clr.accentAlt : context.clr.accent, fontWeight: FontWeight.bold, fontSize: 12)),
-                TextSpan(text: msg['message'], style: TextStyle(color: context.clr.onMedia, fontSize: 13)),
+              child: RichText(text: TextSpan(style: const TextStyle(fontSize: AppFontSize.secondary), children: [
+                TextSpan(text: '${msg['user']}  ', style: TextStyle(color: isTip ? context.clr.accentAlt : context.clr.accent, fontWeight: FontWeight.bold, fontSize: AppFontSize.caption)),
+                TextSpan(text: msg['message'], style: TextStyle(color: context.clr.onMedia, fontSize: AppFontSize.secondary)),
               ])),
             ),
           ),
@@ -1034,10 +1040,10 @@ class _LiveViewScreenState extends State<LiveViewScreen> {
                 ),
                 child: TextField(
                   controller: _chatCtrl,
-                  style: TextStyle(color: context.clr.onMedia, fontSize: 14),
+                  style: TextStyle(color: context.clr.onMedia, fontSize: AppFontSize.body),
                   decoration: InputDecoration(
                     hintText: 'Send a message…',
-                    hintStyle: TextStyle(color: context.clr.onMedia.withValues(alpha: 0.38), fontSize: 13),
+                    hintStyle: TextStyle(color: context.clr.onMedia.withValues(alpha: 0.38), fontSize: AppFontSize.secondary),
                     border: InputBorder.none,
                     contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                     isDense: true,
@@ -1062,7 +1068,7 @@ class _LiveViewScreenState extends State<LiveViewScreen> {
                 child: Container(
                   width: 44, height: 44,
                   decoration: BoxDecoration(color: context.clr.accentAlt.withValues(alpha: 0.85), shape: BoxShape.circle),
-                  child: const Center(child: Text('🎁', style: TextStyle(fontSize: 20))),
+                  child: const Center(child: Text('🎁', style: TextStyle(fontSize: AppFontSize.section))),
                 ),
               ),
             ]),
@@ -1091,7 +1097,7 @@ class _LiveViewScreenState extends State<LiveViewScreen> {
       builder: (_) => StatefulBuilder(builder: (ctx, setS) => Padding(
         padding: const EdgeInsets.all(24),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('Send a Gift 🎁', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+          Text('Send a Gift 🎁', style: TextStyle(fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
           const SizedBox(height: 16),
           Wrap(spacing: 10, runSpacing: 10, children: [50, 100, 200, 500, 1000].map((amt) => GestureDetector(
             onTap: () => setS(() => tipAmount = amt.toDouble()),

@@ -163,7 +163,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(width: 6),
                     GestureDetector(
                       onTap: () => setState(() => _remember = !_remember),
-                      child: Text('Remember Me', style: TextStyle(color: context.clr.txtPrimary, fontSize: 14.5)),
+                      child: Text('Remember Me', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium)),
                     ),
                     const Spacer(),
                     TextButton(onPressed: _forgot, child: const Text('Forgot Password?')),
@@ -172,10 +172,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   AuthPrimaryButton(label: s.signIn, busy: auth.isLoading, onPressed: _login),
                   const SizedBox(height: 26),
                   AuthDividerText(
-                    child: Text('Accounts are created by Grahvarta', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+                    child: Text('Accounts are created by Grahvarta', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
                   ),
                   const SizedBox(height: 8),
-                  Text('Need help? support@grahvarta.com', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                  Text('Need help? support@grahvarta.com', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                 ]),
               ),
             ),

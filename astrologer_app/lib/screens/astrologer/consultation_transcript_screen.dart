@@ -55,14 +55,14 @@ class _ConsultationTranscriptScreenState extends State<ConsultationTranscriptScr
       appBar: AppBar(
         backgroundColor: context.clr.surface,
         title: Column(children: [
-          Text('${isVideo ? 'Video' : 'Voice'} call transcript', style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+          Text('${isVideo ? 'Video' : 'Voice'} call transcript', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
           Text(
             [
               widget.userName,
               if (started != null) '${started.day}/${started.month}/${started.year}',
               if (duration != null && duration > 0) '${(duration / 60).ceil()} min',
             ].join(' · '),
-            style: TextStyle(color: context.clr.txtMuted, fontSize: 12),
+            style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption),
           ),
         ]),
       ),
@@ -96,10 +96,10 @@ class _ConsultationTranscriptScreenState extends State<ConsultationTranscriptScr
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                 Text(
                                   '${isMe ? 'You' : widget.userName} · ${_time(seg['spoken_at'])}',
-                                  style: TextStyle(color: isMe ? context.clr.accent : context.clr.txtMuted, fontSize: 11, fontWeight: FontWeight.w600),
+                                  style: TextStyle(color: isMe ? context.clr.accent : context.clr.txtMuted, fontSize: AppFontSize.micro, fontWeight: FontWeight.w600),
                                 ),
                                 const SizedBox(height: 4),
-                                SelectableText(seg['text']?.toString() ?? '', style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, height: 1.4)),
+                                SelectableText(seg['text']?.toString() ?? '', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, height: 1.4)),
                               ]),
                             ),
                           ),

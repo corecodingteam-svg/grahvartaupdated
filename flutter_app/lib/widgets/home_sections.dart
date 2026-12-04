@@ -34,9 +34,9 @@ class HomeSectionCard extends StatelessWidget {
         padding: padding,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: context.clr.txtPrimary))),
+            Expanded(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: AppFontSize.subsection, fontWeight: FontWeight.w600, color: context.clr.txtPrimary))),
             if (actionLabel != null)
-              GestureDetector(onTap: onAction, child: Text(actionLabel!, style: TextStyle(color: context.clr.accent, fontSize: 13.5, fontWeight: FontWeight.w500))),
+              GestureDetector(onTap: onAction, child: Text(actionLabel!, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.body, fontWeight: FontWeight.w500))),
           ]),
           const SizedBox(height: 12),
           child,
@@ -86,7 +86,7 @@ class HomeQuickIcons extends StatelessWidget {
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(it.$2, textAlign: TextAlign.center, maxLines: 1,
-                                style: TextStyle(color: context.clr.txtPrimary, fontSize: 12, fontWeight: FontWeight.w600, height: 1.2)),
+                                style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600, height: 1.2)),
                           ),
                         ]),
                       ),
@@ -175,7 +175,7 @@ class HomeRecentSessionsState extends State<HomeRecentSessions> {
                       radius: 28,
                       backgroundColor: context.clr.accent.withValues(alpha: 0.15),
                       backgroundImage: hasAvatar ? NetworkImage(c.astrologerAvatar!) : null,
-                      child: hasAvatar ? null : Text(name.isNotEmpty ? name[0].toUpperCase() : '?', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700, fontSize: 18)),
+                      child: hasAvatar ? null : Text(name.isNotEmpty ? name[0].toUpperCase() : '?', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700, fontSize: AppFontSize.subsection)),
                     ),
                     Positioned(
                       right: -2, bottom: -2,
@@ -187,8 +187,8 @@ class HomeRecentSessionsState extends State<HomeRecentSessions> {
                     ),
                   ]),
                   const SizedBox(height: 6),
-                  Text(name.split(' ').first, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtPrimary, fontSize: 12, fontWeight: FontWeight.w500)),
-                  Text(_ago(c.startedAt ?? c.createdAt), style: TextStyle(color: context.clr.txtMuted, fontSize: 10.5)),
+                  Text(name.split(' ').first, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.caption, fontWeight: FontWeight.w500)),
+                  Text(_ago(c.startedAt ?? c.createdAt), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
                 ]),
               ),
             );
@@ -255,7 +255,7 @@ class HomeStoreCardState extends State<HomeStoreCard> {
                       width: 132,
                       decoration: BoxDecoration(color: context.clr.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: context.clr.border)),
                       clipBehavior: Clip.antiAlias,
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         AspectRatio(
                           aspectRatio: 1.15,
                           child: p['image'] != null
@@ -264,17 +264,17 @@ class HomeStoreCardState extends State<HomeStoreCard> {
                         ),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(8, 7, 8, 0),
-                          child: Text(p['name'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: context.clr.txtPrimary, fontSize: 12, fontWeight: FontWeight.w600, height: 1.25)),
+                          child: Text(p['name'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                              style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600, height: 1.25)),
                         ),
                         const Spacer(),
                         Padding(
                           padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                          child: Row(children: [
-                            Text('₹${price.toStringAsFixed(0)}', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w800, fontSize: 13)),
+                          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            Text('₹${price.toStringAsFixed(0)}', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700, fontSize: AppFontSize.secondary)),
                             if (mrp != null && mrp > price) ...[
                               const SizedBox(width: 5),
-                              Text('₹${mrp.toStringAsFixed(0)}', style: TextStyle(color: context.clr.txtMuted, fontSize: 11, decoration: TextDecoration.lineThrough)),
+                              Text('₹${mrp.toStringAsFixed(0)}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro, decoration: TextDecoration.lineThrough)),
                             ],
                           ]),
                         ),
@@ -319,7 +319,7 @@ class HomeTutorialsCardState extends State<HomeTutorialsCard> {
     if (_videos.isEmpty) return const SizedBox.shrink();
     // Card = 16:9 thumbnail (200 wide) + gap + up to two title lines, sized
     // from the real font scale so large system text doesn't overflow.
-    const cardWidth = 200.0, titleSize = 12.5, titleHeight = 1.25;
+    const cardWidth = 200.0, titleSize = AppFontSize.secondary, titleHeight = 1.3;
     final titleLine = MediaQuery.textScalerOf(context).scale(titleSize) * titleHeight;
     final rowHeight = cardWidth * 9 / 16 + 6 + titleLine * 2 + 4;
     return HomeSectionCard(
@@ -393,7 +393,7 @@ class HomeSecureNote extends StatelessWidget {
           Flexible(
             child: Text('Message conversations are end-to-end encrypted, with secure data support.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w500)),
+                style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.4, fontWeight: FontWeight.w500)),
           ),
         ]),
       ),

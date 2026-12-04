@@ -128,9 +128,9 @@ class _ReportsScreenState extends State<ReportsScreen> with SingleTickerProvider
             children: [
               Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: context.clr.border, borderRadius: BorderRadius.circular(2)))),
               const SizedBox(height: 16),
-              Text('Generate ${report.name} for', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 17)),
+              Text('Generate ${report.name} for', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.subsection)),
               const SizedBox(height: 4),
-              Text('Choose who this report is for', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+              Text('Choose who this report is for', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
               const SizedBox(height: 16),
               _personTile(ctx, '🌟', user?.name ?? 'You', 'Self', () => Navigator.pop(ctx, {'person': 'self', 'language': selectedLanguage})),
               if (_familyMembers.isNotEmpty) ...[
@@ -138,7 +138,7 @@ class _ReportsScreenState extends State<ReportsScreen> with SingleTickerProvider
                 ..._familyMembers.map((fm) => _personTile(ctx, '👤', fm.name, fm.relationship ?? 'Family', () => Navigator.pop(ctx, {'person': fm.id, 'language': selectedLanguage}))),
               ],
               Divider(color: context.clr.border, height: 24),
-              Text('Report Language', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, fontWeight: FontWeight.w600)),
+              Text('Report Language', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
@@ -148,7 +148,7 @@ class _ReportsScreenState extends State<ReportsScreen> with SingleTickerProvider
                     value: selectedLanguage,
                     isExpanded: true,
                     dropdownColor: context.clr.surface,
-                    style: TextStyle(color: context.clr.txtPrimary, fontSize: 14),
+                    style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body),
                     icon: Icon(Icons.keyboard_arrow_down, color: context.clr.txtMuted),
                     items: languages.map((l) => DropdownMenuItem(value: l, child: Text(l))).toList(),
                     onChanged: (v) => setS(() => selectedLanguage = v ?? 'English'),
@@ -168,10 +168,10 @@ class _ReportsScreenState extends State<ReportsScreen> with SingleTickerProvider
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(
         backgroundColor: context.clr.accent.withValues(alpha: 0.15),
-        child: Text(emoji, style: const TextStyle(fontSize: 18)),
+        child: Text(emoji, style: const TextStyle(fontSize: AppFontSize.subsection)),
       ),
       title: Text(name, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600)),
-      subtitle: Text(sub, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+      subtitle: Text(sub, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
       trailing: Icon(Icons.chevron_right, color: context.clr.txtMuted),
       onTap: onTap,
     );
@@ -257,7 +257,7 @@ class _ReportsScreenState extends State<ReportsScreen> with SingleTickerProvider
           indicatorWeight: 3,
           labelColor: context.clr.accent,
           unselectedLabelColor: context.clr.txtMuted,
-          labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+          labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: AppFontSize.body),
           tabs: const [
             Tab(text: 'All Reports'),
             Tab(text: 'My Reports'),
@@ -369,9 +369,9 @@ class _ReportsScreenState extends State<ReportsScreen> with SingleTickerProvider
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('1 Free Report Unlock!', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 15)),
+                Text('1 Free Report Unlock!', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.medium)),
                 const SizedBox(height: 2),
-                Text('Tap any report to use your free unlock', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+                Text('Tap any report to use your free unlock', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
               ],
             ),
           ),
@@ -389,7 +389,7 @@ class _ReportsScreenState extends State<ReportsScreen> with SingleTickerProvider
           child: Row(children: [
             Container(width: 4, height: 18, decoration: BoxDecoration(color: context.clr.accent, borderRadius: BorderRadius.circular(2))),
             const SizedBox(width: 8),
-            Text(category, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 15, letterSpacing: 0.2)),
+            Text(category, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.medium, letterSpacing: 0.2)),
           ]),
         ),
         GridView.builder(
@@ -436,23 +436,23 @@ class _ReportCard extends StatelessWidget {
             Text(report.icon, style: const TextStyle(fontSize: 34)),
             const SizedBox(height: 8),
             // Name
-            Text(report.name, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis),
+            Text(report.name, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.secondary), maxLines: 2, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 6),
             // Rating + unlock count
             Row(children: [
               Icon(Icons.star_rounded, color: context.clr.accentAlt, size: 13),
               const SizedBox(width: 2),
-              Text(report.avgRating.toStringAsFixed(1), style: TextStyle(color: context.clr.accentAlt, fontSize: 11, fontWeight: FontWeight.w600)),
+              Text(report.avgRating.toStringAsFixed(1), style: TextStyle(color: context.clr.accentAlt, fontSize: AppFontSize.micro, fontWeight: FontWeight.w600)),
               const SizedBox(width: 4),
-              Expanded(child: Text('${_formatCount(report.unlockCount)} unlocked', style: TextStyle(color: context.clr.txtMuted, fontSize: 10), overflow: TextOverflow.ellipsis)),
+              Expanded(child: Text('${_formatCount(report.unlockCount)} unlocked', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro), overflow: TextOverflow.ellipsis)),
             ]),
             const SizedBox(height: 8),
             // Inclusions — show 2
             ...report.inclusions.take(2).map((inc) => Padding(
               padding: const EdgeInsets.only(bottom: 3),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('✓ ', style: TextStyle(color: context.clr.accent, fontSize: 10)),
-                Expanded(child: Text(inc, style: TextStyle(color: context.clr.txtSecondary, fontSize: 10), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                Text('✓ ', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.micro)),
+                Expanded(child: Text(inc, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.micro), maxLines: 1, overflow: TextOverflow.ellipsis)),
               ]),
             )),
             // Random comment
@@ -460,7 +460,7 @@ class _ReportCard extends StatelessWidget {
               const SizedBox(height: 6),
               Divider(color: context.clr.border, height: 1),
               const SizedBox(height: 6),
-              Text('"${report.randomComment!.reviewText}"', style: TextStyle(color: context.clr.txtMuted, fontSize: 10), maxLines: 2, overflow: TextOverflow.ellipsis),
+              Text('"${report.randomComment!.reviewText}"', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro), maxLines: 2, overflow: TextOverflow.ellipsis),
             ],
             const Spacer(),
             // Unlock button
@@ -469,7 +469,7 @@ class _ReportCard extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 7),
                 decoration: BoxDecoration(color: context.clr.accent, borderRadius: BorderRadius.circular(10)),
-                child: const Center(child: Text('Unlock', style: TextStyle(color: AppColors.white, fontSize: 12, fontWeight: FontWeight.bold))),
+                child: const Center(child: Text('Unlock', style: TextStyle(color: AppColors.white, fontSize: AppFontSize.caption, fontWeight: FontWeight.bold))),
               ),
             ),
           ],
@@ -545,13 +545,13 @@ class _PlansSheetState extends State<_PlansSheet> {
         children: [
           Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: context.clr.border, borderRadius: BorderRadius.circular(2)))),
           const SizedBox(height: 16),
-          Text('Unlock Report', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
+          Text('Unlock Report', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.subsection)),
           const SizedBox(height: 4),
-          Text('Choose a plan to unlock ${widget.report.name}', style: TextStyle(color: context.clr.txtMuted, fontSize: 13), textAlign: TextAlign.center),
+          Text('Choose a plan to unlock ${widget.report.name}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary), textAlign: TextAlign.center),
           const SizedBox(height: 4),
           _loadingWallet
               ? Container(height: 16, width: 120, decoration: BoxDecoration(color: context.clr.surface, borderRadius: BorderRadius.circular(4)))
-              : Text('Wallet Balance: ₹${_walletBalance.toStringAsFixed(0)}', style: TextStyle(color: context.clr.accentAlt, fontSize: 13, fontWeight: FontWeight.w600)),
+              : Text('Wallet Balance: ₹${_walletBalance.toStringAsFixed(0)}', style: TextStyle(color: context.clr.accentAlt, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
           const SizedBox(height: 16),
           ...widget.plans.map((plan) => _PlanCard(
             plan: plan,
@@ -595,24 +595,24 @@ class _PlanCard extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Wrap(spacing: 6, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Text(plan.label, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 15)),
+                Text(plan.label, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.medium)),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(color: context.clr.success.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(6)),
-                  child: Text('${plan.discount}% OFF', style: TextStyle(color: context.clr.success, fontSize: 10, fontWeight: FontWeight.bold)),
+                  child: Text('${plan.discount}% OFF', style: TextStyle(color: context.clr.success, fontSize: AppFontSize.micro, fontWeight: FontWeight.bold)),
                 ),
                 if (isGold)
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(color: context.clr.accentAlt.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(6)),
-                    child: Text('POPULAR', style: TextStyle(color: context.clr.accentAlt, fontSize: 10, fontWeight: FontWeight.bold)),
+                    child: Text('Popular', style: TextStyle(color: context.clr.accentAlt, fontSize: AppFontSize.micro, fontWeight: FontWeight.bold)),
                   ),
               ]),
               const SizedBox(height: 4),
               Wrap(spacing: 8, runSpacing: 2, crossAxisAlignment: WrapCrossAlignment.center, children: [
-                Text('₹${plan.price}', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: 18)),
-                Text('₹${plan.actualPrice}', style: TextStyle(color: context.clr.txtMuted, fontSize: 13, decoration: TextDecoration.lineThrough)),
-                Text('${plan.credits} reports unlock', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+                Text('₹${plan.price}', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: AppFontSize.subsection)),
+                Text('₹${plan.actualPrice}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary, decoration: TextDecoration.lineThrough)),
+                Text('${plan.credits} reports unlock', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
               ]),
             ]),
           ),
@@ -629,7 +629,7 @@ class _PlanCard extends StatelessWidget {
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: canAfford ? BorderSide.none : BorderSide(color: context.clr.border)),
               ),
-              child: Text(canAfford ? 'Buy' : 'Add Money', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+              child: Text(canAfford ? 'Buy' : 'Add Money', style: const TextStyle(fontSize: AppFontSize.caption, fontWeight: FontWeight.bold)),
             ),
           ),
         ]),
@@ -673,7 +673,7 @@ class _RatingDialogState extends State<_RatingDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text('Rate this Report', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold)),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('How was your report experience?', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+        Text('How was your report experience?', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
         const SizedBox(height: 16),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(5, (i) => GestureDetector(
           onTap: () => setState(() => _rating = i + 1),
@@ -726,7 +726,7 @@ class _LoadingDialog extends StatelessWidget {
           const SizedBox(height: 16),
           Text('Generating your report...', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
-          Text('This may take a few seconds', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+          Text('This may take a few seconds', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
         ]),
       ),
     );

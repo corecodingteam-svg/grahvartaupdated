@@ -138,23 +138,23 @@ class CouponCard extends StatelessWidget {
               Image.asset('assets/images/banners/coupon_bg.jpg', fit: BoxFit.fill, cacheWidth: 1200),
               // Brand next to the logo
               at(0.133, 0.07, 0.31, 0.17, Text.rich(TextSpan(children: [
-                TextSpan(text: 'Grah', style: st(17 * f, _ink, wt: FontWeight.w800)),
-                TextSpan(text: 'Varta', style: st(17 * f, _orange, wt: FontWeight.w800)),
+                TextSpan(text: 'Grah', style: st(17 * f, _ink, wt: FontWeight.w700)),
+                TextSpan(text: 'Varta', style: st(17 * f, _orange, wt: FontWeight.w700)),
               ]))),
               // Star pill: offer type
               at(0.396, 0.075, 0.545, 0.155, Text(couponTag(coupon), style: st(10 * f, _orange))),
               // Clock pill: expiry
               at(0.81, 0.075, 0.962, 0.155, Text(couponExpiry(coupon), style: st(9 * f, _ink, wt: FontWeight.w500))),
               // Seal: amount
-              at(0.07, 0.30, 0.30, 0.50, Text(seal.big, style: st(34 * f, Colors.white, wt: FontWeight.w900).copyWith(shadows: const [Shadow(color: Color(0x55000000), blurRadius: 4, offset: Offset(0, 2))])), align: Alignment.center),
-              at(0.10, 0.50, 0.27, 0.60, Text(seal.small, style: st(18 * f, Colors.white, wt: FontWeight.w900)), align: Alignment.center),
+              at(0.07, 0.30, 0.30, 0.50, Text(seal.big, style: st(34 * f, Colors.white, wt: FontWeight.w700).copyWith(shadows: const [Shadow(color: Color(0x55000000), blurRadius: 4, offset: Offset(0, 2))])), align: Alignment.center),
+              at(0.10, 0.50, 0.27, 0.60, Text(seal.small, style: st(18 * f, Colors.white, wt: FontWeight.w700)), align: Alignment.center),
               // Ribbon
-              at(0.085, 0.64, 0.29, 0.73, Text(seal.ribbon, style: st(12 * f, _ink, wt: FontWeight.w800)), align: Alignment.center),
+              at(0.085, 0.64, 0.29, 0.73, Text(seal.ribbon, style: st(12 * f, _ink, wt: FontWeight.w700)), align: Alignment.center),
               // Title + description
-              at(0.362, 0.25, 0.80, 0.38, Text(coupon['title'] as String? ?? '', style: st(16.5 * f, _ink, wt: FontWeight.w800))),
+              at(0.362, 0.25, 0.80, 0.38, Text(coupon['title'] as String? ?? '', style: st(16.5 * f, _ink, wt: FontWeight.w700))),
               at(0.362, 0.39, 0.80, 0.48, Text(sub, style: st(9.5 * f, _muted, wt: FontWeight.w500), maxLines: 1)),
               // Code (the copy button is part of the artwork)
-              at(0.385, 0.55, 0.632, 0.69, Text(code, style: st(13.5 * f, _ink, wt: FontWeight.w900).copyWith(letterSpacing: 1.2))),
+              at(0.385, 0.55, 0.632, 0.69, Text(code, style: st(13.5 * f, _ink, wt: FontWeight.w700).copyWith(letterSpacing: 1.2))),
               // Bottom row: validity and where it applies
               Positioned(
                 left: 0.045 * w,
@@ -197,7 +197,7 @@ class CouponCard extends StatelessWidget {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 0.03 * w, vertical: 0.012 * w),
                     decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(20)),
-                    child: Text('Use', style: st(11 * f, Colors.white, wt: FontWeight.w800)),
+                    child: Text('Use', style: st(11 * f, Colors.white, wt: FontWeight.w700)),
                   ),
                 ),
             ]),
@@ -266,9 +266,9 @@ class _CouponBannerState extends State<CouponBanner> {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('No offers right now', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 15)),
+                Text('No offers right now', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.medium)),
                 const SizedBox(height: 2),
-                Text('New coupons and festival offers will appear here.', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                Text('New coupons and festival offers will appear here.', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
               ]),
             ),
             if (widget.onViewAll != null) Icon(Icons.chevron_right_rounded, color: context.clr.txtMuted),
@@ -293,14 +293,16 @@ class _CouponBannerState extends State<CouponBanner> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Row(children: [
-            Text('🎟️ Offers for you', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.bold)),
-            const Spacer(),
+            Expanded(
+              child: Text('🎟️ Offers for you', maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.bold)),
+            ),
             if (widget.onViewAll != null)
               TextButton(
                 onPressed: widget.onViewAll,
                 style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8), minimumSize: const Size(0, 36)),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Text('View all coupons', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w600)),
+                  Text('View all coupons', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.body, fontWeight: FontWeight.w600)),
                   Icon(Icons.chevron_right_rounded, color: context.clr.accent, size: 18),
                 ]),
               ),
@@ -443,7 +445,7 @@ class _CouponFieldState extends State<CouponField> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text('Your coupons for ${couponWhere(widget.couponContext).toLowerCase()}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: ctx.clr.txtPrimary)),
+              child: Text('Your coupons for ${couponWhere(widget.couponContext).toLowerCase()}', style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.bold, color: ctx.clr.txtPrimary)),
             ),
             if (list.isEmpty)
               Padding(padding: const EdgeInsets.all(24), child: Text('No coupons available here right now.', style: TextStyle(color: ctx.clr.txtMuted)))
@@ -477,7 +479,7 @@ class _CouponFieldState extends State<CouponField> {
         child: Row(children: [
           Icon(Icons.local_offer_rounded, color: context.clr.success, size: 18),
           const SizedBox(width: 8),
-          Expanded(child: Text('${_applied!.code} applied · ${_applied!.summary}', style: TextStyle(color: context.clr.success, fontWeight: FontWeight.w600, fontSize: 13))),
+          Expanded(child: Text('${_applied!.code} applied · ${_applied!.summary}', style: TextStyle(color: context.clr.success, fontWeight: FontWeight.w600, fontSize: AppFontSize.secondary))),
           TextButton(onPressed: _remove, child: Text('Remove', style: TextStyle(color: context.clr.txtMuted))),
         ]),
       );

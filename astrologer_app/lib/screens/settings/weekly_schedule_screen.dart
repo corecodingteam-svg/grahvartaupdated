@@ -117,8 +117,8 @@ class _WeeklyScheduleScreenState extends State<WeeklyScheduleScreen> {
       decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Expanded(child: Text(WeeklySchedule.dayNames[day], style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w600))),
-          if (slots.isEmpty) Text('Not available', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+          Expanded(child: Text(WeeklySchedule.dayNames[day], style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w600))),
+          if (slots.isEmpty) Text('Not available', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
           PopupMenuButton<String>(
             icon: Icon(Icons.more_vert_rounded, color: context.clr.txtMuted),
             onSelected: (v) {
@@ -146,7 +146,7 @@ class _WeeklyScheduleScreenState extends State<WeeklyScheduleScreen> {
                   child: Row(children: [
                     Icon(Icons.schedule_rounded, size: 16, color: context.clr.accent),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(slots[i].text, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w500))),
+                    Expanded(child: Text(slots[i].text, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, fontWeight: FontWeight.w500))),
                     IconButton(
                       tooltip: 'Remove',
                       icon: Icon(Icons.close_rounded, size: 18, color: context.clr.txtMuted),
@@ -218,13 +218,13 @@ class _WeeklyScheduleScreenState extends State<WeeklyScheduleScreen> {
                         decoration: BoxDecoration(color: context.clr.surfaceLight, borderRadius: BorderRadius.circular(14), border: Border.all(color: context.clr.border)),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           Text('Set the times you are usually available (IST). Users see them on your profile, and while you are offline they see when you will be back.',
-                              style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5, height: 1.4)),
+                              style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.4)),
                           const SizedBox(height: 6),
                           Text('You still go online with the Online switch — requests can only reach you while the app is connected.',
-                              style: TextStyle(color: context.clr.txtMuted, fontSize: 12, height: 1.4)),
+                              style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption, height: 1.4)),
                           if (preview != null) ...[
                             const SizedBox(height: 8),
-                            Text('Users will see: "$preview"', style: TextStyle(color: context.clr.accentAlt, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                            Text('Users will see: "$preview"', style: TextStyle(color: context.clr.accentAlt, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
                           ],
                         ]),
                       ),

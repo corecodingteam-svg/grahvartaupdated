@@ -118,7 +118,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               child: Text('$unreadCount',
                   style: TextStyle(
                       color: context.clr.onAccent,
-                      fontSize: 11,
+                      fontSize: AppFontSize.micro,
                       fontWeight: FontWeight.bold)),
             ),
           ],
@@ -128,7 +128,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             TextButton(
                 onPressed: _markAllRead,
                 child: Text('Mark all read',
-                    style: TextStyle(color: context.clr.accent, fontSize: 12))),
+                    style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption))),
         ],
       ),
       body: _isLoading
@@ -196,7 +196,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     Text(n['title'] ?? '',
                                         style: TextStyle(
                                             color: context.clr.txtPrimary,
-                                            fontSize: 13,
+                                            fontSize: AppFontSize.secondary,
                                             fontWeight: isUnread
                                                 ? FontWeight.w600
                                                 : FontWeight.normal)),
@@ -205,7 +205,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                       Text(n['body'],
                                           style: TextStyle(
                                               color: context.clr.txtMuted,
-                                              fontSize: 12),
+                                              fontSize: AppFontSize.caption),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis),
                                     ],
@@ -213,7 +213,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     Text(_timeAgo(n['created_at'] ?? ''),
                                         style: TextStyle(
                                             color: context.clr.txtMuted,
-                                            fontSize: 10)),
+                                            fontSize: AppFontSize.micro)),
                                   ])),
                               if (isUnread)
                                 Container(

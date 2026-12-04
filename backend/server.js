@@ -130,6 +130,11 @@ cron.schedule('*/5 * * * *', async () => {
   await reconcileStaleOrders();
 });
 
+// Cron: astrologer coupon codes used in the store — record uses, pay commission on delivery (every 15 min)
+cron.schedule('*/15 * * * *', async () => {
+  await require('./src/utils/astrologerCoupons').syncStoreOrders();
+});
+
 // Cron: clear stale queued consultations every 10 minutes
 cron.schedule('*/10 * * * *', async () => {
   try {

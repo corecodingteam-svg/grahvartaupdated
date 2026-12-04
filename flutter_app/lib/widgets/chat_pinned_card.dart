@@ -95,7 +95,7 @@ class _ChatPinnedCardState extends State<ChatPinnedCard> {
           Row(children: [
             Icon(Icons.push_pin_rounded, size: 14, color: context.clr.txtMuted),
             const SizedBox(width: 4),
-            Expanded(child: Text('Recommended by your astrologer', style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5, fontWeight: FontWeight.w600))),
+            Expanded(child: Text('Recommended by your astrologer', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600))),
             IconButton(
               visualDensity: VisualDensity.compact,
               iconSize: 20,
@@ -134,8 +134,8 @@ class _ChatPinnedCardState extends State<ChatPinnedCard> {
           const SizedBox(width: 8),
           Flexible(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtPrimary, fontSize: 12.5, fontWeight: FontWeight.w700)),
-              Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w700)),
+              Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ]),
           ),
         ]),

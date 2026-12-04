@@ -46,9 +46,9 @@ class _InviteCard extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(context.s.inviteFriends, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: 15)),
+                  Text(context.s.inviteFriends, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: AppFontSize.medium)),
                   const SizedBox(height: 2),
-                  Text(context.s.inviteSubtitle, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                  Text(context.s.inviteSubtitle, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                 ]),
               ),
               Icon(Icons.share_rounded, color: accent),
@@ -107,14 +107,14 @@ class ProfileScreen extends StatelessWidget {
           children: [
             _buildAvatar(context, user, accentColor),
             const SizedBox(height: 16),
-            Text(user?.name ?? '', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textPrimary)),
+            Text(user?.name ?? '', style: TextStyle(fontSize: AppFontSize.heading, fontWeight: FontWeight.bold, color: textPrimary)),
             Text(user?.email ?? '', style: TextStyle(color: textSecondary)),
             const SizedBox(height: 8),
             if (user?.sunSign != null)
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(color: accentColor.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(20)),
-                child: Text('☀️ ${user!.sunSign} Sun', style: TextStyle(color: accentColor, fontSize: 13)),
+                child: Text('☀️ ${user!.sunSign} Sun', style: TextStyle(color: accentColor, fontSize: AppFontSize.secondary)),
               ),
             const SizedBox(height: 20),
             _InviteCard(name: user?.name),
@@ -161,11 +161,11 @@ class ProfileScreen extends StatelessWidget {
       leading: Icon(isDark ? Icons.dark_mode : Icons.light_mode, color: accentColor, size: 22),
       title: Text(
         isDark ? context.s.darkTheme : context.s.lightTheme,
-        style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 15),
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: AppFontSize.medium),
       ),
       subtitle: Text(
         isDark ? context.s.switchToLight : context.s.switchToDark,
-        style: TextStyle(color: textMuted, fontSize: 12),
+        style: TextStyle(color: textMuted, fontSize: AppFontSize.caption),
       ),
       trailing: Switch(
         value: isDark,
@@ -183,9 +183,9 @@ class ProfileScreen extends StatelessWidget {
     return ListTile(
       onTap: () => _showLanguagePicker(context, s, currentCode, accentColor, textMuted),
       leading: Icon(Icons.language, color: accentColor, size: 22),
-      title: Text(s.language, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: 15)),
+      title: Text(s.language, style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontSize: AppFontSize.medium)),
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        Text(currentLang['native']!, style: TextStyle(color: textMuted, fontSize: 13)),
+        Text(currentLang['native']!, style: TextStyle(color: textMuted, fontSize: AppFontSize.secondary)),
         const SizedBox(width: 4),
         Icon(Icons.chevron_right, color: textMuted, size: 18),
       ]),
@@ -218,7 +218,7 @@ class ProfileScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: Text(s.selectLanguage,
-                  style: TextStyle(color: textPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+                  style: TextStyle(color: textPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
             ),
             ...kSupportedLanguages.map((lang) {
               final isSelected = lang['code'] == currentCode;
@@ -231,11 +231,11 @@ class ProfileScreen extends StatelessWidget {
                 title: Text(lang['native']!,
                     style: TextStyle(
                       color: isSelected ? accentColor : textPrimary,
-                      fontSize: 16,
+                      fontSize: AppFontSize.large,
                       fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                     )),
                 subtitle: Text(lang['name']!,
-                    style: TextStyle(color: textMuted, fontSize: 12)),
+                    style: TextStyle(color: textMuted, fontSize: AppFontSize.caption)),
                 trailing: isSelected
                     ? Icon(Icons.check_circle, color: accentColor, size: 22)
                     : null,
@@ -274,7 +274,7 @@ class ProfileScreen extends StatelessWidget {
             child: Row(children: [
               Icon(Icons.privacy_tip_outlined, color: accentColor, size: 22),
               const SizedBox(width: 10),
-              Text('Privacy Policy', style: TextStyle(color: textPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+              Text('Privacy Policy', style: TextStyle(color: textPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
             ]),
           ),
           Divider(height: 1, color: borderColor),
@@ -311,7 +311,7 @@ class ProfileScreen extends StatelessWidget {
                   body: 'If you have any questions about this Privacy Policy or how we handle your data, please contact us at support@grahvarta.com or through the Help & Support section in the user.',
                 ),
                 const SizedBox(height: 8),
-                Text('Last updated: January 2025', style: TextStyle(color: textMuted, fontSize: 11)),
+                Text('Last updated: January 2025', style: TextStyle(color: textMuted, fontSize: AppFontSize.micro)),
               ],
             ),
           ),
@@ -343,7 +343,7 @@ class ProfileScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: TextStyle(color: textMuted, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1)),
+        Text(title, style: TextStyle(color: textMuted, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600, letterSpacing: 1)),
         const SizedBox(height: 8),
         // Material (not a decorated Container) so the tiles' tap ripple is visible
         Material(
@@ -363,8 +363,8 @@ class ProfileScreen extends StatelessWidget {
     return ListTile(
       onTap: onTap,
       leading: Icon(icon, color: iconColor, size: 22),
-      title: Text(title, style: TextStyle(color: textPrimary, fontSize: 15)),
-      subtitle: subtitle.isNotEmpty ? Text(subtitle, style: TextStyle(color: textMuted, fontSize: 12)) : null,
+      title: Text(title, style: TextStyle(color: textPrimary, fontSize: AppFontSize.medium)),
+      subtitle: subtitle.isNotEmpty ? Text(subtitle, style: TextStyle(color: textMuted, fontSize: AppFontSize.caption)) : null,
       trailing: trailing ?? Icon(Icons.chevron_right, color: textMuted, size: 18),
     );
   }
@@ -382,9 +382,9 @@ class _PolicySection extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: TextStyle(color: accentColor, fontSize: 14, fontWeight: FontWeight.w600)),
+        Text(title, style: TextStyle(color: accentColor, fontSize: AppFontSize.body, fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
-        Text(body, style: TextStyle(color: textSecondary, fontSize: 13, height: 1.6)),
+        Text(body, style: TextStyle(color: textSecondary, fontSize: AppFontSize.secondary, height: 1.6)),
       ]),
     );
   }

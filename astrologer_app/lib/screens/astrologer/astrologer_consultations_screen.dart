@@ -50,7 +50,7 @@ class _AstrologerConsultationsScreenState extends State<AstrologerConsultationsS
           return Scaffold(
             appBar: AppBar(
               backgroundColor: context.clr.surface,
-              title: Text('Consultations', style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+              title: Text('Consultations', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
               actions: [
                 IconButton(
                   icon: Icon(Icons.refresh_rounded, color: context.clr.txtPrimary),
@@ -62,7 +62,7 @@ class _AstrologerConsultationsScreenState extends State<AstrologerConsultationsS
                 indicatorColor: context.clr.accent,
                 labelColor: context.clr.accent,
                 unselectedLabelColor: context.clr.txtMuted,
-                labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                labelStyle: const TextStyle(fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600),
                 tabs: [
                   Tab(text: 'Active (${state.active.length})'),
                   const Tab(text: 'Completed'),
@@ -127,7 +127,7 @@ class _AstrologerConsultationsScreenState extends State<AstrologerConsultationsS
           children: [
             Icon(Icons.history_rounded, color: context.clr.txtMuted, size: 48),
             const SizedBox(height: 12),
-            Text('No consultations', style: TextStyle(color: context.clr.txtMuted, fontSize: 14)),
+            Text('No consultations', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.body)),
           ],
         ),
       );
@@ -178,7 +178,7 @@ class _AstrologerConsultationsScreenState extends State<AstrologerConsultationsS
                   backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl) : null,
                   child: avatarUrl == null
                       ? Text(userName[0].toUpperCase(),
-                          style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: 18))
+                          style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: AppFontSize.subsection))
                       : null,
                 ),
                 if (isOnline)
@@ -204,7 +204,7 @@ class _AstrologerConsultationsScreenState extends State<AstrologerConsultationsS
                     children: [
                       Expanded(
                         child: Text(userName,
-                          style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w600)),
+                          style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, fontWeight: FontWeight.w600)),
                       ),
                       _statusBadge(context, status),
                     ],
@@ -215,13 +215,13 @@ class _AstrologerConsultationsScreenState extends State<AstrologerConsultationsS
                       _typeIcon(context, type),
                       const SizedBox(width: 4),
                       Text(_typeLabel(type),
-                        style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+                        style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
                       const SizedBox(width: 8),
                       if (durationSec > 0) ...[
                         Icon(Icons.access_time, color: context.clr.txtMuted, size: 12),
                         const SizedBox(width: 2),
                         Text(_formatDuration(durationSec as int),
-                          style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                          style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                         const SizedBox(width: 8),
                       ],
                     ],
@@ -230,10 +230,10 @@ class _AstrologerConsultationsScreenState extends State<AstrologerConsultationsS
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(createdAt, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+                      Text(createdAt, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
                       if (amount > 0)
                         Text('₹${amount.toStringAsFixed(0)}',
-                          style: TextStyle(color: context.clr.success, fontSize: 13, fontWeight: FontWeight.bold)),
+                          style: TextStyle(color: context.clr.success, fontSize: AppFontSize.secondary, fontWeight: FontWeight.bold)),
                     ],
                   ),
                 ],
@@ -295,7 +295,7 @@ class _AstrologerConsultationsScreenState extends State<AstrologerConsultationsS
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: color.withValues(alpha: 0.4)),
       ),
-      child: Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w600)),
+      child: Text(label, style: TextStyle(color: color, fontSize: AppFontSize.micro, fontWeight: FontWeight.w600)),
     );
   }
 

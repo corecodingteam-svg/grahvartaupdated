@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
+import '../../services/payment_report.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_shimmer.dart';
-import 'astrologer_earnings_screen.dart';
+import 'my_coupon_screen.dart';
 import 'performance_screen.dart';
 
 /// "Earnings" bottom tab: today / this week / this month or any date range — total, breakdown by
@@ -30,11 +33,67 @@ class _EarningsTabScreenState extends State<EarningsTabScreen> {
   Map<String, dynamic>? _data;
   String? _error;
   bool _loading = false;
+  Map<String, dynamic>? _affiliate; // coupon code commission (pooja + store)
 
   @override
   void initState() {
     super.initState();
     _load();
+    _loadAffiliate();
+  }
+
+  Future<void> _loadAffiliate() async {
+    try {
+      final d = await ApiService.getMyCoupon();
+      if (mounted) setState(() => _affiliate = d);
+    } catch (_) {/* card stays hidden */}
+  }
+
+  Future<void> _openAffiliate() async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => const MyCouponScreen()));
+    _loadAffiliate();
+  }
+
+  /// Affiliate earnings: commission from users who used this astrologer's coupon code.
+  Widget _affiliateCard() {
+    final a = _affiliate;
+    if (a == null) return const SizedBox.shrink();
+    final t = Map<String, dynamic>.from((a['totals'] as Map?) ?? const {});
+    Widget figure(String label, String value) => Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(value, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w700)),
+            Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
+          ]),
+        );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: _openAffiliate,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.confirmation_number_rounded, color: Color(0xFFF57C00)),
+              const SizedBox(width: 8),
+              Expanded(child: Text('Affiliate earnings', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600))),
+              Text('Details', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
+              Icon(Icons.chevron_right_rounded, color: context.clr.accent),
+            ]),
+            const SizedBox(height: 4),
+            Text('From pooja bookings and store orders made with your coupon code ${a['code']}',
+                style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
+            const SizedBox(height: 12),
+            Row(children: [
+              figure('Earned', _rs((t['earned'] as num?) ?? 0)),
+              figure('Pending', _rs((t['pending'] as num?) ?? 0)),
+              figure('Times used', '${t['uses'] ?? 0}'),
+            ]),
+          ]),
+        ),
+      ),
+    );
   }
 
   DateTime get _todayIst => DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30));
@@ -61,14 +120,80 @@ class _EarningsTabScreenState extends State<EarningsTabScreen> {
     }
   }
 
+  /// Compact date-range chooser: a small bottom sheet with quick presets and From / To rows
+  /// that each open the small calendar dialog (instead of the full-screen range picker).
   Future<void> _pickRange() async {
     final t = DateTime(_todayIst.year, _todayIst.month, _todayIst.day);
-    final picked = await showDateRangePicker(
+    final first = DateTime(2024, 1, 1);
+    var from = _custom?.start ?? t.subtract(const Duration(days: 29));
+    var to = _custom?.end ?? t;
+    final lastMonthEnd = DateTime(t.year, t.month, 1).subtract(const Duration(days: 1));
+    final presets = <(String, DateTimeRange)>[
+      ('Last 7 days', DateTimeRange(start: t.subtract(const Duration(days: 6)), end: t)),
+      ('Last 30 days', DateTimeRange(start: t.subtract(const Duration(days: 29)), end: t)),
+      ('Last month', DateTimeRange(start: DateTime(lastMonthEnd.year, lastMonthEnd.month, 1), end: lastMonthEnd)),
+    ];
+
+    final picked = await showModalBottomSheet<DateTimeRange>(
       context: context,
-      firstDate: DateTime(2024, 1, 1),
-      lastDate: t,
-      initialDateRange: _custom ?? DateTimeRange(start: t.subtract(const Duration(days: 29)), end: t),
-      helpText: 'Choose dates',
+      backgroundColor: context.clr.card,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (sheet) => StatefulBuilder(builder: (sheet, setSheet) {
+        Future<void> pickDay(bool isFrom) async {
+          final d = await showDatePicker(
+            context: sheet,
+            firstDate: isFrom ? first : from,
+            lastDate: isFrom ? to : t,
+            initialDate: isFrom ? from : to,
+            helpText: isFrom ? 'From' : 'To',
+          );
+          if (d != null) setSheet(() => isFrom ? from = d : to = d);
+        }
+
+        Widget dateRow(String label, DateTime d, bool isFrom) => Expanded(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => pickDay(isFrom),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: context.clr.border)),
+                  child: Row(children: [
+                    Icon(Icons.calendar_today_rounded, size: 16, color: context.clr.accent),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
+                        Text('${_short(d)} ${d.year}', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, fontWeight: FontWeight.w600)),
+                      ]),
+                    ),
+                  ]),
+                ),
+              ),
+            );
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: context.clr.border, borderRadius: BorderRadius.circular(4)))),
+              const SizedBox(height: 14),
+              Text('Date range', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 12),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final (label, r) in presets)
+                  ActionChip(label: Text(label), onPressed: () => Navigator.pop(sheet, r)),
+              ]),
+              const SizedBox(height: 14),
+              Row(children: [dateRow('From', from, true), const SizedBox(width: 10), dateRow('To', to, false)]),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(onPressed: () => Navigator.pop(sheet, DateTimeRange(start: from, end: to)), child: const Text('Show earnings')),
+              ),
+            ]),
+          ),
+        );
+      }),
     );
     if (picked == null) return;
     if (picked.end.difference(picked.start).inDays > 366) {
@@ -104,7 +229,7 @@ class _EarningsTabScreenState extends State<EarningsTabScreen> {
         title: Text('Estimated Earnings', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700)),
       ),
       body: RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: () async { _loadAffiliate(); await _load(); },
         child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 120), children: [
           _periodPicker(),
           const SizedBox(height: 14),
@@ -125,7 +250,7 @@ class _EarningsTabScreenState extends State<EarningsTabScreen> {
           selected: _period == p,
           showCheckmark: false,
           selectedColor: context.clr.accent,
-          labelStyle: TextStyle(color: _period == p ? Colors.black : context.clr.txtPrimary, fontWeight: FontWeight.w600),
+          labelStyle: TextStyle(color: _period == p ? Colors.white : context.clr.txtPrimary, fontWeight: FontWeight.w600),
           onSelected: (_) {
             if (p == _Period.custom) {
               _pickRange();
@@ -145,12 +270,12 @@ class _EarningsTabScreenState extends State<EarningsTabScreen> {
         chip('This month', _Period.month),
         const SizedBox(width: 8),
         ChoiceChip(
-          avatar: Icon(Icons.date_range_rounded, size: 18, color: _period == _Period.custom ? Colors.black : context.clr.txtSecondary),
+          avatar: Icon(Icons.date_range_rounded, size: 18, color: _period == _Period.custom ? Colors.white : context.clr.txtSecondary),
           label: Text(_period == _Period.custom ? _rangeLabel : 'Date range'),
           selected: _period == _Period.custom,
           showCheckmark: false,
           selectedColor: context.clr.accent,
-          labelStyle: TextStyle(color: _period == _Period.custom ? Colors.black : context.clr.txtPrimary, fontWeight: FontWeight.w600),
+          labelStyle: TextStyle(color: _period == _Period.custom ? Colors.white : context.clr.txtPrimary, fontWeight: FontWeight.w600),
           onSelected: (_) => _pickRange(),
         ),
       ]),
@@ -176,16 +301,16 @@ class _EarningsTabScreenState extends State<EarningsTabScreen> {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 15.5, fontWeight: FontWeight.w600)),
+              Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
-              Text(sub, style: TextStyle(color: context.clr.txtMuted, fontSize: 12.5)),
+              Text(sub, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
             ]),
           ),
           Container(
             constraints: const BoxConstraints(minWidth: 104),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(8)),
-            child: Text(_rs(amount), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
+            child: Text(_rs(amount), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: AppFontSize.medium)),
           ),
         ]),
       );
@@ -212,10 +337,10 @@ class _EarningsTabScreenState extends State<EarningsTabScreen> {
               padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
               decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: context.clr.border)),
               child: Column(children: [
-                Text(p[0], style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                Text(p[0], style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                 const SizedBox(height: 4),
-                FittedBox(child: Text(_rs((periods[p[1]] as Map)['earned'] as num), style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w800, fontSize: 17))),
-                Text('${(periods[p[1]] as Map)['sessions']} sessions', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+                FittedBox(child: Text(_rs((periods[p[1]] as Map)['earned'] as num), style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: AppFontSize.subsection))),
+                Text('${(periods[p[1]] as Map)['sessions']} sessions', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
               ]),
             ),
           ),
@@ -241,15 +366,17 @@ class _EarningsTabScreenState extends State<EarningsTabScreen> {
       const SizedBox(height: 12),
       _group([
         _link(Icons.receipt_long_rounded, _blue, 'Varta Earnings', 'Every session in $_rangeLabel'.replaceFirst('in Today', 'today'), () => _openSessions(range)),
-        _link(Icons.account_balance_wallet_rounded, const Color(0xFFE53935), 'Payment Report', 'Wallet balance, payouts and transactions',
-            () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AstrologerEarningsScreen()))),
+        _link(Icons.account_balance_wallet_rounded, const Color(0xFFE53935), 'Payment Report', 'Download a PDF for $_rangeLabel'.replaceFirst('for Today', 'for today'),
+            () => _downloadReport(range), trailing: _downloading ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)) : null,
+            trailingIcon: Icons.download_rounded),
         _link(Icons.insights_rounded, _green, 'Performance', 'Requests, answer rate, ratings and busy hours',
             () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PerformanceScreen()))),
       ]),
+      _affiliateCard(),
       Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Text('Lifetime earnings: ${_rs((periods['lifetime'] as Map)['earned'] as num)}. Figures are your share after the platform fee, in India time.',
-            textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5)),
+            textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
       ),
     ]);
   }
@@ -259,9 +386,9 @@ class _EarningsTabScreenState extends State<EarningsTabScreen> {
     final minutes = b.values.fold<num>(0, (t, v) => t + ((v as Map)['minutes'] as num? ?? 0));
     Widget stat(String label, String value) => Expanded(
           child: Column(children: [
-            Text(value, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w800, fontSize: 16)),
+            Text(value, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: AppFontSize.large)),
             const SizedBox(height: 2),
-            Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5)),
+            Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
           ]),
         );
     return Container(
@@ -307,15 +434,15 @@ class _EarningsTabScreenState extends State<EarningsTabScreen> {
           }),
         ),
         Row(children: [
-          Text('${(daily.first as Map)['day']}'.substring(5), style: TextStyle(color: context.clr.txtMuted, fontSize: 10.5)),
+          Text('${(daily.first as Map)['day']}'.substring(5), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
           const Spacer(),
-          Text('${(daily.last as Map)['day']}'.substring(5), style: TextStyle(color: context.clr.txtMuted, fontSize: 10.5)),
+          Text('${(daily.last as Map)['day']}'.substring(5), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
         ]),
       ]),
     );
   }
 
-  Widget _link(IconData icon, Color color, String title, String sub, VoidCallback onTap) => InkWell(
+  Widget _link(IconData icon, Color color, String title, String sub, VoidCallback onTap, {Widget? trailing, IconData trailingIcon = Icons.chevron_right_rounded}) => InkWell(
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 14),
@@ -328,14 +455,48 @@ class _EarningsTabScreenState extends State<EarningsTabScreen> {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 15.5, fontWeight: FontWeight.w600)),
-                Text(sub, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
+                Text(sub, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
               ]),
             ),
-            Icon(Icons.chevron_right_rounded, color: context.clr.txtMuted, size: 28),
+            trailing ?? Icon(trailingIcon, color: context.clr.txtMuted, size: trailingIcon == Icons.chevron_right_rounded ? 28 : 24),
           ]),
         ),
       );
+
+  bool _downloading = false;
+
+  /// Payment Report: builds a PDF for the selected period and saves it on the phone.
+  Future<void> _downloadReport(Map<String, dynamic> range) async {
+    if (_downloading) return;
+    setState(() => _downloading = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final name = context.read<AuthProvider>().user?.name ?? 'Astrologer';
+    final r = _range;
+    try {
+      final wallet = await ApiService.getAstrologerWallet().catchError((_) => <String, dynamic>{});
+      final bytes = await PaymentReport.build(
+        astrologerName: name,
+        from: r.start,
+        to: r.end,
+        periodLabel: _rangeLabel,
+        range: range,
+        wallet: Map<String, dynamic>.from((wallet['data'] as Map?) ?? wallet),
+      );
+      final ref = await DeviceDownloads.save(PaymentReport.fileName(r.start, r.end), bytes);
+      messenger.showSnackBar(SnackBar(
+        content: Text('Payment Report saved to ${DeviceDownloads.savedWhere}'),
+        persist: false,
+        duration: const Duration(seconds: 5),
+        action: SnackBarAction(label: 'Open', onPressed: () => DeviceDownloads.open(ref)),
+      ));
+      await DeviceDownloads.open(ref);
+    } catch (e) {
+      messenger.showSnackBar(const SnackBar(content: Text('Could not save the Payment Report. Please try again.')));
+    } finally {
+      if (mounted) setState(() => _downloading = false);
+    }
+  }
 
   void _openSessions(Map<String, dynamic> range) {
     final items = (range['items'] as List?) ?? const [];
@@ -359,8 +520,8 @@ class _EarningsTabScreenState extends State<EarningsTabScreen> {
                       title: Text('${it['user_name']} · $t${it['booked'] == true ? ' (booked)' : ''}', style: TextStyle(color: context.clr.txtPrimary)),
                       subtitle: Text(
                           '${when == null ? '' : '${_short(when)}, ${when.hour.toString().padLeft(2, '0')}:${when.minute.toString().padLeft(2, '0')}'} · $mins min',
-                          style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
-                      trailing: Text(_rs(it['earned'] as num), style: TextStyle(color: context.clr.success, fontWeight: FontWeight.w800)),
+                          style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
+                      trailing: Text(_rs(it['earned'] as num), style: TextStyle(color: context.clr.success, fontWeight: FontWeight.w700)),
                     );
                   },
                 ),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 
 /// Shared look for the sign-in and password-reset screens (warm cream page, large logo,
@@ -105,10 +104,10 @@ class AuthHeader extends StatelessWidget {
           if (accentTitle.isNotEmpty) TextSpan(text: ' $accentTitle', style: TextStyle(color: accent)),
         ]),
         textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, height: 1.15),
+        style: const TextStyle(fontSize: AppFontSize.display, fontWeight: FontWeight.w700, height: 1.2),
       ),
       const SizedBox(height: 8),
-      Text(subtitle, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtSecondary, fontSize: 15.5)),
+      Text(subtitle, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.large)),
       const SizedBox(height: 14),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 40),
@@ -162,11 +161,11 @@ class AuthField extends StatelessWidget {
       textInputAction: textInputAction,
       onFieldSubmitted: onSubmitted,
       maxLength: maxLength,
-      style: TextStyle(color: context.clr.txtPrimary, fontSize: 16),
+      style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large),
       decoration: InputDecoration(
         hintText: hint,
         counterText: '',
-        hintStyle: TextStyle(color: context.clr.txtMuted, fontSize: 16),
+        hintStyle: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.large),
         filled: true,
         fillColor: context.clr.surface.withValues(alpha: 0.65),
         contentPadding: const EdgeInsets.symmetric(vertical: 20, horizontal: 18),
@@ -228,7 +227,7 @@ class AuthErrorBox extends StatelessWidget {
         child: Row(children: [
           Icon(Icons.error_outline, color: context.clr.error, size: 18),
           const SizedBox(width: 8),
-          Expanded(child: Text(message, style: TextStyle(color: context.clr.error, fontSize: 13))),
+          Expanded(child: Text(message, style: TextStyle(color: context.clr.error, fontSize: AppFontSize.secondary))),
         ]),
       );
 }
@@ -240,8 +239,10 @@ class _Tagline extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final w = box.maxWidth;
-        final style = GoogleFonts.poppins(
-          fontWeight: FontWeight.w600,
+        // Sized to the artwork it sits on (not the text scale), and shrinks to fit
+        final style = TextStyle(
+          fontFamily: AppFonts.tagline,
+          fontWeight: AppFontWeight.semiBold,
           fontSize: w * 0.052,
           height: 1.2,
           color: const Color(0xFF4A2A14),

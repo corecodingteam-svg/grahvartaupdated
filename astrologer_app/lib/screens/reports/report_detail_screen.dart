@@ -127,10 +127,10 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(unlock.reportName,
-                style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 18),
+                style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.subsection),
                 overflow: TextOverflow.ellipsis),
             Text('For ${unlock.personLabel}',
-                style: TextStyle(color: context.clr.accent, fontSize: 12)),
+                style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption)),
           ],
         ),
       ),
@@ -155,15 +155,15 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(unlock.reportName,
-                          style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
+                          style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.subsection)),
                       const SizedBox(height: 4),
-                      Text(unlock.category, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                      Text(unlock.category, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                       const SizedBox(height: 4),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
                         child: Text('For ${unlock.personLabel}',
-                            style: TextStyle(color: context.clr.accent, fontSize: 12, fontWeight: FontWeight.w600)),
+                            style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
                       ),
                     ]),
                   ),
@@ -217,7 +217,7 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
-        child: Text(_cleanMarkdown(content), style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, height: 1.7)),
+        child: Text(_cleanMarkdown(content), style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, height: 1.7)),
       );
     }
 
@@ -238,12 +238,12 @@ class _ReportDetailScreenState extends State<ReportDetailScreen> {
                 Row(children: [
                   Container(width: 4, height: 16, decoration: BoxDecoration(color: context.clr.accent, borderRadius: BorderRadius.circular(2))),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(title, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: 14))),
+                  Expanded(child: Text(title, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: AppFontSize.body))),
                 ]),
                 const SizedBox(height: 10),
               ],
               if (body.isNotEmpty)
-                Text(body, style: TextStyle(color: context.clr.txtPrimary, fontSize: 13, height: 1.7)),
+                Text(body, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary, height: 1.7)),
             ],
           ),
         );
@@ -333,7 +333,7 @@ class _InlineRatingDialogState extends State<_InlineRatingDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text('Rate this Report', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold)),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('How useful was this report?', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+        Text('How useful was this report?', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
         const SizedBox(height: 16),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(5, (i) => GestureDetector(
           onTap: () => setState(() => _rating = i + 1),

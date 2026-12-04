@@ -142,7 +142,7 @@ class _BirthDetailsFormState extends State<BirthDetailsForm> {
     final dobText = c.dob == null ? null : '${c.dob!.day} ${months[c.dob!.month]} ${c.dob!.year}${c.age != null ? '  ·  Age ${c.age}' : ''}';
     final located = c.placeHit != null && c.placeHit!['label'] == c.place;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(widget.title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
+      Text(widget.title, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w700)),
       const SizedBox(height: 10),
       TextField(
         controller: _name,
@@ -168,7 +168,7 @@ class _BirthDetailsFormState extends State<BirthDetailsForm> {
         const SizedBox(width: 8),
         Column(children: [
           Checkbox(value: c.timeUnknown, onChanged: (v) => setState(() { c.timeUnknown = v ?? false; if (c.timeUnknown) c.tob = null; })),
-          Text("I don't know", style: TextStyle(color: context.clr.txtMuted, fontSize: 10)),
+          Text("I don't know", style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
         ]),
       ]),
       const SizedBox(height: 10),
@@ -196,7 +196,7 @@ class _BirthDetailsFormState extends State<BirthDetailsForm> {
               ListTile(
                 dense: true,
                 leading: Icon(Icons.place, color: context.clr.accent, size: 18),
-                title: Text(h['label'] as String? ?? h['name'] as String? ?? '', style: TextStyle(color: context.clr.txtPrimary, fontSize: 13)),
+                title: Text(h['label'] as String? ?? h['name'] as String? ?? '', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary)),
                 onTap: () {
                   final label = h['label'] as String? ?? h['name'] as String;
                   setState(() {
@@ -213,7 +213,7 @@ class _BirthDetailsFormState extends State<BirthDetailsForm> {
       if (!located && c.place.trim().isNotEmpty && _hits.isEmpty && !_searching)
         Padding(
           padding: const EdgeInsets.only(top: 4),
-          child: Text('Pick the place from the list so the astrologer can open your full kundli.', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+          child: Text('Pick the place from the list so the astrologer can open your full kundli.', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
         ),
     ]);
   }

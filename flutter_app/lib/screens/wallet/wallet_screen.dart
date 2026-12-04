@@ -177,12 +177,12 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
           padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(ctx).viewInsets.bottom + 30),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Text(ctx.s.addMoneyToWallet, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.clr.txtPrimary))),
+              Expanded(child: Text(ctx.s.addMoneyToWallet, style: TextStyle(fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold, color: context.clr.txtPrimary))),
               IconButton(icon: Icon(Icons.close, color: context.clr.txtMuted), onPressed: () => Navigator.pop(ctx)),
             ]),
             if (_offers.isNotEmpty) ...[
               const SizedBox(height: 4),
-              Text('Select an offer', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+              Text('Select an offer', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
               const SizedBox(height: 12),
               Wrap(spacing: 10, runSpacing: 10, children: _offers.map((offer) {
                 final isSelected = selectedAmount == offer.amount;
@@ -196,8 +196,8 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                       border: Border.all(color: isSelected ? context.clr.accent : context.clr.border, width: isSelected ? 1.5 : 1),
                     ),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text('Pay ₹${offer.amount.toInt()}', style: TextStyle(color: isSelected ? context.clr.accent : context.clr.txtSecondary, fontWeight: FontWeight.w600, fontSize: 13)),
-                      Text('Get ₹${offer.walletCredit.toInt()} 🎁', style: TextStyle(color: isSelected ? context.clr.success : context.clr.txtMuted, fontSize: 11)),
+                      Text('Pay ₹${offer.amount.toInt()}', style: TextStyle(color: isSelected ? context.clr.accent : context.clr.txtSecondary, fontWeight: FontWeight.w600, fontSize: AppFontSize.secondary)),
+                      Text('Get ₹${offer.walletCredit.toInt()} 🎁', style: TextStyle(color: isSelected ? context.clr.success : context.clr.txtMuted, fontSize: AppFontSize.micro)),
                     ]),
                   ),
                 );
@@ -217,9 +217,9 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(color: context.clr.success.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
                 child: Row(children: [
-                  const Text('🎁', style: TextStyle(fontSize: 14)),
+                  const Text('🎁', style: TextStyle(fontSize: AppFontSize.body)),
                   const SizedBox(width: 8),
-                  Text('You get ₹${selectedOffer.bonusAmount.toInt()} extra bonus!', style: TextStyle(color: context.clr.success, fontSize: 12, fontWeight: FontWeight.w600)),
+                  Text('You get ₹${selectedOffer.bonusAmount.toInt()} extra bonus!', style: TextStyle(color: context.clr.success, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
                 ]),
               ),
             ],
@@ -235,7 +235,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Icon(Icons.lock, size: 12, color: context.clr.txtMuted),
               const SizedBox(width: 4),
-              Text(context.s.securedByRazorpay, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text(context.s.securedByRazorpay, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ]),
           ]),
         );
@@ -283,7 +283,7 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
                 bonusAmount > 0
                     ? '₹${walletCredit.toStringAsFixed(0)} will be credited (₹${amount.toStringAsFixed(0)} + ₹${bonusAmount.toStringAsFixed(0)} bonus).'
                     : '₹${amount.toStringAsFixed(0)} will be credited to your wallet.',
-                style: TextStyle(color: context.clr.txtMuted, fontSize: 11),
+                style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro),
               )),
             ]),
           ),
@@ -304,8 +304,8 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
   Widget _payRow(String label, String value, Color valueColor, {bool bold = false}) => Row(
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
     children: [
-      Text(label, style: TextStyle(color: context.clr.txtSecondary, fontSize: 14)),
-      Text(value, style: TextStyle(color: valueColor, fontSize: 14, fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+      Text(label, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.body)),
+      Text(value, style: TextStyle(color: valueColor, fontSize: AppFontSize.body, fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
     ],
   );
 
@@ -383,9 +383,9 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
             border: Border.all(color: context.clr.accent.withValues(alpha: 0.3)),
           ),
           child: Column(children: [
-            Text(context.s.availableBalance, style: TextStyle(color: context.clr.txtSecondary, fontSize: 14)),
+            Text(context.s.availableBalance, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.body)),
             const SizedBox(height: 8),
-            Text(_wallet == null ? '—' : '₹${_wallet!.balance.toStringAsFixed(2)}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 36, fontWeight: FontWeight.bold)),
+            Text(_wallet == null ? '—' : '₹${_wallet!.balance.toStringAsFixed(2)}', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.price, fontWeight: FontWeight.bold)),
             const SizedBox(height: 20),
             Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
               _statCol(context.s.totalAdded, _wallet == null ? '—' : '₹${_wallet!.totalAdded.toStringAsFixed(0)}', context.clr.success),
@@ -397,14 +397,17 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
         const SizedBox(height: 20),
 
         // Recharge offers
-        Align(alignment: Alignment.centerLeft, child: Text(context.s.quickAdd, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: context.clr.txtPrimary))),
+        Align(alignment: Alignment.centerLeft, child: Text(context.s.quickAdd, style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.w600, color: context.clr.txtPrimary))),
         const SizedBox(height: 12),
-        GridView.count(
+        GridView(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 2,
-          mainAxisSpacing: 10, crossAxisSpacing: 10,
-          childAspectRatio: 2.4,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 10, crossAxisSpacing: 10,
+            // padding + amount line + "Get ₹…" line, growing with the text size
+            mainAxisExtent: 28 + MediaQuery.textScalerOf(context).scale(AppFontSize.large) * 1.5 + MediaQuery.textScalerOf(context).scale(AppFontSize.caption) * 1.5,
+          ),
           children: _offers.map((offer) => GestureDetector(
             onTap: () => _confirmAndPay(offer.amount),
             child: Container(
@@ -412,14 +415,14 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               child: Stack(children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Text('₹${offer.amount.toInt()}', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: 16)),
-                  Text('Get ₹${offer.walletCredit.toInt()}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+                  Text('₹${offer.amount.toInt()}', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: AppFontSize.large)),
+                  Text('Get ₹${offer.walletCredit.toInt()}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
                 ]),
                 if (offer.bonusPercent > 0)
                   Positioned(top: 0, right: 0, child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(color: context.clr.success, borderRadius: BorderRadius.circular(6)),
-                    child: Text('+${offer.bonusPercent}%', style: TextStyle(color: context.clr.onAccent, fontSize: 9, fontWeight: FontWeight.bold)),
+                    child: Text('+${offer.bonusPercent}%', style: TextStyle(color: context.clr.onAccent, fontSize: AppFontSize.micro, fontWeight: FontWeight.bold)),
                   )),
               ]),
             ),
@@ -436,10 +439,10 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
 
         const SizedBox(height: 20),
         // Payment methods
-        Align(alignment: Alignment.centerLeft, child: Text(context.s.acceptedPayments, style: TextStyle(fontSize: 14, color: context.clr.txtMuted))),
+        Align(alignment: Alignment.centerLeft, child: Text(context.s.acceptedPayments, style: TextStyle(fontSize: AppFontSize.body, color: context.clr.txtMuted))),
         const SizedBox(height: 10),
         Wrap(spacing: 8, children: ['UPI', 'Debit Card', 'Credit Card', 'Net Banking', 'Wallet'].map((m) => Chip(
-          label: Text(m, style: TextStyle(color: context.clr.txtSecondary, fontSize: 11)),
+          label: Text(m, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.micro)),
           backgroundColor: context.clr.card,
           side: BorderSide(color: context.clr.border),
         )).toList()),
@@ -448,9 +451,9 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
   }
 
   Widget _statCol(String label, String value, Color color) => Column(children: [
-    Text(value, style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.bold)),
+    Text(value, style: TextStyle(color: color, fontSize: AppFontSize.large, fontWeight: FontWeight.bold)),
     const SizedBox(height: 4),
-    Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+    Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
   ]);
 
   Widget _buildTransactionsTab() {
@@ -483,12 +486,12 @@ class _WalletScreenState extends State<WalletScreen> with SingleTickerProviderSt
             ),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(tx.description, style: TextStyle(color: context.clr.txtPrimary, fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis),
+              Text(tx.description, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary), maxLines: 2, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 3),
-              Text(_formatDate(tx.createdAt), style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text(_formatDate(tx.createdAt), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ])),
             const SizedBox(width: 8),
-            Text('${isCredit ? '+' : '-'}₹${tx.amount.toStringAsFixed(0)}', style: TextStyle(color: isCredit ? context.clr.success : context.clr.error, fontSize: 15, fontWeight: FontWeight.bold)),
+            Text('${isCredit ? '+' : '-'}₹${tx.amount.toStringAsFixed(0)}', style: TextStyle(color: isCredit ? context.clr.success : context.clr.error, fontSize: AppFontSize.medium, fontWeight: FontWeight.bold)),
           ]),
         );
       },

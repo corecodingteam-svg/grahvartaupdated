@@ -1090,7 +1090,7 @@ exports.updateAstrologerProfile = async (req, res) => {
         }
         if (field === 'referral_code') {
           v = (v || '').toUpperCase();
-          if (!/^[A-Z0-9]{4,16}$/.test(v)) throw new Error('Referral code must be 4–16 letters or numbers');
+          if (!/^[A-Z0-9]{4,16}$/.test(v)) throw new Error('Coupon code must be 4–16 letters or numbers');
         }
         if (sameValue(before[field], v)) continue;
         changes[field] = { from: before[field], to: v };
@@ -1101,6 +1101,10 @@ exports.updateAstrologerProfile = async (req, res) => {
     }
 
     if (!astroSets.length && !userSets.length) return res.json({ success: true, message: 'No changes', data: before });
+    if (changes.referral_code) {
+      const clash = await client.query('SELECT 1 FROM coupons WHERE UPPER(code) = $1', [changes.referral_code.to]);
+      if (clash.rows.length) return res.status(409).json({ success: false, message: 'A coupon with this code already exists. Choose another code.' });
+    }
 
     await client.query('BEGIN');
     if (astroSets.length) {
@@ -1132,7 +1136,7 @@ exports.updateAstrologerProfile = async (req, res) => {
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     if (err.code === '23505') {
-      const msg = /referral/.test(err.constraint || '') ? 'That referral code is already used by another account' : 'That email is already used by another account';
+      const msg = /referral/.test(err.constraint || '') ? 'That coupon code is already used by another account' : 'That email is already used by another account';
       return res.status(409).json({ success: false, message: msg });
     }
     console.error('updateAstrologerProfile error:', err);

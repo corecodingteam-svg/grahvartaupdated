@@ -35,13 +35,13 @@ class RoleSelectionScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 Text(
                   'Welcome to Grahvarta',
-                  style: TextStyle(color: context.clr.txtPrimary, fontSize: 28, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.display, fontWeight: FontWeight.bold),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 10),
                 Text(
                   'Sign in to explore your cosmic journey',
-                  style: TextStyle(color: context.clr.txtSecondary, fontSize: 16),
+                  style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.large),
                   textAlign: TextAlign.center,
                 ),
                 const Spacer(),
@@ -107,9 +107,9 @@ class _RoleCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 17, fontWeight: FontWeight.bold)),
+                  Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
-                  Text(subtitle, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, height: 1.4)),
+                  Text(subtitle, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.4)),
                 ],
               ),
             ),

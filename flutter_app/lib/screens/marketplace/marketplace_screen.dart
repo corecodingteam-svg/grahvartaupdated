@@ -70,18 +70,18 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
                 const SizedBox(height: 80),
                 Icon(Icons.error_outline, size: 64, color: context.clr.error),
                 const SizedBox(height: 16),
-                Text('Could not load astrologers', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
+                Text('Could not load astrologers', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
-                Text('Pull down to retry', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+                Text('Pull down to retry', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
               ]))
             else if (loaded != null && loaded.astrologers.isEmpty)
               SliverToBoxAdapter(child: Column(children: [
                 const SizedBox(height: 80),
                 Icon(Icons.search_off_rounded, size: 64, color: context.clr.txtMuted),
                 const SizedBox(height: 16),
-                Text('No astrologers found', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
+                Text('No astrologers found', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
-                Text('Try changing your filters or check back later', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+                Text('Try changing your filters or check back later', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
               ]))
             else
               SliverPadding(
@@ -169,9 +169,9 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
       child: Row(children: [
         const SizedBox(width: 48),
         Expanded(child: Column(children: [
-          Text(context.s.talkToAstrologers, textAlign: TextAlign.center, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+          Text(context.s.chatAndCalls, textAlign: TextAlign.center, style: TextStyle(fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
           const SizedBox(height: 2),
-          Text('$onlineCount online now', textAlign: TextAlign.center, style: TextStyle(color: context.clr.accent, fontSize: 13)),
+          Text('$onlineCount online now', textAlign: TextAlign.center, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.secondary)),
         ])),
         IconButton(icon: Icon(Icons.tune_rounded, color: context.clr.txtPrimary), onPressed: () => _showFilterSheet(loaded)),
       ]),
@@ -222,7 +222,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: isSelected ? context.clr.accent : context.clr.border),
                     ),
-                    child: Text(s['label']!, style: TextStyle(color: isSelected ? context.clr.onAccent : context.clr.txtSecondary, fontSize: 12, fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal)),
+                    child: Text(s['label']!, style: TextStyle(color: isSelected ? context.clr.onAccent : context.clr.txtSecondary, fontSize: AppFontSize.caption, fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal)),
                   ),
                 ),
               );
@@ -246,7 +246,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
         child: Row(children: [
           if (value) Icon(Icons.check, color: context.clr.accent, size: 14),
           if (value) const SizedBox(width: 4),
-          Text(label, style: TextStyle(color: value ? context.clr.accent : context.clr.txtSecondary, fontSize: 12)),
+          Text(label, style: TextStyle(color: value ? context.clr.accent : context.clr.txtSecondary, fontSize: AppFontSize.caption)),
         ]),
       ),
     );
@@ -276,7 +276,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
                     color: isSelected ? chipColor : context.clr.surfaceLight,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Text(spec, style: TextStyle(color: isSelected ? context.clr.onAccent : context.clr.txtSecondary, fontSize: 12, fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal)),
+                  child: Text(spec, style: TextStyle(color: isSelected ? context.clr.onAccent : context.clr.txtSecondary, fontSize: AppFontSize.caption, fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal)),
                 ),
               ),
             );
@@ -315,7 +315,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
               const SizedBox(width: 5),
               Expanded(
                 child: Text(astrologer.weeklySchedule.nextAvailableLabel()!,
-                    style: TextStyle(color: context.clr.accentAlt, fontSize: 12, fontWeight: FontWeight.w600)),
+                    style: TextStyle(color: context.clr.accentAlt, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
               ),
             ]),
           ],
@@ -347,7 +347,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
   Widget _buildAstrologerInfo(Astrologer astrologer) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Text(astrologer.displayName, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: context.clr.txtPrimary)),
+        Text(astrologer.displayName, style: TextStyle(fontSize: AppFontSize.medium, fontWeight: FontWeight.w700, color: context.clr.txtPrimary)),
         const SizedBox(width: 4),
         if (astrologer.isVerified) Icon(Icons.verified, color: context.clr.accent, size: 14),
       ]),
@@ -355,7 +355,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
       Row(children: [
         RatingBarIndicator(rating: astrologer.rating, itemSize: 13, itemBuilder: (_, __) => Icon(Icons.star, color: context.clr.accentAlt)),
         const SizedBox(width: 4),
-        Text('${astrologer.ratingFormatted} (${astrologer.reviewCount})', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+        Text('${astrologer.ratingFormatted} (${astrologer.reviewCount})', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
       ]),
       const SizedBox(height: 4),
       Row(children: [
@@ -370,7 +370,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
     return Row(children: [
       Icon(icon, size: 11, color: context.clr.txtMuted),
       const SizedBox(width: 3),
-      Text(text, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+      Text(text, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
     ]);
   }
 
@@ -384,7 +384,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
         ),
         child: Text(
           astrologer.isOnline ? 'Available' : 'Offline',
-          style: TextStyle(color: astrologer.isOnline ? context.clr.success : context.clr.txtMuted, fontSize: 10, fontWeight: FontWeight.w600),
+          style: TextStyle(color: astrologer.isOnline ? context.clr.success : context.clr.txtMuted, fontSize: AppFontSize.micro, fontWeight: FontWeight.w600),
         ),
       ),
       if (astrologer.queueCount > 0) ...[
@@ -392,11 +392,11 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
           decoration: BoxDecoration(color: accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
-          child: Text('${astrologer.queueCount} in queue', style: TextStyle(color: accent, fontSize: 10, fontWeight: FontWeight.w600)),
+          child: Text('${astrologer.queueCount} in queue', style: TextStyle(color: accent, fontSize: AppFontSize.micro, fontWeight: FontWeight.w600)),
         ),
       ],
       const SizedBox(height: 6),
-      Text('₹${astrologer.perMinuteRateChat.toInt()}/min', style: TextStyle(color: accent, fontSize: 13, fontWeight: FontWeight.bold)),
+      Text('₹${astrologer.perMinuteRateChat.toInt()}/min', style: TextStyle(color: accent, fontSize: AppFontSize.secondary, fontWeight: FontWeight.bold)),
     ]);
   }
 
@@ -407,13 +407,13 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(color: c.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10), border: Border.all(color: c.withValues(alpha: 0.3))),
-          child: Text(s, style: TextStyle(color: c, fontSize: 11)),
+          child: Text(s, style: TextStyle(color: c, fontSize: AppFontSize.micro)),
         );
       }),
       ...astrologer.languages.take(2).map((l) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(color: context.clr.surfaceLight, borderRadius: BorderRadius.circular(10)),
-        child: Text(l, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+        child: Text(l, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
       )),
     ]);
   }
@@ -437,7 +437,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(icon, color: context.clr.onAccent, size: 15),
           const SizedBox(width: 5),
-          Text(label, style: TextStyle(color: context.clr.onAccent, fontSize: 12, fontWeight: FontWeight.w600)),
+          Text(label, style: TextStyle(color: context.clr.onAccent, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
         ]),
       ),
     );
@@ -462,9 +462,9 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(context.s.filterSort, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+              Text(context.s.filterSort, style: TextStyle(fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
               const SizedBox(height: 20),
-              Text(context.s.sortBy, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+              Text(context.s.sortBy, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
               const SizedBox(height: 10),
               GridView.count(
                 crossAxisCount: 2,
@@ -487,7 +487,7 @@ class _MarketplaceScreenState extends State<MarketplaceScreen>
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: isSel ? context.clr.accent : context.clr.border),
                       ),
-                      child: Text(s['label']!, style: TextStyle(color: isSel ? context.clr.onAccent : context.clr.txtSecondary, fontSize: 13, fontWeight: isSel ? FontWeight.w600 : FontWeight.normal)),
+                      child: Text(s['label']!, style: TextStyle(color: isSel ? context.clr.onAccent : context.clr.txtSecondary, fontSize: AppFontSize.secondary, fontWeight: isSel ? FontWeight.w600 : FontWeight.normal)),
                     ),
                   );
                 }).toList(),

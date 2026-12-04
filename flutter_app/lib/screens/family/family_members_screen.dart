@@ -136,9 +136,9 @@ class _FamilyMembersScreenState extends State<FamilyMembersScreen> {
         children: [
           Icon(Icons.group_outlined, size: 72, color: context.clr.txtMuted),
           const SizedBox(height: 16),
-          Text('No family members yet', style: TextStyle(color: context.clr.txtSecondary, fontSize: 16)),
+          Text('No family members yet', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.large)),
           const SizedBox(height: 8),
-          Text('Tap + Add Member to get started', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+          Text('Tap + Add Member to get started', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
         ],
       ),
     );
@@ -184,18 +184,18 @@ class _MemberCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text(member.name, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 15))),
+                    Expanded(child: Text(member.name, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.medium))),
                     if (member.sunSign != null)
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8)),
-                        child: Text(member.sunSign!, style: TextStyle(color: context.clr.accent, fontSize: 11, fontWeight: FontWeight.w600)),
+                        child: Text(member.sunSign!, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.micro, fontWeight: FontWeight.w600)),
                       ),
                   ],
                 ),
                 const SizedBox(height: 4),
                 if (member.relationship != null)
-                  Text(member.relationship!, style: TextStyle(color: context.clr.accentAlt, fontSize: 12)),
+                  Text(member.relationship!, style: TextStyle(color: context.clr.accentAlt, fontSize: AppFontSize.caption)),
                 const SizedBox(height: 6),
                 _infoRow(context, Icons.cake_outlined, _formatDate(member.dateOfBirth)),
                 if (member.timeOfBirth != null) _infoRow(context, Icons.access_time_outlined, member.timeOfBirth!),
@@ -219,7 +219,7 @@ class _MemberCard extends StatelessWidget {
     return CircleAvatar(
       radius: 28,
       backgroundColor: context.clr.accent.withValues(alpha: 0.15),
-      child: Text(initials, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: 16)),
+      child: Text(initials, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: AppFontSize.large)),
     );
   }
 
@@ -230,7 +230,7 @@ class _MemberCard extends StatelessWidget {
         children: [
           Icon(icon, size: 13, color: context.clr.txtMuted),
           const SizedBox(width: 5),
-          Expanded(child: Text(text, style: TextStyle(color: context.clr.txtSecondary, fontSize: 12), overflow: TextOverflow.ellipsis)),
+          Expanded(child: Text(text, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption), overflow: TextOverflow.ellipsis)),
         ],
       ),
     );
@@ -384,7 +384,7 @@ class _FamilyMemberFormState extends State<_FamilyMemberForm> {
             ),
             const SizedBox(height: 16),
             Text(isEdit ? 'Edit Family Member' : 'Add Family Member',
-                style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 18)),
+                style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.subsection)),
             const SizedBox(height: 20),
             _field(
               controller: _nameCtrl,
@@ -444,7 +444,7 @@ class _FamilyMemberFormState extends State<_FamilyMemberForm> {
                 ),
                 child: _isSaving
                     ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(color: context.clr.onAccent, strokeWidth: 2))
-                    : Text(isEdit ? 'Save Changes' : 'Add Member', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    : Text(isEdit ? 'Save Changes' : 'Add Member', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: AppFontSize.large)),
               ),
             ),
           ],

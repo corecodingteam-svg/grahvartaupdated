@@ -71,7 +71,7 @@ class _NotificationsView extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(color: context.clr.accent, borderRadius: BorderRadius.circular(12)),
-                  child: Text('$unreadCount', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                  child: Text('$unreadCount', style: const TextStyle(color: Colors.white, fontSize: AppFontSize.micro, fontWeight: FontWeight.bold)),
                 ),
               ],
             ]),
@@ -79,7 +79,7 @@ class _NotificationsView extends StatelessWidget {
               if (unreadCount > 0)
                 TextButton(
                   onPressed: cubit.markAllRead,
-                  child: Text('Mark all read', style: TextStyle(color: context.clr.accent, fontSize: 12)),
+                  child: Text('Mark all read', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption)),
                 ),
             ],
           ),
@@ -131,19 +131,19 @@ class _NotificationsView extends StatelessWidget {
                                 Text(n['title'] ?? '',
                                   style: TextStyle(
                                     color: context.clr.txtPrimary,
-                                    fontSize: 13,
+                                    fontSize: AppFontSize.secondary,
                                     fontWeight: isUnread ? FontWeight.w600 : FontWeight.normal,
                                   )),
                                 if (n['body'] != null) ...[
                                   const SizedBox(height: 3),
                                   Text(n['body'],
-                                    style: TextStyle(color: context.clr.txtMuted, fontSize: 12),
+                                    style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption),
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis),
                                 ],
                                 const SizedBox(height: 4),
                                 Text(_timeAgo(n['created_at'] ?? ''),
-                                  style: TextStyle(color: context.clr.txtMuted, fontSize: 10)),
+                                  style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
                               ])),
                               if (isUnread)
                                 Container(

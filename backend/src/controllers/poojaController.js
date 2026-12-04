@@ -1,5 +1,6 @@
 const db = require('../config/database');
 const coupons = require('../utils/coupons');
+const astroCoupons = require('../utils/astrologerCoupons');
 const { debit, refund, tx, bookingNo, InsufficientBalanceError } = require('../utils/walletOps');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -78,6 +79,17 @@ exports.get = async (req, res) => {
   }
 };
 
+/**
+ * An astrologer's coupon code for a pooja, or null when the code is not one.
+ * A normal coupon with the same code always wins (admin coupon codes are kept distinct anyway).
+ */
+async function astroCouponFor(code, userId, price) {
+  const normal = await db.query('SELECT 1 FROM coupons WHERE UPPER(code) = $1', [coupons.normalizeCode(code)]);
+  if (normal.rows.length) return null;
+  return astroCoupons.price({ code, userId, amount: price });
+}
+exports.astroCouponFor = astroCouponFor;
+
 /** POST /api/poojas/:id/book — devotee details + optional coupon, paid from the wallet. */
 exports.book = async (req, res) => {
   try {
@@ -100,12 +112,18 @@ exports.book = async (req, res) => {
 
     const price = parseFloat(pooja.price);
     let coupon = null;
+    let astroCode = null; // an astrologer's coupon code (not a coupons row)
     let discount = 0;
     if (b.coupon_code) {
       try {
-        const v = await coupons.validateCoupon({ code: b.coupon_code, userId: req.user.id, context: 'pooja', amount: price });
-        coupon = v.coupon;
-        discount = v.benefit.discount;
+        astroCode = await astroCouponFor(b.coupon_code, req.user.id, price);
+        if (astroCode) {
+          discount = astroCode.discount;
+        } else {
+          const v = await coupons.validateCoupon({ code: b.coupon_code, userId: req.user.id, context: 'pooja', amount: price });
+          coupon = v.coupon;
+          discount = v.benefit.discount;
+        }
       } catch (e) {
         if (e instanceof coupons.CouponError) return res.status(400).json({ success: false, code: e.code, message: e.message });
         throw e;
@@ -129,6 +147,15 @@ exports.book = async (req, res) => {
       const bk = ins.rows[0];
       await debit(client, { userId: req.user.id, amount: payable, referenceType: 'pooja_booking', referenceId: bk.id, description: `Pooja booking ${no}: ${pooja.name}` });
       if (coupon) await coupons.redeem(client, { couponId: coupon.id, userId: req.user.id, context: 'pooja', referenceId: bk.id, discountAmount: discount });
+      if (astroCode) {
+        await client.query('UPDATE pooja_bookings SET coupon_code = $2 WHERE id = $1', [bk.id, astroCode.astrologer.code]);
+        await astroCoupons.recordUse(client, {
+          astrologerId: astroCode.astrologer.astrologer_id, userId: req.user.id, code: astroCode.astrologer.code, source: 'pooja',
+          referenceId: bk.id, referenceNo: no, orderAmount: price, discount, extStatus: 'pending', settings: astroCode.settings,
+        });
+      } else if (coupon) {
+        await client.query('UPDATE pooja_bookings SET coupon_code = $2 WHERE id = $1', [bk.id, coupon.code]);
+      }
       return bk;
     });
     push([req.user.id], 'Pooja booked 🙏', `Your ${pooja.name} booking ${booking.booking_no} is received. We will confirm the date soon.`, { type: 'pooja_booking', booking_id: booking.id });
@@ -171,6 +198,7 @@ exports.cancelMine = async (req, res) => {
       await refund(client, { userId: b.user_id, amount: b.amount_paid, referenceType: 'pooja_booking', referenceId: b.id, description: `Refund: pooja booking ${b.booking_no}` });
       await client.query('UPDATE pooja_bookings SET refunded_amount = amount_paid WHERE id = $1', [b.id]);
       await coupons.release(client, { couponId: b.coupon_id, userId: b.user_id });
+      await astroCoupons.cancelUse(client, { source: 'pooja', referenceId: b.id, extStatus: 'cancelled' });
       return b;
     });
     if (!done) return res.status(409).json({ success: false, message: 'Only bookings that are not yet confirmed can be cancelled. Please contact support.' });
@@ -325,12 +353,19 @@ exports.adminUpdateBooking = async (req, res) => {
           set('refunded_amount', amt);
         }
         await coupons.release(client, { couponId: bk.coupon_id, userId: bk.user_id });
+        await astroCoupons.cancelUse(client, { source: 'pooja', referenceId: bk.id, extStatus: 'cancelled' });
+      }
+      // Astrologer coupon code: the commission is earned when the pooja is completed
+      let paidUse = null;
+      if (b.status === 'completed' && bk.status !== 'completed') {
+        paidUse = await astroCoupons.payUse(client, { source: 'pooja', referenceId: bk.id, extStatus: 'completed' });
       }
       params.push(bk.id);
       const r = await client.query(`UPDATE pooja_bookings SET ${sets.join(', ')}, updated_at = NOW() WHERE id = $${params.length} RETURNING *`, params);
-      return { status: 200, before: bk, after: r.rows[0] };
+      return { status: 200, before: bk, after: r.rows[0], paidUse };
     });
     if (result.status !== 200) return res.status(result.status).json({ success: false, message: result.message });
+    if (result.paidUse) astroCoupons.notifyPaid(result.paidUse);
     const { before, after } = result;
     // Newly assigned astrologer: tell them (and the user, if nothing else changed)
     if (astro && astro.id !== before.astrologer_id) {

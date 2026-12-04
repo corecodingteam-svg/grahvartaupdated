@@ -210,7 +210,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                       'YOUR COSMIC GUIDE',
                       style: TextStyle(
                         color: accentAlt,
-                        fontSize: 11,
+                        fontSize: AppFontSize.micro,
                         letterSpacing: 4,
                         fontWeight: FontWeight.w400,
                       ),

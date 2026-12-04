@@ -43,31 +43,65 @@ class _AstrologerChatHistoryView extends StatelessWidget {
     return BlocBuilder<ChatHistoryCubit, ChatHistoryState>(
       builder: (context, state) {
         final cubit = context.read<ChatHistoryCubit>();
-        return Scaffold(
-          appBar: AppBar(
-            title: Text('Chat History', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold)),
+        return DefaultTabController(
+          length: 3,
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text('Chat History', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold)),
+              bottom: TabBar(
+                labelColor: context.clr.accent,
+                unselectedLabelColor: context.clr.txtMuted,
+                indicatorColor: context.clr.accent,
+                tabs: [
+                  for (final t in _tabs) Tab(child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(t.$3, size: 18), const SizedBox(width: 6), Text(t.$2)])),
+                ],
+              ),
+            ),
+            body: state.loading
+                ? _buildShimmer(context)
+                : state.error != null
+                    ? _buildError(context, state.error!, cubit)
+                    : TabBarView(children: [for (final t in _tabs) _list(context, cubit, _ofType(state.threads, t.$1), t.$2)]),
           ),
-          body: state.loading
-              ? _buildShimmer(context)
-              : state.error != null
-                  ? _buildError(context, state.error!, cubit)
-                  : state.threads.isEmpty
-                      ? _buildEmpty(context)
-                      : RefreshIndicator(
-                          onRefresh: cubit.load,
-                          color: context.clr.accent,
-                          backgroundColor: context.clr.card,
-                          child: ListView.separated(
-                            itemCount: state.threads.length,
-                            separatorBuilder: (_, __) => Divider(height: 1, color: context.clr.border, indent: 76),
-                            itemBuilder: (_, i) => _ThreadTile(
-                              thread: state.threads[i],
-                              timeLabel: _timeLabel(state.threads[i]['last_message_at']),
-                            ),
-                          ),
-                        ),
         );
       },
+    );
+  }
+
+  /// (consultation type, tab label, icon)
+  static const _tabs = [
+    ('chat', 'Chat', Icons.chat_bubble_outline_rounded),
+    ('voice', 'Call', Icons.call_outlined),
+    ('video', 'Video', Icons.videocam_outlined),
+  ];
+
+  /// Clients who had a consultation of [type]. Clients with no consultation yet (e.g. you messaged
+  /// them first) are listed under Chat.
+  List<dynamic> _ofType(List<dynamic> threads, String type) => threads.where((t) {
+        final types = ((t as Map)['types'] as List?)?.map((e) => '$e').toList() ?? const <String>[];
+        if (types.isEmpty) return type == 'chat';
+        return types.contains(type);
+      }).toList();
+
+  Widget _list(BuildContext context, ChatHistoryCubit cubit, List<dynamic> threads, String label) {
+    return RefreshIndicator(
+      onRefresh: cubit.load,
+      color: context.clr.accent,
+      backgroundColor: context.clr.card,
+      child: threads.isEmpty
+          ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
+              SizedBox(height: MediaQuery.sizeOf(context).height * 0.25),
+              _buildEmpty(context, label),
+            ])
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: threads.length,
+              separatorBuilder: (_, __) => Divider(height: 1, color: context.clr.border, indent: 76),
+              itemBuilder: (_, i) => _ThreadTile(
+                thread: threads[i],
+                timeLabel: _timeLabel(threads[i]['last_message_at']),
+              ),
+            ),
     );
   }
 
@@ -106,16 +140,16 @@ class _AstrologerChatHistoryView extends StatelessWidget {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.wifi_off_rounded, color: context.clr.txtMuted, size: 48),
         const SizedBox(height: 16),
-        Text('Could not load chats', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
+        Text('Could not load chats', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
-        Text(error, style: TextStyle(color: context.clr.txtMuted, fontSize: 12), textAlign: TextAlign.center),
+        Text(error, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption), textAlign: TextAlign.center),
         const SizedBox(height: 20),
         ElevatedButton.icon(onPressed: cubit.load, icon: const Icon(Icons.refresh_rounded), label: const Text('Retry')),
       ]),
     ),
   );
 
-  Widget _buildEmpty(BuildContext context) => Center(
+  Widget _buildEmpty(BuildContext context, String label) => Center(
     child: Column(mainAxisSize: MainAxisSize.min, children: [
       Container(
         width: 80, height: 80,
@@ -123,9 +157,9 @@ class _AstrologerChatHistoryView extends StatelessWidget {
         child: Icon(Icons.chat_bubble_outline_rounded, color: context.clr.txtMuted, size: 36),
       ),
       const SizedBox(height: 16),
-      Text('No conversations yet', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
+      Text(label == 'Chat' ? 'No chats yet' : label == 'Call' ? 'No calls yet' : 'No video calls yet', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
       const SizedBox(height: 6),
-      Text('Your chat sessions with users will appear here', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+      Text('Clients you talk to this way will appear here', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
     ]),
   );
 }
@@ -159,7 +193,7 @@ class _ThreadTile extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: context.clr.accent.withValues(alpha: 0.3)),
             ),
-            child: Center(child: Text(initials, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700, fontSize: 16))),
+            child: Center(child: Text(initials, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700, fontSize: AppFontSize.large))),
           ),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -169,10 +203,10 @@ class _ThreadTile extends StatelessWidget {
                 style: TextStyle(
                   color: context.clr.txtPrimary,
                   fontWeight: unread > 0 ? FontWeight.w700 : FontWeight.w500,
-                  fontSize: 14,
+                  fontSize: AppFontSize.body,
                 ),
               )),
-              Text(timeLabel, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text(timeLabel, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ]),
             const SizedBox(height: 3),
             Row(children: [
@@ -180,7 +214,7 @@ class _ThreadTile extends StatelessWidget {
                 thread['last_message'] == null ? 'Start a conversation' : ChatCrypto.instance.previewOf(thread['last_message']?.toString()),
                 style: TextStyle(
                   color: unread > 0 ? context.clr.txtSecondary : context.clr.txtMuted,
-                  fontSize: 12,
+                  fontSize: AppFontSize.caption,
                   fontWeight: unread > 0 ? FontWeight.w500 : FontWeight.normal,
                 ),
                 maxLines: 1,
@@ -191,7 +225,7 @@ class _ThreadTile extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: BoxDecoration(color: context.clr.accent, borderRadius: BorderRadius.circular(10)),
-                  child: Text('$unread', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+                  child: Text('$unread', style: const TextStyle(color: Colors.white, fontSize: AppFontSize.micro, fontWeight: FontWeight.w700)),
                 ),
               ],
             ]),

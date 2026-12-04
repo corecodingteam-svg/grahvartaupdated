@@ -196,11 +196,11 @@ class _ScheduledSessionsScreenState extends State<ScheduledSessionsScreen> with 
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${_typeLabel(s['type'] as String?)} · ${s['duration_minutes']} min', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold)),
-            Text(_when(s['scheduled_at']), style: TextStyle(color: context.clr.accent, fontSize: 12, fontWeight: FontWeight.w600)),
+            Text(_when(s['scheduled_at']), style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
           ])),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Text('₹${(s['your_earning'] as num?)?.toStringAsFixed(0) ?? ''}', style: TextStyle(color: context.clr.success, fontWeight: FontWeight.bold, fontSize: 16)),
-            Text(past && status == 'completed' ? 'earned' : 'you earn', style: TextStyle(color: context.clr.txtMuted, fontSize: 10)),
+            Text('₹${(s['your_earning'] as num?)?.toStringAsFixed(0) ?? ''}', style: TextStyle(color: context.clr.success, fontWeight: FontWeight.bold, fontSize: AppFontSize.large)),
+            Text(past && status == 'completed' ? 'earned' : 'you earn', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
           ]),
         ]),
         const SizedBox(height: 10),
@@ -213,12 +213,12 @@ class _ScheduledSessionsScreenState extends State<ScheduledSessionsScreen> with 
         if (intake != null) ...[
           const SizedBox(height: 10),
           Text('${intake['name']}${intake['age'] != null ? ' · Age ${intake['age']}' : ''}${intake['gender'] != null ? ' · ${intake['gender']}' : ''}',
-              style: TextStyle(color: context.clr.txtPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
-          Text('Born ${intake['dob']} ${intake['tob'] ?? '(time not known)'} · ${intake['place']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+              style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
+          Text('Born ${intake['dob']} ${intake['tob'] ?? '(time not known)'} · ${intake['place']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
         ],
         if (s['notes'] != null) ...[
           const SizedBox(height: 6),
-          Text('“${s['notes']}”', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, fontStyle: FontStyle.italic)),
+          Text('“${s['notes']}”', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, fontStyle: FontStyle.italic)),
         ],
         const SizedBox(height: 10),
         if (open)
@@ -250,7 +250,7 @@ class _ScheduledSessionsScreenState extends State<ScheduledSessionsScreen> with 
           ),
         if (!open && !past && status == 'assigned')
           Text('Stay online at the session time — the client joins from their app and you get the usual request popup.',
-              style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
       ]),
     );
   }
@@ -271,8 +271,8 @@ class _ScheduledSessionsScreenState extends State<ScheduledSessionsScreen> with 
         : Padding(
             padding: const EdgeInsets.only(top: 3),
             child: Text.rich(TextSpan(children: [
-              TextSpan(text: '$k: ', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
-              TextSpan(text: '$v', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+              TextSpan(text: '$k: ', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
+              TextSpan(text: '$v', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
             ])),
           );
     return Container(
@@ -288,31 +288,31 @@ class _ScheduledSessionsScreenState extends State<ScheduledSessionsScreen> with 
               Text(
                   '${b['scheduled_for'] != null ? _when(b['scheduled_for']) : b['preferred_date'] != null ? 'Preferred: ${date(b['preferred_date'])}' : 'Date to be set'}'
                   '${(int.tryParse('${b['duration_minutes']}') ?? 0) > 0 ? ' · ${b['duration_minutes']} min' : ''}',
-                  style: TextStyle(color: context.clr.accent, fontSize: 12, fontWeight: FontWeight.w600)),
+                  style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
             ]),
           ),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-            child: Text(statusText[st] ?? '$st', style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w600)),
+            child: Text(statusText[st] ?? '$st', style: TextStyle(color: color, fontSize: AppFontSize.micro, fontWeight: FontWeight.w600)),
           ),
         ]),
         const SizedBox(height: 10),
         Wrap(spacing: 6, runSpacing: 6, children: [_chip('Pooja'), _chip('${b['booking_no']}')]),
         const SizedBox(height: 8),
-        Text('For ${b['devotee_name']}${b['gotra'] != null ? ' · ${b['gotra']} gotra' : ''}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
+        Text('For ${b['devotee_name']}${b['gotra'] != null ? ' · ${b['gotra']} gotra' : ''}', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
         line('Born', [if (b['date_of_birth'] != null) date(b['date_of_birth']), if (b['birth_time'] != null) '${b['birth_time']}'.substring(0, 5), b['birth_place']].whereType<String>().where((x) => x.isNotEmpty).join(' · ')),
         line('Family members', b['family_members']),
         line('Sankalp / wish', b['sankalp']),
         if (!past) line('Phone', b['phone']),
         if (b['admin_notes'] != null) ...[
           const SizedBox(height: 6),
-          Text('“${b['admin_notes']}”', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, fontStyle: FontStyle.italic)),
+          Text('“${b['admin_notes']}”', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, fontStyle: FontStyle.italic)),
         ],
         if (!past) ...[
           const SizedBox(height: 8),
           Text('Stay online at the pooja time — the devotee joins the video call from their app and you get the usual request popup.',
-              style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
         ],
       ]),
     );
@@ -321,6 +321,6 @@ class _ScheduledSessionsScreenState extends State<ScheduledSessionsScreen> with 
   Widget _chip(String t) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(color: context.clr.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: context.clr.border)),
-        child: Text(t, style: TextStyle(color: context.clr.txtSecondary, fontSize: 11)),
+        child: Text(t, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.micro)),
       );
 }

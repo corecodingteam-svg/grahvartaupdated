@@ -146,7 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Icon(Icons.error_outline, color: context.clr.error, size: 48),
           const SizedBox(height: 12),
           Text('Could not load data',
-              style: TextStyle(color: context.clr.txtPrimary, fontSize: 16)),
+              style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large)),
           const SizedBox(height: 12),
           ElevatedButton(
             onPressed: () => context.read<HomeCubit>().refresh(),
@@ -275,7 +275,7 @@ class _HomeScreenState extends State<HomeScreen> {
               'Hi, ${(user?.name ?? '').trim().split(RegExp(r'\s+')).first}',
               maxLines: 1,
               style: TextStyle(
-                  fontSize: 18,
+                  fontSize: AppFontSize.subsection,
                   fontWeight: FontWeight.bold,
                   color: context.clr.txtPrimary),
             ),
@@ -297,7 +297,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Text(s.wallet,
                   style: TextStyle(
                       color: context.clr.accentAlt,
-                      fontSize: 12,
+                      fontSize: AppFontSize.caption,
                       fontWeight: FontWeight.w600)),
             ]),
           ),
@@ -351,7 +351,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              fontSize: 18,
+                              fontSize: AppFontSize.subsection,
                               fontWeight: FontWeight.w600,
                               color: context.clr.txtPrimary)),
                     ),
@@ -381,7 +381,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         onTap: () => mainTabNotifier.value = 1,
                         child: Text(s.seeAll,
                             style: TextStyle(
-                                color: context.clr.accent, fontSize: 14)),
+                                color: context.clr.accent, fontSize: AppFontSize.body)),
                       ),
                     ]),
                   ]),
@@ -400,26 +400,27 @@ class _HomeScreenState extends State<HomeScreen> {
                         Text(s.noAstrologersOnline,
                             style: TextStyle(
                                 color: context.clr.txtPrimary,
-                                fontSize: 14,
+                                fontSize: AppFontSize.body,
                                 fontWeight: FontWeight.w500)),
                         const SizedBox(height: 2),
                         Text('Check back later or browse all astrologers',
                             style: TextStyle(
-                                color: context.clr.txtMuted, fontSize: 12)),
+                                color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                       ])),
                   GestureDetector(
                     onTap: () => mainTabNotifier.value = 1,
                     child: Text('Browse',
                         style: TextStyle(
                             color: context.clr.accent,
-                            fontSize: 13,
+                            fontSize: AppFontSize.secondary,
                             fontWeight: FontWeight.w600)),
                   ),
                 ]),
               )
             else
               SizedBox(
-                height: 124,
+                // avatar + gap + bottom padding, plus three text lines (name, speciality, rate) that grow with the text size
+                height: 60 + 6 + 8 + 4 + MediaQuery.textScalerOf(context).scale(AppFontSize.caption + AppFontSize.micro * 2) * 1.5,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.fromLTRB(16, 0, 4, 8),
@@ -459,7 +460,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ? Text(initials,
                           style: TextStyle(
                               color: context.clr.accent,
-                              fontSize: 20,
+                              fontSize: AppFontSize.section,
                               fontWeight: FontWeight.bold))
                       : null,
                 ),
@@ -482,7 +483,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       color: context.clr.txtPrimary,
-                      fontSize: 12,
+                      fontSize: AppFontSize.caption,
                       fontWeight: FontWeight.w500),
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1),
@@ -491,12 +492,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       ? astrologer.specializations[0]
                       : '',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: context.clr.txtMuted, fontSize: 10)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
               Text('₹${astrologer.perMinuteRateChat.toInt()}/min',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       color: context.clr.accent,
-                      fontSize: 11,
+                      fontSize: AppFontSize.micro,
                       fontWeight: FontWeight.w600)),
             ]),
       ),

@@ -76,7 +76,7 @@ class _TransitsScreenState extends State<TransitsScreen> {
   Widget _buildInspirationSection() {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Text('Inspiration', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
+      child: Text('Inspiration', style: TextStyle(fontSize: AppFontSize.section, fontWeight: FontWeight.bold, color: context.clr.txtPrimary)),
     );
   }
 
@@ -101,7 +101,7 @@ class _TransitsScreenState extends State<TransitsScreen> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(cat['label']!, textAlign: TextAlign.center,
-                    style: TextStyle(color: isSelected ? context.clr.onAccent : context.clr.txtSecondary, fontWeight: FontWeight.w500, fontSize: 14)),
+                    style: TextStyle(color: isSelected ? context.clr.onAccent : context.clr.txtSecondary, fontWeight: FontWeight.w500, fontSize: AppFontSize.body)),
                 ),
               ),
             ),
@@ -116,7 +116,7 @@ class _TransitsScreenState extends State<TransitsScreen> {
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
       child: Text(
         'Transits in astrology are one of the a most powerful tools for the understanding the evolving themes of your life. They represent the ongoing movement of planets in the sky in relation to your natal chart, highlighting the areas of life where growth, challenges, and opportunities are currently unfolding.',
-        style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, height: 1.6),
+        style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.6),
       ),
     );
   }
@@ -137,11 +137,11 @@ class _TransitsScreenState extends State<TransitsScreen> {
             children: [
               _intensityDot(transit.intensity),
               const SizedBox(width: 8),
-              Expanded(child: Text(transit.title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w600))),
+              Expanded(child: Text(transit.title, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w600))),
             ],
           ),
           const SizedBox(height: 8),
-          Text(transit.description, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, height: 1.5), maxLines: 3, overflow: TextOverflow.ellipsis),
+          Text(transit.description, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.5), maxLines: 3, overflow: TextOverflow.ellipsis),
         ],
       ),
     );

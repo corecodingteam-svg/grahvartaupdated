@@ -83,9 +83,9 @@ class _HoroscopePeriodState extends State<_HoroscopePeriod> with AutomaticKeepAl
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
                 child: Column(children: [
-                  Text('$v%', style: TextStyle(color: c, fontSize: 20, fontWeight: FontWeight.w800)),
+                  Text('$v%', style: TextStyle(color: c, fontSize: AppFontSize.section, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
-                  Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                  Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                 ]),
               ),
             );
@@ -100,8 +100,8 @@ class _HoroscopePeriodState extends State<_HoroscopePeriod> with AutomaticKeepAl
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(h.zodiacSign.isEmpty ? 'Your horoscope' : h.zodiacSign, style: TextStyle(color: context.clr.txtPrimary, fontSize: 20, fontWeight: FontWeight.w700)),
-                  Text(h.signBasis == 'moon' ? 'Moon sign (Rashi) · Vedic' : h.signBasis == 'sign' ? 'Rashi · Vedic' : 'Sun sign', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                  Text(h.zodiacSign.isEmpty ? 'Your horoscope' : h.zodiacSign, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.section, fontWeight: FontWeight.w700)),
+                  Text(h.signBasis == 'moon' ? 'Moon sign (Rashi) · Vedic' : h.signBasis == 'sign' ? 'Rashi · Vedic' : 'Sun sign', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                 ]),
               ),
               if (h.overallScore != null)
@@ -112,7 +112,7 @@ class _HoroscopePeriodState extends State<_HoroscopePeriod> with AutomaticKeepAl
                 ),
             ]),
             const SizedBox(height: 18),
-            Text(h.content, style: TextStyle(color: context.clr.txtSecondary, fontSize: 14.5, height: 1.6)),
+            Text(h.content, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.medium, height: 1.6)),
             const SizedBox(height: 20),
             Row(children: [
               score('Love', h.loveScore, context.clr.error),
@@ -131,7 +131,7 @@ class _HoroscopePeriodState extends State<_HoroscopePeriod> with AutomaticKeepAl
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Icon(Icons.check_circle_rounded, color: context.clr.success, size: 16),
                     const SizedBox(width: 8),
-                    Expanded(child: Text(d, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13.5))),
+                    Expanded(child: Text(d, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.body))),
                   ]),
                 ),
             ],

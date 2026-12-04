@@ -83,9 +83,9 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.wifi_off_rounded, color: context.clr.txtMuted, size: 48),
         const SizedBox(height: 16),
-        Text('Could not load chats', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
+        Text('Could not load chats', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
-        Text(_error ?? '', style: TextStyle(color: context.clr.txtMuted, fontSize: 12), textAlign: TextAlign.center),
+        Text(_error ?? '', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption), textAlign: TextAlign.center),
         const SizedBox(height: 20),
         ElevatedButton.icon(
           onPressed: _load,
@@ -104,9 +104,9 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
         child: Icon(Icons.chat_bubble_outline_rounded, color: context.clr.txtMuted, size: 36),
       ),
       const SizedBox(height: 16),
-      Text('No conversations yet', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
+      Text('No conversations yet', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
       const SizedBox(height: 6),
-      Text('Start a consultation to begin chatting', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+      Text('Start a consultation to begin chatting', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
     ]),
   );
 }
@@ -146,7 +146,7 @@ class _ThreadTile extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: context.clr.accent.withValues(alpha: 0.3)),
               ),
-              child: Center(child: Text(initials, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700, fontSize: 16))),
+              child: Center(child: Text(initials, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700, fontSize: AppFontSize.large))),
             ),
             // Online indicator placeholder
             Positioned(
@@ -173,10 +173,10 @@ class _ThreadTile extends StatelessWidget {
                   style: TextStyle(
                     color: context.clr.txtPrimary,
                     fontWeight: unread > 0 ? FontWeight.w700 : FontWeight.w500,
-                    fontSize: 14,
+                    fontSize: AppFontSize.body,
                   ),
                 )),
-                Text(timeLabel, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+                Text(timeLabel, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
               ]),
               const SizedBox(height: 3),
               Row(children: [
@@ -184,7 +184,7 @@ class _ThreadTile extends StatelessWidget {
                   thread['last_message'] ?? 'Start a conversation',
                   style: TextStyle(
                     color: unread > 0 ? context.clr.txtSecondary : context.clr.txtMuted,
-                    fontSize: 12,
+                    fontSize: AppFontSize.caption,
                     fontWeight: unread > 0 ? FontWeight.w500 : FontWeight.normal,
                   ),
                   maxLines: 1,
@@ -195,7 +195,7 @@ class _ThreadTile extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(color: context.clr.accent, borderRadius: BorderRadius.circular(10)),
-                    child: Text('$unread', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
+                    child: Text('$unread', style: const TextStyle(color: Colors.white, fontSize: AppFontSize.micro, fontWeight: FontWeight.w700)),
                   ),
                 ],
               ]),

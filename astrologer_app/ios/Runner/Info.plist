@@ -72,5 +72,10 @@
 	<string>Grahvarta Astro uses your microphone for voice and video consultations.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Grahvarta Astro lets you choose photos to share in chats and for your profile.</string>
+	<!-- Saved reports (Payment Report PDFs) appear in Files › On My iPhone › Grahvarta Astro -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 </dict>
 </plist>

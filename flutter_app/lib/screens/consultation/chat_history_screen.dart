@@ -61,7 +61,7 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
             labelColor: context.clr.accent,
             unselectedLabelColor: context.clr.txtMuted,
             indicatorColor: context.clr.accent,
-            labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+            labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFontSize.body),
             tabs: const [
               Tab(icon: Icon(Icons.chat_bubble_outline_rounded, size: 20), text: 'Chat'),
               Tab(icon: Icon(Icons.call_outlined, size: 20), text: 'Audio'),
@@ -101,9 +101,9 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.wifi_off_rounded, color: context.clr.txtMuted, size: 48),
         const SizedBox(height: 16),
-        Text('Could not load chats', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
+        Text('Could not load chats', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
-        Text(_error ?? '', style: TextStyle(color: context.clr.txtMuted, fontSize: 12), textAlign: TextAlign.center),
+        Text(_error ?? '', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption), textAlign: TextAlign.center),
         const SizedBox(height: 20),
         ElevatedButton.icon(
           onPressed: _load,
@@ -122,9 +122,9 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
         child: Icon(Icons.chat_bubble_outline_rounded, color: context.clr.txtMuted, size: 36),
       ),
       const SizedBox(height: 16),
-      Text('No conversations yet', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
+      Text('No conversations yet', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
       const SizedBox(height: 6),
-      Text('Start a consultation to begin chatting', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+      Text('Start a consultation to begin chatting', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
     ]),
   );
 }
@@ -164,7 +164,7 @@ class _ThreadTile extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: context.clr.accent.withValues(alpha: 0.3)),
               ),
-              child: Center(child: Text(initials, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700, fontSize: 16))),
+              child: Center(child: Text(initials, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700, fontSize: AppFontSize.large))),
             ),
             // Online indicator placeholder
             Positioned(
@@ -191,10 +191,10 @@ class _ThreadTile extends StatelessWidget {
                   style: TextStyle(
                     color: context.clr.txtPrimary,
                     fontWeight: unread > 0 ? FontWeight.w700 : FontWeight.w500,
-                    fontSize: 14,
+                    fontSize: AppFontSize.body,
                   ),
                 )),
-                Text(timeLabel, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+                Text(timeLabel, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
               ]),
               const SizedBox(height: 3),
               Row(children: [
@@ -202,7 +202,7 @@ class _ThreadTile extends StatelessWidget {
                   thread['last_message'] == null ? 'Start a conversation' : ChatCrypto.instance.previewOf(thread['last_message'] as String?),
                   style: TextStyle(
                     color: unread > 0 ? context.clr.txtSecondary : context.clr.txtMuted,
-                    fontSize: 12,
+                    fontSize: AppFontSize.caption,
                     fontWeight: unread > 0 ? FontWeight.w500 : FontWeight.normal,
                   ),
                   maxLines: 1,
@@ -213,7 +213,7 @@ class _ThreadTile extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(color: context.clr.accent, borderRadius: BorderRadius.circular(10)),
-                    child: Text('$unread', style: TextStyle(color: context.clr.onAccent, fontSize: 10, fontWeight: FontWeight.w700)),
+                    child: Text('$unread', style: TextStyle(color: context.clr.onAccent, fontSize: AppFontSize.micro, fontWeight: FontWeight.w700)),
                   ),
                 ],
               ]),
@@ -293,7 +293,7 @@ class _CallHistoryListState extends State<_CallHistoryList> with AutomaticKeepAl
               const SizedBox(height: 120),
               Icon(video ? Icons.videocam_off_outlined : Icons.phone_disabled_outlined, color: context.clr.txtMuted, size: 44),
               const SizedBox(height: 12),
-              Center(child: Text('No ${video ? 'video' : 'audio'} calls yet', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600))),
+              Center(child: Text('No ${video ? 'video' : 'audio'} calls yet', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w600))),
             ])
           : ListView.separated(
               itemCount: _items.length,
@@ -311,7 +311,7 @@ class _CallHistoryListState extends State<_CallHistoryList> with AutomaticKeepAl
                     backgroundImage: (c.astrologerAvatar ?? '').isNotEmpty ? NetworkImage(c.astrologerAvatar!) : null,
                     child: (c.astrologerAvatar ?? '').isNotEmpty ? null : Text(initials, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700)),
                   ),
-                  title: Text(name, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: 14)),
+                  title: Text(name, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: AppFontSize.body)),
                   subtitle: Padding(
                     padding: const EdgeInsets.only(top: 3),
                     child: Row(children: [
@@ -320,14 +320,14 @@ class _CallHistoryListState extends State<_CallHistoryList> with AutomaticKeepAl
                       Flexible(child: Text(
                         '${_when(c.startedAt ?? c.createdAt)}${c.durationSeconds > 0 ? ' · ${c.durationFormatted}' : ''}',
                         maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: context.clr.txtMuted, fontSize: 12),
+                        style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption),
                       )),
                     ]),
                   ),
                   trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                    Text('₹${c.totalAmount.toStringAsFixed(c.totalAmount % 1 == 0 ? 0 : 2)}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: 13)),
+                    Text('₹${c.totalAmount.toStringAsFixed(c.totalAmount % 1 == 0 ? 0 : 2)}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: AppFontSize.secondary)),
                     const SizedBox(height: 2),
-                    Text(done ? 'Completed' : c.status[0].toUpperCase() + c.status.substring(1), style: TextStyle(color: done ? context.clr.success : context.clr.txtMuted, fontSize: 11)),
+                    Text(done ? 'Completed' : c.status[0].toUpperCase() + c.status.substring(1), style: TextStyle(color: done ? context.clr.success : context.clr.txtMuted, fontSize: AppFontSize.micro)),
                   ]),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ThreadScreen(
                     astrologerId: c.astrologerId,

@@ -32,7 +32,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
   List<Review> _reviews = [];
   bool _loadingReviews = true;
   Map<String, dynamic>? _code; // astrologer's own coupon code
-  String? _referralCode; // astrologer's Refer & Earn code
+  String? _couponCode; // astrologer's coupon code (pooja + store)
   int _selectedTab = 0;
 
   // Live copy — presence and chat/call/video availability update in real time
@@ -95,7 +95,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
     _loadReviews();
     _listenPresence();
     ApiService.getAstrologerCode(widget.astrologer.id).then((c) { if (mounted) setState(() => _code = c); }).catchError((_) {});
-    ApiService.getAstrologerReferralCode(widget.astrologer.id).then((c) { if (mounted) setState(() => _referralCode = c); }).catchError((_) {});
+    ApiService.getAstrologerCouponCode(widget.astrologer.id).then((c) { if (mounted) setState(() => _couponCode = c); }).catchError((_) {});
 
     if (widget.startType != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _startConsultation(widget.startType!));
@@ -188,9 +188,9 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Your wallet balance is ₹${balance.toStringAsFixed(2)}.', style: TextStyle(color: context.clr.txtSecondary)),
           const SizedBox(height: 6),
-          Text('Minimum ₹${required.toStringAsFixed(0)} required (1 min @ ₹${rate.toInt()}/min).', style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+          Text('Minimum ₹${required.toStringAsFixed(0)} required (1 min @ ₹${rate.toInt()}/min).', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
           const SizedBox(height: 12),
-          Text('Please add money to your wallet to continue.', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+          Text('Please add money to your wallet to continue.', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
         ]),
         actions: [
           TextButton(
@@ -247,7 +247,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
           // Tab content — part of this one scroll view, so short content
           // (few languages, no reviews) doesn't leave an empty area below it
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
             sliver: SliverToBoxAdapter(
               child: FadeTransition(
                 opacity: _fadeAnim,
@@ -279,7 +279,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
       animation: _heroController,
       builder: (_, child) => Opacity(opacity: _heroController.value, child: child),
       child: Container(
-        height: 340 + statusBarH,
+        height: 340 + statusBarH + (_couponCode != null ? 46 : 0),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
@@ -360,7 +360,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
 
               // Name
               Text(a.displayName, style: TextStyle(
-                color: context.clr.txtPrimary, fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 0.3,
+                color: context.clr.txtPrimary, fontSize: AppFontSize.heading, fontWeight: FontWeight.bold,
               )),
 
               const SizedBox(height: 6),
@@ -373,9 +373,9 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
                   itemBuilder: (_, __) => Icon(Icons.star_rounded, color: context.clr.accentAlt),
                 ),
                 const SizedBox(width: 6),
-                Text('${a.ratingFormatted}', style: TextStyle(color: context.clr.accentAlt, fontSize: 13, fontWeight: FontWeight.w600)),
+                Text('${a.ratingFormatted}', style: TextStyle(color: context.clr.accentAlt, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
                 const SizedBox(width: 4),
-                Text('· ${a.reviewCount} reviews', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                Text('· ${a.reviewCount} reviews', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
               ]),
 
               const SizedBox(height: 16),
@@ -397,6 +397,9 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
                 ]),
               ),
 
+              // Refer & Earn code, right under the stats
+              if (_couponCode != null) ...[const SizedBox(height: 12), _couponChip(_couponCode!)],
+
             ]),
           ),
         ]),
@@ -413,9 +416,9 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
   );
 
   Widget _heroStat(String val, String label) => Column(children: [
-    Text(val, style: TextStyle(color: context.clr.accent, fontSize: 17, fontWeight: FontWeight.bold)),
+    Text(val, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
     const SizedBox(height: 2),
-    Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: 10)),
+    Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
   ]);
 
   Widget _heroDivider() => Container(
@@ -479,7 +482,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
           const SizedBox(width: 5),
           Text(label, style: TextStyle(
             color: isSelected ? context.clr.onAccent : context.clr.txtMuted,
-            fontSize: 13, fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+            fontSize: AppFontSize.secondary, fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
           )),
         ]),
       ),
@@ -498,7 +501,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
           Row(children: [
             Icon(Icons.notifications_active_outlined, size: 16, color: context.clr.accent),
             const SizedBox(width: 6),
-            Expanded(child: Text(next, style: TextStyle(color: context.clr.accentAlt, fontSize: 13, fontWeight: FontWeight.w600))),
+            Expanded(child: Text(next, style: TextStyle(color: context.clr.accentAlt, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600))),
           ]),
           const SizedBox(height: 10),
         ],
@@ -515,21 +518,21 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
                   child: Text(isToday ? 'Today' : WeeklySchedule.dayNames[d],
                       style: TextStyle(
                         color: isToday ? context.clr.accentAlt : context.clr.txtPrimary,
-                        fontSize: 13,
+                        fontSize: AppFontSize.secondary,
                         fontWeight: isToday ? FontWeight.w700 : FontWeight.w500,
                       )),
                 ),
                 Expanded(
                   child: Text(
                     slots.isEmpty ? 'Not available' : slots.map((s) => s.text).join(', '),
-                    style: TextStyle(color: slots.isEmpty ? context.clr.txtMuted : context.clr.txtSecondary, fontSize: 13),
+                    style: TextStyle(color: slots.isEmpty ? context.clr.txtMuted : context.clr.txtSecondary, fontSize: AppFontSize.secondary),
                   ),
                 ),
               ]),
             );
           }),
         const SizedBox(height: 4),
-        Text('Times are in IST', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+        Text('Times are in IST', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
       ]),
     );
   }
@@ -537,11 +540,10 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
   Widget _buildOverview(Astrologer a) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (_code != null) ...[_codeCard(_code!), const SizedBox(height: 22)],
-      if (_referralCode != null) ...[_referralCard(_referralCode!), const SizedBox(height: 22)],
       if (a.bio != null) ...[
         _sectionHeader('About', Icons.person_outline_rounded),
         const SizedBox(height: 10),
-        _GlassCard(child: Text(a.bio!, style: TextStyle(color: context.clr.txtSecondary, fontSize: 14, height: 1.7))),
+        _GlassCard(child: Text(a.bio!, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.body, height: 1.7))),
         const SizedBox(height: 22),
       ],
 
@@ -567,9 +569,9 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
           border: Border.all(color: context.clr.border),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          const Text('🌐', style: TextStyle(fontSize: 13)),
+          const Text('🌐', style: TextStyle(fontSize: AppFontSize.secondary)),
           const SizedBox(width: 5),
-          Text(l, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+          Text(l, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
         ]),
       )).toList()),
       const SizedBox(height: 22),
@@ -587,36 +589,31 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
   Widget _sectionHeader(String title, IconData icon) => Row(children: [
     Icon(icon, size: 16, color: context.clr.accent),
     const SizedBox(width: 8),
-    Text(title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
+    Text(title, style: TextStyle(fontSize: AppFontSize.medium, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
   ]);
 
-  /// The astrologer's Refer & Earn code: friends new to GrahVarta enter it when they sign up.
-  Widget _referralCard(String code) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () {
-        Clipboard.setData(ClipboardData(text: code));
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Referral code $code copied')));
-      },
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: context.clr.accent.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: context.clr.accent.withValues(alpha: 0.35)),
+  /// The astrologer's coupon code: a discount on pooja bookings and store orders. Tap to copy.
+  Widget _couponChip(String code) {
+    return Material(
+      color: context.clr.accent.withValues(alpha: 0.08),
+      shape: StadiumBorder(side: BorderSide(color: context.clr.accent.withValues(alpha: 0.35))),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: () {
+          Clipboard.setData(ClipboardData(text: code));
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Coupon code $code copied')));
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.confirmation_number_rounded, size: 16, color: context.clr.accent),
+            const SizedBox(width: 6),
+            Text('Coupon code ', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
+            Text(code, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+            const SizedBox(width: 6),
+            Icon(Icons.copy_rounded, size: 14, color: context.clr.accent),
+          ]),
         ),
-        child: Row(children: [
-          Icon(Icons.card_giftcard_rounded, color: context.clr.accent),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Referral code $code', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w800, fontSize: 15)),
-              const SizedBox(height: 2),
-              Text('Friends new to GrahVarta can enter it when they sign up', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5)),
-            ]),
-          ),
-          Icon(Icons.copy_rounded, size: 18, color: context.clr.accent),
-        ]),
       ),
     );
   }
@@ -643,10 +640,10 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Use coupon code $code', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w800, fontSize: 15)),
+              Text('Use coupon code $code', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: AppFontSize.medium)),
               const SizedBox(height: 2),
               Text('${c['summary'] ?? c['title'] ?? ''} on chat & calls with ${widget.astrologer.displayName.split(' ').first}',
-                  style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5)),
+                  style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
             ]),
           ),
           Icon(Icons.copy_rounded, size: 18, color: context.clr.success),
@@ -666,7 +663,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
       return Padding(padding: const EdgeInsets.symmetric(vertical: 48), child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.star_outline_rounded, size: 52, color: context.clr.txtMuted),
         const SizedBox(height: 12),
-        Text('No reviews yet', style: TextStyle(color: context.clr.txtMuted, fontSize: 15)),
+        Text('No reviews yet', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.medium)),
       ])));
     }
     return Column(children: [
@@ -719,10 +716,10 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
                   Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(a.canConsult('chat') ? 'Chat Now' : (a.isOnline && a.isAvailable ? 'Chat Off' : 'Offline'),
                       style: TextStyle(color: a.canConsult('chat') ? context.clr.onAccent : context.clr.txtMuted,
-                        fontSize: 14, fontWeight: FontWeight.bold)),
+                        fontSize: AppFontSize.body, fontWeight: FontWeight.bold)),
                     Text('₹${a.perMinuteRateChat.toInt()}/min',
                       style: TextStyle(color: a.canConsult('chat') ? context.clr.onAccent.withValues(alpha: 0.7) : context.clr.txtMuted,
-                        fontSize: 11)),
+                        fontSize: AppFontSize.micro)),
                   ]),
                 ]),
               ),
@@ -783,7 +780,7 @@ class _SpecTagState extends State<_SpecTag> with SingleTickerProviderStateMixin 
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: context.clr.accent.withValues(alpha: 0.3)),
           ),
-          child: Text(widget.label, style: TextStyle(color: context.clr.accent, fontSize: 13, fontWeight: FontWeight.w500)),
+          child: Text(widget.label, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w500)),
         ),
       ),
     );
@@ -839,13 +836,13 @@ class _AnimatedRateCardState extends State<_AnimatedRateCard> with SingleTickerP
             ),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(widget.label, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w500)),
-              Text(widget.sublabel, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text(widget.label, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, fontWeight: FontWeight.w500)),
+              Text(widget.sublabel, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ])),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(color: widget.color.withOpacity(0.12), borderRadius: BorderRadius.circular(10)),
-              child: Text('₹${widget.rate.toInt()}/min', style: TextStyle(color: widget.color, fontSize: 13, fontWeight: FontWeight.bold)),
+              child: Text('₹${widget.rate.toInt()}/min', style: TextStyle(color: widget.color, fontSize: AppFontSize.secondary, fontWeight: FontWeight.bold)),
             ),
           ]),
         ),
@@ -902,11 +899,11 @@ class _ReviewCardState extends State<_ReviewCard> with SingleTickerProviderState
                   color: avatarColor.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Center(child: Text(r.userName[0], style: TextStyle(color: avatarColor, fontSize: 16, fontWeight: FontWeight.bold))),
+                child: Center(child: Text(r.userName[0], style: TextStyle(color: avatarColor, fontSize: AppFontSize.large, fontWeight: FontWeight.bold))),
               ),
               const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(r.userName, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w500)),
+                Text(r.userName, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, fontWeight: FontWeight.w500)),
                 const SizedBox(height: 2),
                 RatingBarIndicator(
                   rating: r.rating.toDouble(),
@@ -915,11 +912,11 @@ class _ReviewCardState extends State<_ReviewCard> with SingleTickerProviderState
                 ),
               ])),
               Text(r.createdAt.length > 10 ? r.createdAt.substring(0, 10) : r.createdAt,
-                  style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+                  style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ]),
             if (r.reviewText != null && r.reviewText!.isNotEmpty) ...[
               const SizedBox(height: 10),
-              Text(r.reviewText!, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, height: 1.6)),
+              Text(r.reviewText!, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.6)),
             ],
           ]),
         ),

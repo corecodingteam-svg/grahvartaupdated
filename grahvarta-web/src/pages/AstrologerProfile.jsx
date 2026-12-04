@@ -219,13 +219,11 @@ export default function AstrologerProfile() {
               <div className="rounded-xl border border-dashed border-orange/60 bg-orange/5 p-3">
                 <div className="flex items-center gap-2">
                   <Gift size={16} className="text-orange shrink-0" />
-                  <p className="text-xs text-text-secondary flex-1">Referral code</p>
-                  <button type="button" onClick={() => navigator.clipboard?.writeText(referralCode).then(() => toast.success('Code copied')).catch(() => {})}
+                  <p className="text-xs text-text-secondary flex-1">Coupon code</p>
+                  <button type="button" onClick={() => navigator.clipboard?.writeText(referralCode).then(() => toast.success(`Coupon code ${referralCode} copied`)).catch(() => {})}
                     className="font-mono font-bold text-sm inline-flex items-center gap-1">{referralCode} <Copy size={12} /></button>
                 </div>
-                <p className="text-xs text-text-secondary mt-1">
-                  New to GrahVarta? <Link to={`/register?ref=${encodeURIComponent(referralCode)}`} className="text-orange font-medium">Sign up with this code</Link>
-                </p>
+                <p className="text-xs text-text-secondary mt-1">Use it for a discount on pooja bookings and store orders.</p>
               </div>
             )}
             <button type="button" onClick={startChat} className="btn-primary w-full">

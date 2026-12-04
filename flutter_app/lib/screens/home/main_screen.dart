@@ -145,7 +145,7 @@ class _MainScreenState extends State<MainScreen> {
 
     if (badge != null && !isSelected) {
       iconWidget = badges.Badge(
-        badgeContent: Text(badge, style: TextStyle(color: context.clr.onAccent, fontSize: 8)),
+        badgeContent: Text(badge, style: TextStyle(color: context.clr.onAccent, fontSize: AppFontSize.micro)),
         badgeStyle: badges.BadgeStyle(badgeColor: context.clr.error),
         child: iconWidget,
       );
@@ -182,7 +182,7 @@ class _MainScreenState extends State<MainScreen> {
                 child: isSelected
                     ? Padding(
                         padding: const EdgeInsets.only(left: 6),
-                        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.accent, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w700)),
                       )
                     : const SizedBox.shrink(),
               ),

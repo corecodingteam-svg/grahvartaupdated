@@ -62,7 +62,7 @@ class _KundliMatchingScreenState extends State<KundliMatchingScreen> {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(14)),
           child: Text('Ashtakoota Guna Milan: compatibility out of 36 points across eight kootas, with a Manglik check for both.',
-              style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5, height: 1.4)),
+              style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.4)),
         ),
         const SizedBox(height: 20),
         _section(BirthDetailsForm(controller: _boy, title: "Boy's details")),
@@ -94,7 +94,7 @@ class _KundliMatchingScreenState extends State<KundliMatchingScreen> {
     return ListView(padding: const EdgeInsets.fromLTRB(20, 16, 20, 32), children: [
       _section(Column(children: [
         Text('${r['boy']?['name'] ?? 'Boy'}  ♥  ${r['girl']?['name'] ?? 'Girl'}',
-            textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w700)),
+            textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w700)),
         const SizedBox(height: 16),
         CircularPercentIndicator(
           radius: 62,
@@ -104,17 +104,17 @@ class _KundliMatchingScreenState extends State<KundliMatchingScreen> {
           backgroundColor: color.withValues(alpha: 0.15),
           circularStrokeCap: CircularStrokeCap.round,
           center: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(fmt(total), style: TextStyle(color: context.clr.txtPrimary, fontSize: 30, fontWeight: FontWeight.w800)),
-            Text('of ${fmt(max)} gunas', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+            Text(fmt(total), style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.price, fontWeight: FontWeight.w700)),
+            Text('of ${fmt(max)} gunas', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
           ]),
         ),
         const SizedBox(height: 14),
-        Text('${r['verdict'] ?? ''}', textAlign: TextAlign.center, style: TextStyle(color: color, fontSize: 15, fontWeight: FontWeight.w700)),
+        Text('${r['verdict'] ?? ''}', textAlign: TextAlign.center, style: TextStyle(color: color, fontSize: AppFontSize.medium, fontWeight: FontWeight.w700)),
         for (final f in (r['flags'] as List? ?? []))
-          Padding(padding: const EdgeInsets.only(top: 6), child: Text('$f', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtSecondary, fontSize: 12))),
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text('$f', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption))),
       ])),
       const SizedBox(height: 16),
-      Text('Guna Milan (Ashtakoota)', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
+      Text('Guna Milan (Ashtakoota)', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w700)),
       const SizedBox(height: 10),
       _section(Column(children: [
         for (var i = 0; i < kootas.length; i++) ...[
@@ -123,7 +123,7 @@ class _KundliMatchingScreenState extends State<KundliMatchingScreen> {
         ],
       ])),
       const SizedBox(height: 16),
-      Text('Manglik check', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
+      Text('Manglik check', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w700)),
       const SizedBox(height: 10),
       _section(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _manglikRow("${r['boy']?['name'] ?? 'Boy'} (boy)", manglik['boy']),
@@ -131,12 +131,12 @@ class _KundliMatchingScreenState extends State<KundliMatchingScreen> {
         _manglikRow("${r['girl']?['name'] ?? 'Girl'} (girl)", manglik['girl']),
         if (manglik['both'] != null) ...[
           const SizedBox(height: 10),
-          Text('${manglik['both']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+          Text('${manglik['both']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
         ],
       ])),
       if (r['disclaimer'] != null) ...[
         const SizedBox(height: 14),
-        Text('${r['disclaimer']}', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+        Text('${r['disclaimer']}', textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
       ],
       const SizedBox(height: 16),
       OutlinedButton.icon(onPressed: () => setState(() => _result = null), icon: const Icon(Icons.edit_outlined), label: const Text('Change details')),
@@ -160,10 +160,10 @@ class _KundliMatchingScreenState extends State<KundliMatchingScreen> {
       ),
       if ((k['explanation'] as String?)?.isNotEmpty == true) ...[
         const SizedBox(height: 6),
-        Text('${k['explanation']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, height: 1.35)),
+        Text('${k['explanation']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, height: 1.35)),
       ],
       for (final c in (k['cancellations'] as List? ?? []))
-        Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $c', style: TextStyle(color: context.clr.success, fontSize: 11.5))),
+        Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $c', style: TextStyle(color: context.clr.success, fontSize: AppFontSize.caption))),
     ]);
   }
 
@@ -179,13 +179,13 @@ class _KundliMatchingScreenState extends State<KundliMatchingScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-          child: Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700)),
+          child: Text(label, style: TextStyle(color: color, fontSize: AppFontSize.caption, fontWeight: FontWeight.w700)),
         ),
       ]),
       const SizedBox(height: 6),
-      Text('${m['status'] ?? ''}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, height: 1.35)),
+      Text('${m['status'] ?? ''}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, height: 1.35)),
       for (final c in (m['cancellations'] as List? ?? []))
-        Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $c', style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5))),
+        Padding(padding: const EdgeInsets.only(top: 4), child: Text('• $c', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption))),
     ]);
   }
 }

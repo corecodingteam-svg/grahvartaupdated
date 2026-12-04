@@ -230,24 +230,24 @@ class _AstrologerBroadcastScreenState extends State<AstrologerBroadcastScreen> {
                       child: const Row(mainAxisSize: MainAxisSize.min, children: [
                         Icon(Icons.circle, color: Colors.white, size: 8),
                         SizedBox(width: 4),
-                        Text('LIVE', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                        Text('LIVE', style: TextStyle(color: Colors.white, fontSize: AppFontSize.caption, fontWeight: FontWeight.bold)),
                       ]),
                     ),
                     const SizedBox(width: 8),
-                    Text(_elapsedText, style: const TextStyle(color: Colors.white, fontSize: 13)),
+                    Text(_elapsedText, style: const TextStyle(color: Colors.white, fontSize: AppFontSize.secondary)),
                     const Spacer(),
                     // Viewer count
                     Row(children: [
                       const Icon(Icons.remove_red_eye_outlined, color: Colors.white70, size: 16),
                       const SizedBox(width: 4),
-                      Text('$_viewers', style: const TextStyle(color: Colors.white, fontSize: 13)),
+                      Text('$_viewers', style: const TextStyle(color: Colors.white, fontSize: AppFontSize.secondary)),
                     ]),
                     const SizedBox(width: 12),
                     // Tips
                     Row(children: [
                       const Icon(Icons.monetization_on_outlined, color: Color(0xFFFFD700), size: 16),
                       const SizedBox(width: 4),
-                      Text('₹${_totalTips.toStringAsFixed(0)}', style: const TextStyle(color: Color(0xFFFFD700), fontSize: 13)),
+                      Text('₹${_totalTips.toStringAsFixed(0)}', style: const TextStyle(color: Color(0xFFFFD700), fontSize: AppFontSize.secondary)),
                     ]),
                   ],
                 ),
@@ -268,11 +268,11 @@ class _AstrologerBroadcastScreenState extends State<AstrologerBroadcastScreen> {
                     text: TextSpan(children: [
                       TextSpan(
                         text: '${m['user_name'] ?? 'User'}: ',
-                        style: TextStyle(color: context.clr.accent, fontSize: 13, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.secondary, fontWeight: FontWeight.bold),
                       ),
                       TextSpan(
                         text: m['message'] ?? '',
-                        style: const TextStyle(color: Colors.white, fontSize: 13),
+                        style: const TextStyle(color: Colors.white, fontSize: AppFontSize.secondary),
                       ),
                     ]),
                   ),
@@ -299,7 +299,7 @@ class _AstrologerBroadcastScreenState extends State<AstrologerBroadcastScreen> {
                     Expanded(
                       child: TextField(
                         controller: _chatCtrl,
-                        style: const TextStyle(color: Colors.white, fontSize: 14),
+                        style: const TextStyle(color: Colors.white, fontSize: AppFontSize.body),
                         decoration: InputDecoration(
                           hintText: 'Say something...',
                           hintStyle: const TextStyle(color: Colors.white54),

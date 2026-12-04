@@ -85,15 +85,15 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
         child: child,
       );
 
-  Widget _h(String t) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 15)));
+  Widget _h(String t) => Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.medium)));
 
   Widget _kv(String k, dynamic v) => v == null || '$v'.isEmpty
       ? const SizedBox.shrink()
       : Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SizedBox(width: 130, child: Text(k, style: TextStyle(color: context.clr.txtMuted, fontSize: 13))),
-            Expanded(child: Text('$v', style: TextStyle(color: context.clr.txtPrimary, fontSize: 13, fontWeight: FontWeight.w600))),
+            SizedBox(width: 130, child: Text(k, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary))),
+            Expanded(child: Text('$v', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600))),
           ]),
         );
 
@@ -115,18 +115,18 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
     return ListView(padding: const EdgeInsets.all(16), children: [
       if (p.isNotEmpty)
         _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${p['name'] ?? ''}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+          Text('${p['name'] ?? ''}', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
           Text([
             if (p['gender'] != null) '${p['gender']}'[0].toUpperCase() + '${p['gender']}'.substring(1),
             if (p['age'] != null) 'Age ${p['age']}',
             _d(p['dob'] as String?),
             p['tob'] ?? 'time not known',
-          ].join(' · '), style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
-          Text('${p['place'] ?? ''}', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+          ].join(' · '), style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
+          Text('${p['place'] ?? ''}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
         ])),
       if (b['birth_time_known'] == false)
-        _card(child: Text('Birth time is not known, so 12:00 noon was used. The ascendant, houses and divisional charts may not be exact.', style: TextStyle(color: context.clr.warning, fontSize: 12))),
+        _card(child: Text('Birth time is not known, so 12:00 noon was used. The ascendant, houses and divisional charts may not be exact.', style: TextStyle(color: context.clr.warning, fontSize: AppFontSize.caption))),
       _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _h('Basics'),
         _kv('Lagna (Ascendant)', b['lagna'] == null ? null : '${b['lagna']} ${b['lagna_degree'] ?? ''}'),
@@ -151,9 +151,9 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
       if (_s?['sade_sati'] != null || sum.isNotEmpty)
         _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _h('At a glance'),
-          if (_s?['sade_sati'] != null) Text('🪐 ${_s!['sade_sati']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
-          if (sum['next_event'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('📅 Next: ${sum['next_event']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13))),
-          if (sum['doshas_present'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Doshas present: ${sum['doshas_present']} · cancelled: ${sum['doshas_cancelled'] ?? 0} · Yogas: ${sum['yogas_present'] ?? 0}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13))),
+          if (_s?['sade_sati'] != null) Text('🪐 ${_s!['sade_sati']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
+          if (sum['next_event'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('📅 Next: ${sum['next_event']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary))),
+          if (sum['doshas_present'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Doshas present: ${sum['doshas_present']} · cancelled: ${sum['doshas_cancelled'] ?? 0} · Yogas: ${sum['yogas_present'] ?? 0}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary))),
         ])),
       if (areas.isNotEmpty)
         _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -162,10 +162,10 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(children: [
-                SizedBox(width: 120, child: Text('${a['name']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13))),
+                SizedBox(width: 120, child: Text('${a['name']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary))),
                 Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: ((a['score'] as num?) ?? 0) / 100, minHeight: 8, color: context.clr.accent, backgroundColor: context.clr.border))),
                 const SizedBox(width: 8),
-                Text('${a['score']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 12)),
+                Text('${a['score']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.caption)),
               ]),
             ),
         ])),
@@ -183,9 +183,9 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${e['title']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: 13)),
-            Text('${_d(e['start'] as String?)}${e['end'] != null ? ' – ${_d(e['end'] as String?)}' : ''}', style: TextStyle(color: context.clr.accent, fontSize: 12)),
-            if (e['text'] != null) Text('${e['text']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+            Text('${e['title']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: AppFontSize.secondary)),
+            Text('${_d(e['start'] as String?)}${e['end'] != null ? ' – ${_d(e['end'] as String?)}' : ''}', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption)),
+            if (e['text'] != null) Text('${e['text']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
           ]),
         ),
     ]));
@@ -194,14 +194,14 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
   Widget _disclaimer() {
     final d = _s?['disclaimer'] as String?;
     if (d == null || d.isEmpty) return const SizedBox.shrink();
-    return Padding(padding: const EdgeInsets.only(top: 4, bottom: 24), child: Text(d, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)));
+    return Padding(padding: const EdgeInsets.only(top: 4, bottom: 24), child: Text(d, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)));
   }
 
   Widget _planets() {
     final rows = _list('planets');
     final houses = _list('houses');
-    TextStyle hs() => TextStyle(color: context.clr.txtMuted, fontSize: 11, fontWeight: FontWeight.w700);
-    TextStyle cs() => TextStyle(color: context.clr.txtPrimary, fontSize: 12);
+    TextStyle hs() => TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro, fontWeight: FontWeight.w700);
+    TextStyle cs() => TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.caption);
     return ListView(padding: const EdgeInsets.all(16), children: [
       _card(
         padding: const EdgeInsets.symmetric(vertical: 8),
@@ -235,7 +235,7 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Text('${h['number']}. ${h['sign']} · lord ${h['lord']}${(h['occupants'] as List?)?.isNotEmpty == true ? ' · ${(h['occupants'] as List).join(', ')}' : ''}',
-                  style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+                  style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
             ),
         ])),
       _transits(),
@@ -252,7 +252,7 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 3),
           child: Text('${p['name']}${p['retrograde'] == true ? ' (R)' : ''}: ${p['sign']} ${p['degree']} · ${p['house_from_moon']} from Moon · ${p['house_from_lagna']} from Lagna',
-              style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+              style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
         ),
     ]));
   }
@@ -272,7 +272,7 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Column(children: [
-              Text('${x['sign']}', style: TextStyle(color: context.clr.txtMuted, fontSize: 10)),
+              Text('${x['sign']}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
               Text('${x['points']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold)),
             ]),
           ),
@@ -352,7 +352,7 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
         _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _h('${v['name']} · Lagna ${v['lagna'] ?? '-'}'),
           for (final p in (v['planets'] as List? ?? []))
-            Text('${p['name']}: ${p['sign']} (house ${p['house']})', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+            Text('${p['name']}: ${p['sign']} (house ${p['house']})', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
         ])),
         ]),
       ),
@@ -386,8 +386,8 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
             ),
             child: Row(children: [
               SizedBox(width: 90, child: Text('${p['lord']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700))),
-              Expanded(child: Text('${_d(p['start'] as String?)} – ${_d(p['end'] as String?)}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12))),
-              if (p['current'] == true) Text('NOW', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: 11)),
+              Expanded(child: Text('${_d(p['start'] as String?)} – ${_d(p['end'] as String?)}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption))),
+              if (p['current'] == true) Text('NOW', style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold, fontSize: AppFontSize.micro)),
             ]),
           ),
       ])),
@@ -404,11 +404,11 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
         _card(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text('${d['name']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold))),
-            Text('${d['status_text'] ?? d['status']}', style: TextStyle(color: statusColor(d['status'] as String?), fontSize: 12, fontWeight: FontWeight.w600)),
+            Text('${d['status_text'] ?? d['status']}', style: TextStyle(color: statusColor(d['status'] as String?), fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
           ]),
           if (d['status'] != 'absent') ...[
-            for (final x in (d['details'] as List? ?? [])) Text('• $x', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
-            if (d['interpretation'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${d['interpretation']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12))),
+            for (final x in (d['details'] as List? ?? [])) Text('• $x', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
+            if (d['interpretation'] != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${d['interpretation']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption))),
           ],
         ])),
       const SizedBox(height: 8),
@@ -421,8 +421,8 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${y['name']}${y['strength'] != null ? ' · ${y['strength']}' : ''}', style: TextStyle(color: context.clr.accent, fontSize: 13, fontWeight: FontWeight.w600)),
-                if (y['interpretation'] != null) Text('${y['interpretation']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+                Text('${y['name']}${y['strength'] != null ? ' · ${y['strength']}' : ''}', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
+                if (y['interpretation'] != null) Text('${y['interpretation']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
               ]),
             ),
         ])),
@@ -439,8 +439,8 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
           Icon(Icons.spa_outlined, color: context.clr.accent, size: 20),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${x['kind']} ${x['for'] ?? ''}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: 13)),
-            Text('${x['text']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+            Text('${x['kind']} ${x['for'] ?? ''}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: AppFontSize.secondary)),
+            Text('${x['text']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
           ])),
         ])),
       _disclaimer(),

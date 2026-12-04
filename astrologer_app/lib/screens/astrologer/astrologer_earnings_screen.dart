@@ -59,11 +59,11 @@ class _AstrologerEarningsView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Available Balance', style: TextStyle(color: Colors.white70, fontSize: 13)),
+          const Text('Available Balance', style: TextStyle(color: Colors.white70, fontSize: AppFontSize.secondary)),
           const SizedBox(height: 4),
-          Text('₹${balance.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold)),
+          Text('₹${balance.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white, fontSize: AppFontSize.price, fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
-          Text('Lifetime: ₹${totalEarned.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white60, fontSize: 12)),
+          Text('Lifetime: ₹${totalEarned.toStringAsFixed(2)}', style: const TextStyle(color: Colors.white60, fontSize: AppFontSize.caption)),
           const SizedBox(height: 12),
           Row(children: [
             _walletStat('This Month', '₹${thisMonth.toStringAsFixed(0)}'),
@@ -78,8 +78,8 @@ class _AstrologerEarningsView extends StatelessWidget {
   Widget _walletStat(String label, String value) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11)),
-      Text(value, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+      Text(label, style: const TextStyle(color: Colors.white70, fontSize: AppFontSize.micro)),
+      Text(value, style: const TextStyle(color: Colors.white, fontSize: AppFontSize.medium, fontWeight: FontWeight.w600)),
     ],
   );
 
@@ -114,12 +114,12 @@ class _AstrologerEarningsView extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('$sessionType with $userName$durationLabel', style: TextStyle(color: context.clr.txtPrimary, fontSize: 13)),
+              Text('$sessionType with $userName$durationLabel', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary)),
               const SizedBox(height: 2),
-              Text(dateLabel, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text(dateLabel, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ])),
             Text('+₹${amount.toStringAsFixed(0)}',
-              style: TextStyle(color: context.clr.success, fontWeight: FontWeight.bold, fontSize: 15)),
+              style: TextStyle(color: context.clr.success, fontWeight: FontWeight.bold, fontSize: AppFontSize.medium)),
           ]),
         );
       },

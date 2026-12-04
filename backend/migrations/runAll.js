@@ -54,6 +54,7 @@ const migrations = [
   '047_feature_batch_dec2026.sql',
   '048_seed_tutorial_videos.sql',
   '049_onboarding_slides.sql',
+  '050_astrologer_coupon_codes.sql',
 ];
 
 // Migrations that existed before the _migrations tracking table was introduced.

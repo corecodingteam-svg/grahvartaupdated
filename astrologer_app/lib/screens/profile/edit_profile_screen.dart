@@ -162,7 +162,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            Text('Tap to change photo', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+            Text('Tap to change photo', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
             const SizedBox(height: 28),
 
             _field('Full Name', _nameCtrl, Icons.person_outline, validator: (v) => v!.trim().isEmpty ? 'Name is required' : null),
@@ -190,7 +190,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 onPressed: _isSaving ? null : _save,
                 child: _isSaving
                     ? const CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
-                    : const Text('Save Changes', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                    : const Text('Save Changes', style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.bold)),
               ),
             ),
           ]),

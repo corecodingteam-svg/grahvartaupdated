@@ -174,7 +174,7 @@ class _KundliMatchingScreenState extends State<KundliMatchingScreen> {
               style: ElevatedButton.styleFrom(backgroundColor: context.clr.accent, minimumSize: const Size(double.infinity, 52), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
               child: _isCalculating
                   ? const CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
-                  : const Text('Match Kundli 💑', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  : const Text('Match Kundli 💑', style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.bold)),
             )
           else
             _buildResult(),
@@ -188,11 +188,11 @@ class _KundliMatchingScreenState extends State<KundliMatchingScreen> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: color.withOpacity(0.3))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: 15)),
+        Text(title, style: TextStyle(color: color, fontWeight: FontWeight.w600, fontSize: AppFontSize.medium)),
         const SizedBox(height: 12),
         TextField(
           controller: nameCtrl,
-          style: TextStyle(color: context.clr.txtPrimary, fontSize: 13),
+          style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.secondary),
           decoration: _inputDeco('Name', Icons.person_outline),
         ),
         const SizedBox(height: 10),
@@ -213,7 +213,7 @@ class _KundliMatchingScreenState extends State<KundliMatchingScreen> {
             child: Row(children: [
               Icon(Icons.calendar_today_outlined, color: context.clr.txtMuted, size: 16),
               const SizedBox(width: 8),
-              Text(dob != null ? '${dob.day}/${dob.month}/${dob.year}' : 'Date of Birth', style: TextStyle(color: dob != null ? context.clr.txtPrimary : context.clr.txtMuted, fontSize: 12)),
+              Text(dob != null ? '${dob.day}/${dob.month}/${dob.year}' : 'Date of Birth', style: TextStyle(color: dob != null ? context.clr.txtPrimary : context.clr.txtMuted, fontSize: AppFontSize.caption)),
             ]),
           ),
         ),
@@ -222,7 +222,7 @@ class _KundliMatchingScreenState extends State<KundliMatchingScreen> {
   }
 
   InputDecoration _inputDeco(String hint, IconData icon) => InputDecoration(
-    hintText: hint, hintStyle: TextStyle(color: context.clr.txtMuted, fontSize: 12),
+    hintText: hint, hintStyle: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption),
     prefixIcon: Icon(icon, color: context.clr.txtMuted, size: 16),
     filled: true, fillColor: context.clr.surface,
     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: context.clr.border)),
@@ -246,22 +246,22 @@ class _KundliMatchingScreenState extends State<KundliMatchingScreen> {
         child: Column(children: [
           const Text('💑', style: TextStyle(fontSize: 40)),
           const SizedBox(height: 12),
-          Text('${r['total']} / ${r['max']} Gunas', style: TextStyle(color: color, fontSize: 28, fontWeight: FontWeight.bold)),
-          Text(r['compatibility'], style: TextStyle(color: color, fontSize: 16, fontWeight: FontWeight.w600)),
+          Text('${r['total']} / ${r['max']} Gunas', style: TextStyle(color: color, fontSize: AppFontSize.display, fontWeight: FontWeight.bold)),
+          Text(r['compatibility'], style: TextStyle(color: color, fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
-          Text(r['message'], style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, height: 1.5), textAlign: TextAlign.center),
+          Text(r['message'], style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.5), textAlign: TextAlign.center),
           const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text('${r['boy_name']} (${r['boy_sign']})', style: TextStyle(color: context.clr.txtPrimary, fontSize: 12)),
+            Text('${r['boy_name']} (${r['boy_sign']})', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.caption)),
             const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('❤️')),
-            Text('${r['girl_name']} (${r['girl_sign']})', style: TextStyle(color: context.clr.txtPrimary, fontSize: 12)),
+            Text('${r['girl_name']} (${r['girl_sign']})', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.caption)),
           ]),
           const SizedBox(height: 4),
-          Text('Nakshatra: ${r['boy_nakshatra']} × ${r['girl_nakshatra']}', style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+          Text('Nakshatra: ${r['boy_nakshatra']} × ${r['girl_nakshatra']}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
         ]),
       ),
       const SizedBox(height: 16),
-      Text('ASHTAKOOTA ANALYSIS', style: TextStyle(color: context.clr.txtMuted, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1)),
+      Text('Ashtakoota analysis', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
       const SizedBox(height: 10),
       ...(r['gunas'] as Map<String, Map<String, dynamic>>).entries.map((e) {
         final obtained = e.value['obtained'] as int;
@@ -273,16 +273,16 @@ class _KundliMatchingScreenState extends State<KundliMatchingScreen> {
           decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: context.clr.border)),
           child: Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(e.key, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w500)),
-              Text(e.value['desc'] as String, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+              Text(e.key, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, fontWeight: FontWeight.w500)),
+              Text(e.value['desc'] as String, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
             ])),
-            Text('$obtained/$max', style: TextStyle(color: c, fontWeight: FontWeight.bold, fontSize: 15)),
+            Text('$obtained/$max', style: TextStyle(color: c, fontWeight: FontWeight.bold, fontSize: AppFontSize.medium)),
           ]),
         );
       }),
       const SizedBox(height: 16),
       TextButton(onPressed: () => setState(() => _result = null), child: Text('Check Another Match', style: TextStyle(color: context.clr.accent))),
-      Text('Based on Vedic nakshatra calculations', style: TextStyle(color: context.clr.txtMuted, fontSize: 10)),
+      Text('Based on Vedic nakshatra calculations', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
       const SizedBox(height: 20),
     ]);
   }

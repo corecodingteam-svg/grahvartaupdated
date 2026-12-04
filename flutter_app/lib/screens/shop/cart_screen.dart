@@ -24,7 +24,7 @@ class ShopMessage extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 48, color: context.clr.txtMuted),
           const SizedBox(height: 12),
-          Text(text, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtSecondary, fontSize: 14.5, height: 1.4)),
+          Text(text, textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.medium, height: 1.4)),
           if (action != null) ...[
             const SizedBox(height: 16),
             ElevatedButton(onPressed: onAction, child: Text(action!)),
@@ -38,9 +38,9 @@ class ShopMessage extends StatelessWidget {
 Widget _summaryRow(BuildContext context, String label, String value, {bool bold = false, Color? color}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(children: [
-        Text(label, style: TextStyle(color: bold ? context.clr.txtPrimary : context.clr.txtSecondary, fontWeight: bold ? FontWeight.w700 : FontWeight.w500, fontSize: bold ? 16 : 14)),
+        Text(label, style: TextStyle(color: bold ? context.clr.txtPrimary : context.clr.txtSecondary, fontWeight: bold ? FontWeight.w700 : FontWeight.w500, fontSize: bold ? AppFontSize.large : AppFontSize.body)),
         const Spacer(),
-        Text(value, style: TextStyle(color: color ?? context.clr.txtPrimary, fontWeight: bold ? FontWeight.w800 : FontWeight.w600, fontSize: bold ? 17 : 14)),
+        Text(value, style: TextStyle(color: color ?? context.clr.txtPrimary, fontWeight: bold ? FontWeight.w700 : FontWeight.w600, fontSize: bold ? AppFontSize.subsection : AppFontSize.body)),
       ]),
     );
 
@@ -150,7 +150,7 @@ class _CartScreenState extends State<CartScreen> {
                   if (blocked)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: Text('Remove or reduce the items marked above to continue', style: TextStyle(color: context.clr.error, fontSize: 12.5)),
+                      child: Text('Remove or reduce the items marked above to continue', style: TextStyle(color: context.clr.error, fontSize: AppFontSize.secondary)),
                     ),
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: context.clr.accent, foregroundColor: context.clr.onAccent),
@@ -160,7 +160,7 @@ class _CartScreenState extends State<CartScreen> {
                             await Navigator.push(context, MaterialPageRoute(builder: (_) => const CheckoutScreen()));
                             if (mounted) _load();
                           },
-                    child: Text('Checkout · ${ShopService.rupees(cart['total'])}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                    child: Text('Checkout · ${ShopService.rupees(cart['total'])}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFontSize.large)),
                   ),
                 ]),
               ),
@@ -190,15 +190,15 @@ class _CartScreenState extends State<CartScreen> {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(product['name']?.toString() ?? '', maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600)),
-            if (attrs.isNotEmpty) Text(attrs, style: TextStyle(color: context.clr.txtMuted, fontSize: 12.5)),
+            if (attrs.isNotEmpty) Text(attrs, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
             const SizedBox(height: 4),
-            Text(ShopService.rupees(it['currentPrice']), style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w800)),
+            Text(ShopService.rupees(it['currentPrice']), style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700)),
             if (it['priceChanged'] == true)
-              Text('Price changed from ${ShopService.rupees(it['priceSnapshot'])}', style: TextStyle(color: context.clr.accentAlt, fontSize: 11.5)),
+              Text('Price changed from ${ShopService.rupees(it['priceSnapshot'])}', style: TextStyle(color: context.clr.accentAlt, fontSize: AppFontSize.caption)),
             if (unavailable)
-              Text('No longer available', style: TextStyle(color: context.clr.error, fontSize: 12, fontWeight: FontWeight.w600))
+              Text('No longer available', style: TextStyle(color: context.clr.error, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600))
             else if (stock < qty)
-              Text('Only $stock left', style: TextStyle(color: context.clr.error, fontSize: 12, fontWeight: FontWeight.w600)),
+              Text('Only $stock left', style: TextStyle(color: context.clr.error, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             Row(children: [
               if (!unavailable)
@@ -242,7 +242,7 @@ class _CartScreenState extends State<CartScreen> {
             ])
           : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (removedReason != null && removedReason.isNotEmpty)
-                Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(removedReason, style: TextStyle(color: context.clr.accentAlt, fontSize: 12.5))),
+                Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(removedReason, style: TextStyle(color: context.clr.accentAlt, fontSize: AppFontSize.secondary))),
               Row(children: [
                 Expanded(
                   child: TextField(
@@ -384,7 +384,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text('Cash on Delivery', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700)),
-                              Text('Pay when your order arrives', style: TextStyle(color: context.clr.txtMuted, fontSize: 12.5)),
+                              Text('Pay when your order arrives', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
                             ]),
                           ),
                         ]),
@@ -403,7 +403,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text('${(it['product'] as Map?)?['name'] ?? ''} × ${it['quantity']}',
-                                      maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtPrimary, fontSize: 13.5)),
+                                      maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body)),
                                 ),
                                 const SizedBox(width: 8),
                                 Text(ShopService.rupees(ShopService.toNum(it['currentPrice']) * ShopService.toNum(it['quantity'])),
@@ -430,7 +430,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   onPressed: _addressId == null || _placing ? null : _place,
                   child: _placing
                       ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: context.clr.onAccent))
-                      : Text('Place order · ${ShopService.rupees(cart['total'])}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                      : Text('Place order · ${ShopService.rupees(cart['total'])}', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppFontSize.large)),
                 ),
               ),
             ),
@@ -440,7 +440,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget _section(String title, {Widget? trailing}) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
-          Text(title, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: 16)),
+          Text(title, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: AppFontSize.large)),
           const Spacer(),
           if (trailing != null) trailing,
         ]),
@@ -492,13 +492,13 @@ class AddressText extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
             decoration: BoxDecoration(color: context.clr.surfaceLight, borderRadius: BorderRadius.circular(6)),
-            child: Text(a['label'].toString(), style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+            child: Text(a['label'].toString(), style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
           ),
         ],
       ]),
       const SizedBox(height: 2),
-      Text(lines, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, height: 1.4)),
-      if ((a['phone']?.toString() ?? '').isNotEmpty) Text('Phone: ${a['phone']}', style: TextStyle(color: context.clr.txtMuted, fontSize: 12.5)),
+      Text(lines, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.4)),
+      if ((a['phone']?.toString() ?? '').isNotEmpty) Text('Phone: ${a['phone']}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
     ]);
   }
 }
@@ -668,7 +668,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
             onPressed: _saving ? null : _save,
             child: _saving
                 ? SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: context.clr.onAccent))
-                : const Text('Save address', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                : const Text('Save address', style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppFontSize.large)),
           ),
         ),
       ),

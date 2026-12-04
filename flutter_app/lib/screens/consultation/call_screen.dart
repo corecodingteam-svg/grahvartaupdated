@@ -267,7 +267,7 @@ class _CallScreenState extends State<CallScreen> {
           Icon(_isVideo ? Icons.videocam_off : Icons.call_end, color: context.clr.error, size: 48),
           const SizedBox(height: 12),
           Text('Duration: ${_formatTime(_timerSeconds)}', style: TextStyle(color: context.clr.txtSecondary)),
-          Text('Total: ₹${_totalCharged.toStringAsFixed(2)}', style: TextStyle(color: context.clr.accent, fontSize: 18, fontWeight: FontWeight.bold)),
+          Text('Total: ₹${_totalCharged.toStringAsFixed(2)}', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
         ]),
         actions: [
           TextButton(
@@ -370,13 +370,13 @@ class _CallScreenState extends State<CallScreen> {
               : null,
         ),
         const SizedBox(height: 24),
-        Text(widget.astrologer.displayName, style: TextStyle(color: context.clr.onMedia, fontSize: 22, fontWeight: FontWeight.bold)),
+        Text(widget.astrologer.displayName, style: TextStyle(color: context.clr.onMedia, fontSize: AppFontSize.heading, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
-        Text(_isConnected ? _formatTime(_timerSeconds) : 'Connecting…', style: TextStyle(color: context.clr.txtSecondary, fontSize: 16)),
+        Text(_isConnected ? _formatTime(_timerSeconds) : 'Connecting…', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.large)),
         if (_isConnected) ...[
           const SizedBox(height: 8),
           Text(_prepaidLeft != null ? 'Prepaid · ${_formatTime(_prepaidLeft!)} left' : '₹${_totalCharged.toStringAsFixed(2)} charged',
-              style: TextStyle(color: context.clr.accent, fontSize: 13)),
+              style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.secondary)),
         ],
       ])),
     );
@@ -404,7 +404,7 @@ class _CallScreenState extends State<CallScreen> {
             child: Row(children: [
               Icon(Icons.timer, color: context.clr.accent, size: 14),
               const SizedBox(width: 4),
-              Text(_formatTime(_timerSeconds), style: TextStyle(color: context.clr.onMedia, fontSize: 14, fontWeight: FontWeight.bold)),
+              Text(_formatTime(_timerSeconds), style: TextStyle(color: context.clr.onMedia, fontSize: AppFontSize.body, fontWeight: FontWeight.bold)),
             ]),
           ),
       ]),
@@ -435,7 +435,7 @@ class _CallScreenState extends State<CallScreen> {
               child: Column(children: [
                 Container(width: 64, height: 64, decoration: BoxDecoration(color: context.clr.error, shape: BoxShape.circle), child: Icon(Icons.call_end, color: context.clr.onMedia, size: 28)),
                 const SizedBox(height: 6),
-                Text('End', style: TextStyle(color: context.clr.onMedia, fontSize: 11)),
+                Text('End', style: TextStyle(color: context.clr.onMedia, fontSize: AppFontSize.micro)),
               ]),
             ),
           ]),
@@ -454,7 +454,7 @@ class _CallScreenState extends State<CallScreen> {
           child: Icon(icon, color: context.clr.onMedia, size: 24),
         ),
         const SizedBox(height: 6),
-        Text(label, style: TextStyle(color: context.clr.onMedia.withValues(alpha: 0.70), fontSize: 11)),
+        Text(label, style: TextStyle(color: context.clr.onMedia.withValues(alpha: 0.70), fontSize: AppFontSize.micro)),
       ]),
     );
   }

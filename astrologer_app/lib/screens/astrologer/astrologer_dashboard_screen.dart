@@ -61,8 +61,8 @@ class _AstrologerDashboardView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Text('Welcome, ${auth.user?.name?.split(' ').first ?? ''} ✨',
-                  style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
-                Text('Performance Overview', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+                  style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
+                Text('Performance Overview', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
               ],
             ),
             actions: [
@@ -92,7 +92,7 @@ class _AstrologerDashboardView extends StatelessWidget {
                               : Icon(on ? Icons.toggle_on_rounded : Icons.toggle_off_rounded, color: color, size: 18),
                           const SizedBox(width: 4),
                           Text(reconnecting ? 'Connecting…' : (on ? 'Online' : 'Offline'),
-                            style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+                            style: TextStyle(color: color, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
                         ]),
                       );
                     },
@@ -192,7 +192,7 @@ class _AstrologerDashboardView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Recent Consultations', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.bold)),
+        Text('Recent Consultations', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
         Container(
           decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
@@ -220,8 +220,8 @@ class _AstrologerDashboardView extends StatelessWidget {
                         backgroundColor: context.clr.accent.withValues(alpha: 0.2),
                         child: Text(name[0].toUpperCase(), style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.bold)),
                       ),
-                      title: Text(name, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14)),
-                      subtitle: Text(status == 'completed' ? '$type · $duration' : '$type · $status', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                      title: Text(name, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body)),
+                      subtitle: Text(status == 'completed' ? '$type · $duration' : '$type · $status', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                       trailing: Text(
                         amount == amount.roundToDouble() ? '₹${amount.toStringAsFixed(0)}' : '₹${amount.toStringAsFixed(2)}',
                         style: TextStyle(color: amount > 0 ? context.clr.success : context.clr.txtMuted, fontWeight: FontWeight.bold),
@@ -251,9 +251,9 @@ Widget _scheduledSessionsCard(BuildContext context) {
         ),
         const SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('My bookings', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
+          Text('My bookings', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w600)),
           Text('Advance sessions to apply for, your confirmed sessions and the poojas assigned to you',
-              style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+              style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
         ])),
         Icon(Icons.chevron_right_rounded, color: context.clr.txtMuted),
       ]),
@@ -277,9 +277,9 @@ Widget _performanceCard(BuildContext context) {
         ),
         const SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Performance', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
+          Text('Performance', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w600)),
           Text('Calls, chats, talk time, declines, missed requests and drops',
-              style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+              style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
         ])),
         Icon(Icons.chevron_right_rounded, color: context.clr.txtMuted),
       ]),

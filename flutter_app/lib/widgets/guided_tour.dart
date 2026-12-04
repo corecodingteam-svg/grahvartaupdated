@@ -59,6 +59,16 @@ class _TourOverlay extends StatefulWidget {
 
 class _TourOverlayState extends State<_TourOverlay> {
   int _i = 0;
+  bool _ready = false; // first target scrolled into view (a replay may start with the page scrolled away)
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _go(0);
+      if (mounted) setState(() => _ready = true);
+    });
+  }
 
   Rect? _rectOf(GlobalKey key) {
     final box = key.currentContext?.findRenderObject();
@@ -78,11 +88,14 @@ class _TourOverlayState extends State<_TourOverlay> {
     if (ctx != null) {
       await Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 250), alignment: 0.3).catchError((_) {});
     }
+    // Let the scroll settle so the highlight is measured where the target ends up
+    await Future.delayed(const Duration(milliseconds: 30));
     if (mounted) setState(() => _i = i);
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!_ready) return ColoredBox(color: Colors.black.withValues(alpha: 0.72), child: const SizedBox.expand());
     final step = widget.steps[_i];
     final size = MediaQuery.sizeOf(context);
     final hole = _rectOf(step.target) ?? Rect.fromCenter(center: size.center(Offset.zero), width: 0, height: 0);
@@ -139,14 +152,14 @@ class _TourOverlayState extends State<_TourOverlay> {
               child: SingleChildScrollView(
                 child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Expanded(child: Text(step.title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w800))),
-                    Text('${_i + 1}/${widget.steps.length}', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                    Expanded(child: Text(step.title, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.large, fontWeight: FontWeight.w700))),
+                    Text('${_i + 1}/${widget.steps.length}', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
                     const SizedBox(width: 8),
                   ]),
                   const SizedBox(height: 6),
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: Text(step.body, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13.5, height: 1.45)),
+                    child: Text(step.body, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.body, height: 1.45)),
                   ),
                   Row(children: [
                     TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('Skip', style: TextStyle(color: context.clr.txtMuted))),

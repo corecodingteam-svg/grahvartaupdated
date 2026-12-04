@@ -160,7 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(width: 12),
         Expanded(child: Text('${user?.greeting ?? 'Hi'}, ${user?.name ?? ''}',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: context.clr.txtPrimary))),
+            style: TextStyle(fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold, color: context.clr.txtPrimary))),
         GestureDetector(
           onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const WalletScreen())),
           child: Container(
@@ -169,7 +169,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child:  Row(children: [
               Icon(Icons.account_balance_wallet_outlined, color: context.clr.accentAlt, size: 14),
               SizedBox(width: 4),
-              Text(s.wallet, style: TextStyle(color: context.clr.accentAlt, fontSize: 12, fontWeight: FontWeight.w600)),
+              Text(s.wallet, style: TextStyle(color: context.clr.accentAlt, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
             ]),
           ),
         ),
@@ -199,17 +199,17 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Text('✨', style: TextStyle(fontSize: 16)),
+            const Text('✨', style: TextStyle(fontSize: AppFontSize.large)),
             const SizedBox(width: 8),
             Text('${h.zodiacSign.isNotEmpty ? h.zodiacSign : ''} ${s.todaysHoroscope}',
-                style: TextStyle(color: context.clr.accent, fontSize: 13, fontWeight: FontWeight.w600)),
+                style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
           ]),
           const SizedBox(height: 10),
-          Text(h.content, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13, height: 1.5), maxLines: 3, overflow: TextOverflow.ellipsis),
+          Text(h.content, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary, height: 1.5), maxLines: 3, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 10),
           if (h.luckyColor != null)
             Text('Lucky color: ${h.luckyColor} · Lucky number: ${h.luckyNumber}',
-                style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+                style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
         ]),
       ),
     );
@@ -223,7 +223,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // Flexible + ellipsis so large system text can't push the buttons off-screen
           Flexible(
             child: Text(s.onlineAstrologers, maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
+                style: TextStyle(fontSize: AppFontSize.subsection, fontWeight: FontWeight.w600, color: context.clr.txtPrimary)),
           ),
           Row(children: [
             GestureDetector(
@@ -239,7 +239,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(width: 8),
             GestureDetector(
               onTap: () => mainTabNotifier.value = 1,
-              child: Text(s.seeAll, style: TextStyle(color: context.clr.accent, fontSize: 14)),
+              child: Text(s.seeAll, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.body)),
             ),
           ]),
         ]),
@@ -254,13 +254,13 @@ class _HomeScreenState extends State<HomeScreen> {
               Icon(Icons.people_outline, color: context.clr.txtMuted, size: 32),
               const SizedBox(width: 12),
                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(s.noAstrologersOnline, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.w500)),
+                Text(s.noAstrologersOnline, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, fontWeight: FontWeight.w500)),
                 SizedBox(height: 2),
-                Text('Check back later or browse all astrologers', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                Text('Check back later or browse all astrologers', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
               ])),
               GestureDetector(
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MarketplaceScreen())),
-                child: Text('Browse', style: TextStyle(color: context.clr.accent, fontSize: 13, fontWeight: FontWeight.w600)),
+                child: Text('Browse', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w600)),
               ),
             ]),
           ),
@@ -292,7 +292,7 @@ class _HomeScreenState extends State<HomeScreen> {
               backgroundImage: astrologer.avatarUrl != null ? NetworkImage(astrologer.avatarUrl!) : null,
               backgroundColor: context.clr.accent.withValues(alpha: 0.2),
               child: astrologer.avatarUrl == null
-                  ? Text(initials, style: TextStyle(color: context.clr.accent, fontSize: 20, fontWeight: FontWeight.bold))
+                  ? Text(initials, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.section, fontWeight: FontWeight.bold))
                   : null,
             ),
             if (astrologer.isOnline)
@@ -302,9 +302,9 @@ class _HomeScreenState extends State<HomeScreen> {
               )),
           ]),
           const SizedBox(height: 6),
-          Text(astrologer.displayName.split(' ').first, style: TextStyle(color: context.clr.txtPrimary, fontSize: 12, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis, maxLines: 1),
-          Text(astrologer.specializations.isNotEmpty ? astrologer.specializations[0] : '', style: TextStyle(color: context.clr.txtMuted, fontSize: 10)),
-          Text('₹${astrologer.perMinuteRateChat.toInt()}/min', style: TextStyle(color: context.clr.accent, fontSize: 11, fontWeight: FontWeight.w600)),
+          Text(astrologer.displayName.split(' ').first, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.caption, fontWeight: FontWeight.w500), overflow: TextOverflow.ellipsis, maxLines: 1),
+          Text(astrologer.specializations.isNotEmpty ? astrologer.specializations[0] : '', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
+          Text('₹${astrologer.perMinuteRateChat.toInt()}/min', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.micro, fontWeight: FontWeight.w600)),
         ]),
       ),
     );
@@ -365,21 +365,21 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 20),
           Text(emoji, style: const TextStyle(fontSize: 40)),
           const SizedBox(height: 12),
-          Text('$label Score', style: TextStyle(color: context.clr.txtPrimary, fontSize: 20, fontWeight: FontWeight.bold)),
+          Text('$label Score', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.section, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             CircularPercentIndicator(
               radius: 48, lineWidth: 6, percent: value.clamp(0.0, 1.0),
-              center: Text('$pct%', style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+              center: Text('$pct%', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.subsection, fontWeight: FontWeight.bold)),
               progressColor: context.clr.accent, backgroundColor: context.clr.border, circularStrokeCap: CircularStrokeCap.round,
             ),
             const SizedBox(width: 20),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(level, style: TextStyle(color: pct >= 60 ? context.clr.accent : Colors.redAccent, fontSize: 22, fontWeight: FontWeight.bold)),
-              Text(s.todaysOutlook, style: TextStyle(color: context.clr.txtMuted, fontSize: 13)),
+              Text(level, style: TextStyle(color: pct >= 60 ? context.clr.accent : Colors.redAccent, fontSize: AppFontSize.section, fontWeight: FontWeight.bold)),
+              Text(s.todaysOutlook, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.secondary)),
               if (_horoscope != null) ...[
                 const SizedBox(height: 4),
-                Text(_horoscope!.zodiacSign, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+                Text(_horoscope!.zodiacSign, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.secondary)),
               ],
             ]),
           ]),
@@ -388,7 +388,7 @@ class _HomeScreenState extends State<HomeScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(color: context.clr.surfaceLight, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.accent.withValues(alpha: 0.2))),
-            child: Text(detail, style: TextStyle(color: context.clr.txtSecondary, fontSize: 14, height: 1.6)),
+            child: Text(detail, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.body, height: 1.6)),
           ),
           const SizedBox(height: 16),
           SizedBox(
@@ -413,11 +413,11 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Column(children: [
           CircularPercentIndicator(
             radius: 36, lineWidth: 4, percent: value.clamp(0.0, 1.0),
-            center: Text('${(value * 100).toInt()}%', style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, fontWeight: FontWeight.bold)),
+            center: Text('${(value * 100).toInt()}%', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, fontWeight: FontWeight.bold)),
             progressColor: context.clr.accent, backgroundColor: context.clr.border, circularStrokeCap: CircularStrokeCap.round,
           ),
           const SizedBox(height: 8),
-          Text(label, style: TextStyle(color: context.clr.txtSecondary, fontSize: 12)),
+          Text(label, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption)),
         ]),
       ),
     ));
@@ -432,7 +432,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           const Icon(Icons.auto_awesome, size: 18),
           const SizedBox(width: 8),
-          Text(s.talkToAstrologer, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+          Text(s.talkToAstrologer, style: const TextStyle(fontSize: AppFontSize.medium, fontWeight: FontWeight.w600)),
         ]),
       ),
     );

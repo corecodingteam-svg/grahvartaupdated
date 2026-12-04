@@ -48,8 +48,8 @@ class _SoundSettingsScreenState extends State<SoundSettingsScreen> {
           ),
           const SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
-            Text(subtitle, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+            Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w600)),
+            Text(subtitle, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
           ])),
         ]),
         const SizedBox(height: 8),
@@ -70,7 +70,7 @@ class _SoundSettingsScreenState extends State<SoundSettingsScreen> {
                       size: 22,
                     ),
                   ),
-                  Expanded(child: Text(o.label, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14))),
+                  Expanded(child: Text(o.label, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body))),
                   if (o.id != 'silent')
                     IconButton(
                       tooltip: 'Play',
@@ -83,7 +83,7 @@ class _SoundSettingsScreenState extends State<SoundSettingsScreen> {
         Divider(color: context.clr.divider, height: 16),
         SwitchListTile(
           contentPadding: const EdgeInsets.only(left: 4, right: 4),
-          title: Text('Vibrate', style: TextStyle(color: context.clr.txtPrimary, fontSize: 14)),
+          title: Text('Vibrate', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body)),
           value: p.vibrate,
           activeThumbColor: Colors.white,
           activeTrackColor: context.clr.accent,
@@ -111,7 +111,7 @@ class _SoundSettingsScreenState extends State<SoundSettingsScreen> {
             Text(
               'On Android, request notifications use the same ringtone even when the app is closed. '
               'Your phone\'s silent / Do Not Disturb mode still applies.',
-              style: TextStyle(color: context.clr.txtMuted, fontSize: 12, height: 1.4),
+              style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption, height: 1.4),
             ),
           ],
         ),

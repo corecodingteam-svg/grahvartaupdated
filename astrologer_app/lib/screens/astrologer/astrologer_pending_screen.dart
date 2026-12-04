@@ -88,7 +88,7 @@ class _AstrologerPendingView extends StatelessWidget {
                       const SizedBox(height: 32),
                       Text(
                         isRejected ? 'Profile Not Approved' : 'Pending Approval',
-                        style: TextStyle(color: context.clr.txtPrimary, fontSize: 24, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.heading, fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 12),
                       Text(
@@ -96,7 +96,7 @@ class _AstrologerPendingView extends StatelessWidget {
                             ? 'Your astrologer profile was not approved by the admin. Please contact support for assistance.'
                             : 'Your astrologer profile has been submitted and is under review. Our team will approve it within 24–48 hours.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: context.clr.txtSecondary, fontSize: 15, height: 1.5),
+                        style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.medium, height: 1.5),
                       ),
                       const SizedBox(height: 32),
                       Container(
@@ -138,7 +138,7 @@ class _AstrologerPendingView extends StatelessWidget {
                         Text(
                           'You\'ll also receive a push notification\nwhen your profile is reviewed.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: context.clr.txtMuted, fontSize: 12, height: 1.4),
+                          style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption, height: 1.4),
                         ),
                       ],
                     ],
@@ -165,7 +165,7 @@ class _AstrologerPendingView extends StatelessWidget {
           color: done ? context.clr.success : context.clr.txtMuted, size: 16),
       ),
       const SizedBox(width: 12),
-      Text(label, style: TextStyle(color: done ? context.clr.txtPrimary : context.clr.txtMuted, fontSize: 14)),
+      Text(label, style: TextStyle(color: done ? context.clr.txtPrimary : context.clr.txtMuted, fontSize: AppFontSize.body)),
     ]);
   }
 

@@ -230,7 +230,7 @@ class _AstrologerOwnProfileViewState extends State<_AstrologerOwnProfileView> {
           ]),
         ),
         const SizedBox(height: 12),
-        Text(name, style: TextStyle(color: context.clr.txtPrimary, fontSize: 20, fontWeight: FontWeight.bold)),
+        Text(name, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.section, fontWeight: FontWeight.bold)),
         if (profile != null) ...[
           const SizedBox(height: 4),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -242,7 +242,7 @@ class _AstrologerOwnProfileViewState extends State<_AstrologerOwnProfileView> {
               ),
               child: Text(
                 profile.isApproved ? 'Approved Astrologer' : profile.approvalStatus.toUpperCase(),
-                style: TextStyle(color: profile.isApproved ? context.clr.success : const Color(0xFFFFD700), fontSize: 11, fontWeight: FontWeight.w600),
+                style: TextStyle(color: profile.isApproved ? context.clr.success : const Color(0xFFFFD700), fontSize: AppFontSize.micro, fontWeight: FontWeight.w600),
               ),
             ),
           ]),
@@ -263,8 +263,8 @@ class _AstrologerOwnProfileViewState extends State<_AstrologerOwnProfileView> {
     return Column(children: [
       Icon(icon, color: color, size: 18),
       const SizedBox(height: 4),
-      Text(value, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: 16)),
-      Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: 11)),
+      Text(value, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.bold, fontSize: AppFontSize.large)),
+      Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro)),
     ]);
   }
 
@@ -288,9 +288,9 @@ class _AstrologerOwnProfileViewState extends State<_AstrologerOwnProfileView> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(title, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
         const SizedBox(height: 6),
-        Text(content, style: TextStyle(color: context.clr.txtPrimary, fontSize: 14, height: 1.5)),
+        Text(content, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body, height: 1.5)),
       ]),
     );
   }
@@ -302,7 +302,7 @@ class _AstrologerOwnProfileViewState extends State<_AstrologerOwnProfileView> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+        Text(title, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Wrap(spacing: 6, runSpacing: 6, children: items.map((i) =>
           Container(
@@ -312,7 +312,7 @@ class _AstrologerOwnProfileViewState extends State<_AstrologerOwnProfileView> {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: context.clr.accent.withValues(alpha: 0.3)),
             ),
-            child: Text(i, style: TextStyle(color: context.clr.accent, fontSize: 12)),
+            child: Text(i, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.caption)),
           )
         ).toList()),
       ]),
@@ -326,7 +326,7 @@ class _AstrologerOwnProfileViewState extends State<_AstrologerOwnProfileView> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Per Minute Rates', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+        Text('Per Minute Rates', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
         const SizedBox(height: 12),
         Row(children: [
           _rateItem(context, 'Chat', profile.perMinuteRateChat),
@@ -339,8 +339,8 @@ class _AstrologerOwnProfileViewState extends State<_AstrologerOwnProfileView> {
 
   Widget _rateItem(BuildContext context, String label, double rate) {
     return Expanded(child: Column(children: [
-      Text('₹${rate.toStringAsFixed(0)}/min', style: TextStyle(color: context.clr.accent, fontSize: 15, fontWeight: FontWeight.bold)),
-      Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+      Text('₹${rate.toStringAsFixed(0)}/min', style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.medium, fontWeight: FontWeight.bold)),
+      Text(label, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
     ]));
   }
 
@@ -349,12 +349,12 @@ class _AstrologerOwnProfileViewState extends State<_AstrologerOwnProfileView> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Edit Profile', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.bold)),
+        Text('Edit Profile', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
         TextField(
           controller: _bioCtrl,
           maxLines: 4,
-          style: TextStyle(color: context.clr.txtPrimary, fontSize: 14),
+          style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.body),
           decoration: InputDecoration(
             labelText: 'Bio',
             labelStyle: TextStyle(color: context.clr.txtSecondary),
@@ -382,8 +382,8 @@ class _AstrologerOwnProfileViewState extends State<_AstrologerOwnProfileView> {
           ),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Earnings & Wallet', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
-            Text('View earnings & transactions', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+            Text('Earnings & Wallet', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w600)),
+            Text('View earnings & transactions', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
           ])),
           Icon(Icons.chevron_right_rounded, color: context.clr.txtMuted),
         ]),
@@ -397,7 +397,7 @@ class _AstrologerOwnProfileViewState extends State<_AstrologerOwnProfileView> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Settings', style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, fontWeight: FontWeight.w600)),
+        Text('Settings', style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         _buildSettingsTile(
           context,
@@ -455,8 +455,8 @@ class _AstrologerOwnProfileViewState extends State<_AstrologerOwnProfileView> {
           ),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Theme', style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
-            Text(themeProvider.isDark ? 'Dark mode' : 'Light mode', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+            Text('Theme', style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w600)),
+            Text(themeProvider.isDark ? 'Dark mode' : 'Light mode', style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
           ])),
           Switch(
             value: themeProvider.isDark,
@@ -480,8 +480,8 @@ class _AstrologerOwnProfileViewState extends State<_AstrologerOwnProfileView> {
         ),
         const SizedBox(width: 14),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w600)),
-          Text(subtitle, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+          Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.medium, fontWeight: FontWeight.w600)),
+          Text(subtitle, style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.caption)),
         ])),
         Icon(Icons.chevron_right_rounded, color: context.clr.txtMuted),
       ]),

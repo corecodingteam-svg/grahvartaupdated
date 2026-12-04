@@ -438,7 +438,7 @@ class _AstrologerMainScreenState extends State<AstrologerMainScreen> with Single
                 child: isSelected
                     ? Padding(
                         padding: const EdgeInsets.only(left: 6),
-                        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.accent, fontSize: 12.5, fontWeight: FontWeight.w700)),
+                        child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.accent, fontSize: AppFontSize.secondary, fontWeight: FontWeight.w700)),
                       )
                     : const SizedBox.shrink(),
               ),
@@ -497,11 +497,11 @@ class _AstrologerMainScreenState extends State<AstrologerMainScreen> with Single
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Incoming ${type.toUpperCase()} Consultation',
-                      style: TextStyle(color: context.clr.txtMuted, fontSize: 11, letterSpacing: 1),
+                      'Incoming ${type.isEmpty ? '' : type[0].toUpperCase() + type.substring(1)} consultation',
+                      style: TextStyle(color: context.clr.txtMuted, fontSize: AppFontSize.micro, letterSpacing: 1),
                     ),
                     const SizedBox(height: 8),
-                    Text(userName, style: TextStyle(color: context.clr.txtPrimary, fontSize: 22, fontWeight: FontWeight.bold)),
+                    Text(userName, style: TextStyle(color: context.clr.txtPrimary, fontSize: AppFontSize.heading, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 4),
                     Text(
                         req['pooja_booking_id'] != null
@@ -512,7 +512,7 @@ class _AstrologerMainScreenState extends State<AstrologerMainScreen> with Single
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             color: req['pooja_booking_id'] != null || req['scheduled_session_id'] != null ? context.clr.success : context.clr.txtSecondary,
-                            fontSize: 14,
+                            fontSize: AppFontSize.body,
                             fontWeight: FontWeight.w600)),
                     if (req['intake'] is Map) ...[
                       const SizedBox(height: 14),
@@ -569,7 +569,7 @@ class _AstrologerMainScreenState extends State<AstrologerMainScreen> with Single
           child: Row(children: [
             Icon(icon, size: 14, color: context.clr.txtMuted),
             const SizedBox(width: 6),
-            Expanded(child: Text(text, style: TextStyle(color: context.clr.txtSecondary, fontSize: 12))),
+            Expanded(child: Text(text, style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.caption))),
           ]),
         );
     return Container(
@@ -578,7 +578,7 @@ class _AstrologerMainScreenState extends State<AstrologerMainScreen> with Single
       decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: context.clr.border)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('${i['name'] ?? ''}${i['age'] != null ? ' · Age ${i['age']}' : ''}${i['gender'] != null ? ' · ${i['gender']}' : ''}',
-            style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: 13)),
+            style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: AppFontSize.secondary)),
         row(Icons.cake_outlined, '${i['dob'] ?? ''}  ${i['tob'] ?? '(time not known)'}'),
         row(Icons.location_on_outlined, '${i['place'] ?? ''}'),
       ]),

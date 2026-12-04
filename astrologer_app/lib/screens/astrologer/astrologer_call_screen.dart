@@ -238,11 +238,11 @@ class _AstrologerCallScreenState extends State<AstrologerCallScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(widget.userName,
-                        style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+                        style: const TextStyle(color: Colors.white, fontSize: AppFontSize.heading, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 8),
                     ],
                     Text(_durationText,
-                      style: TextStyle(color: context.clr.txtSecondary, fontSize: 16)),
+                      style: TextStyle(color: context.clr.txtSecondary, fontSize: AppFontSize.large)),
                     const SizedBox(height: 4),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -251,7 +251,7 @@ class _AstrologerCallScreenState extends State<AstrologerCallScreen> {
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(widget.type.toUpperCase(),
-                        style: TextStyle(color: context.clr.success, fontSize: 11, fontWeight: FontWeight.w600)),
+                        style: TextStyle(color: context.clr.success, fontSize: AppFontSize.micro, fontWeight: FontWeight.w600)),
                     ),
                   ]),
 
