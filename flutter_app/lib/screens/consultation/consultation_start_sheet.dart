@@ -53,6 +53,8 @@ Future<ConsultationStart?> showConsultationStartSheet(BuildContext context, Astr
   try {
     final data = await ApiService.getCoupons();
     hasCoupon = (data['available'] as List? ?? []).any((c) => c['applies_to'] == 'consultation');
+    // The astrologer's own code counts too (it is not in the general list)
+    if (!hasCoupon) hasCoupon = await ApiService.getAstrologerCode(astrologer.id).then((c) => c != null).catchError((_) => false);
   } catch (_) {}
   if (!needDetails && !hasCoupon) {
     stash(null);
@@ -94,7 +96,7 @@ Future<ConsultationStart?> showConsultationStartSheet(BuildContext context, Astr
                 if (hasCoupon) ...[
                   Text('Coupon', style: TextStyle(color: ctx.clr.txtPrimary, fontSize: 15, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 6),
-                  CouponField(couponContext: 'consultation', consultationType: type, onChanged: (c) => setS(() => coupon = c)),
+                  CouponField(couponContext: 'consultation', consultationType: type, astrologerId: astrologer.id, onChanged: (c) => setS(() => coupon = c)),
                   const SizedBox(height: 18),
                 ],
                 ElevatedButton.icon(

@@ -367,7 +367,8 @@ class CouponField extends StatefulWidget {
   final double amount;
   final String? consultationType;
   final ValueChanged<AppliedCoupon?> onChanged;
-  const CouponField({super.key, required this.couponContext, required this.onChanged, this.amount = 0, this.consultationType});
+  final String? astrologerId; // consultations: an astrologer's own code only works with them
+  const CouponField({super.key, required this.couponContext, required this.onChanged, this.amount = 0, this.consultationType, this.astrologerId});
 
   @override
   State<CouponField> createState() => _CouponFieldState();
@@ -394,7 +395,7 @@ class _CouponFieldState extends State<CouponField> {
       _error = null;
     });
     try {
-      final r = await ApiService.validateCoupon(c, widget.couponContext, amount: widget.amount, consultationType: widget.consultationType);
+      final r = await ApiService.validateCoupon(c, widget.couponContext, amount: widget.amount, consultationType: widget.consultationType, astrologerId: widget.astrologerId);
       final applied = AppliedCoupon(c.toUpperCase(), Map<String, dynamic>.from(r['benefit'] as Map), Map<String, dynamic>.from(r['coupon'] as Map));
       setState(() {
         _applied = applied;

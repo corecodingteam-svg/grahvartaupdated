@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["3WCUUTY2V9.com.grahvarta.app"],
+        "components": [{ "/": "/app/*", "comment": "GrahVarta app deep links" }]
+      }
+    ]
+  }
+}

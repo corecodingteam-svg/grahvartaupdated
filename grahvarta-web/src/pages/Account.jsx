@@ -1,13 +1,15 @@
 import { chatKeyStatus, previewOf } from '../lib/chatCrypto'
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate, Link } from 'react-router-dom'
+import { Navigate, useNavigate, Link, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import {
   UserRound, LogOut, Mail, CalendarDays, Wallet as WalletIcon, MessageCircle,
   History, Plus, Loader2, PhoneCall, ChevronRight, Sun, Sparkles, Lock,
   Users, Bell, Star, Trash2, Pencil, X, Video, Radio, Eye, Heart, MessageSquare,
-  BadgeCheck, Send,
+  BadgeCheck, Send, Flower2, Gift,
 } from 'lucide-react'
+import PoojaBookings from '../components/account/PoojaBookings'
+import { resolveLink, notificationLink } from '../lib/appLinks'
 import { T, translateText } from '@i18n'
 import SectionHeading from '../components/ui/SectionHeading'
 import Card from '../components/ui/Card'
@@ -41,7 +43,8 @@ const tabs = [
   { id: 'live', label: 'Live & Community', icon: Radio, description: 'Join live sessions and connect with the community.' },
   { id: 'family', label: 'Family Members', icon: Users, description: 'Save family details to use across horoscopes and reports.' },
   { id: 'notifications', label: 'Notifications', icon: Bell, description: 'Your latest updates and alerts.' },
-  { id: 'chats', label: 'Chat History', icon: MessageCircle, description: 'Your past conversations with astrologers.' },
+  { id: 'poojas', label: 'Pooja Bookings', icon: Flower2, description: 'Your pooja bookings, feedback and support.' },
+  { id: 'chats', label: 'Chat & Call History', icon: MessageCircle, description: 'Your past chats, audio calls and video calls with astrologers.' },
   { id: 'consultations', label: 'Consultations', icon: History, description: 'Your past chats and calls, and reviews you can leave.' },
 ]
 
@@ -1059,6 +1062,7 @@ function FamilyMembersTab() {
 
 // ── Notifications ────────────────────────────────────────────────────────
 function NotificationsTab() {
+  const navigate = useNavigate()
   const [notifications, setNotifications] = useState(null)
   const [error, setError] = useState(false)
 
@@ -1092,8 +1096,12 @@ function NotificationsTab() {
         <Card className="text-center py-10"><p className="text-sm text-text-muted">No notifications yet.</p></Card>
       ) : (
         <div className="flex flex-col gap-2">
-          {notifications.map((n) => (
-            <Card key={n.id} className={`flex items-start gap-3 ${!n.is_read ? 'border-orange/40' : ''}`}>
+          {notifications.map((n) => {
+            const target = resolveLink(notificationLink(n))
+            const open = target ? () => (target.internal ? navigate(target.internal) : window.open(target.external, '_blank', 'noopener')) : undefined
+            return (
+            <Card key={n.id} onClick={open} role={open ? 'button' : undefined}
+              className={`flex items-start gap-3 ${!n.is_read ? 'border-orange/40' : ''} ${open ? 'cursor-pointer hover:border-orange/60' : ''}`}>
               <span className="w-8 h-8 rounded-lg bg-orange/10 flex items-center justify-center text-orange shrink-0">
                 <Bell size={14} />
               </span>
@@ -1102,8 +1110,10 @@ function NotificationsTab() {
                 {n.message && <p className="text-xs text-text-secondary mt-0.5">{n.message}</p>}
                 <p className="text-[11px] text-text-muted mt-1">{formatDate(n.created_at)}</p>
               </div>
+              {open && <ChevronRight size={16} className="text-text-muted shrink-0 ml-auto self-center" />}
             </Card>
-          ))}
+            )
+          })}
         </div>
       )}
     </div>
@@ -1111,7 +1121,63 @@ function NotificationsTab() {
 }
 
 // ── Chat History ─────────────────────────────────────────────────────────
+const HISTORY_TABS = [
+  { id: 'chat', label: 'Chat', icon: MessageCircle },
+  { id: 'voice', label: 'Audio', icon: PhoneCall },
+  { id: 'video', label: 'Video', icon: Video },
+]
+
+function CallHistoryList({ type }) {
+  const [rows, setRows] = useState(null)
+  const [error, setError] = useState(false)
+  useEffect(() => {
+    setRows(null)
+    setError(false)
+    fetchConsultationHistory({ type, limit: 50 }).then(({ list }) => setRows(list)).catch(() => setError(true))
+  }, [type])
+
+  if (error) return <Card className="text-center py-10"><p className="text-sm text-text-secondary">Could not load call history.</p></Card>
+  if (rows === null) return <Card className="h-40 animate-pulse" />
+  if (rows.length === 0) {
+    return <Card className="text-center py-10"><p className="text-sm text-text-muted">{type === 'video' ? <T>No video calls yet.</T> : <T>No audio calls yet.</T>}</p></Card>
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      {rows.map((c) => (
+        <Link key={c.id} to={`/astrologer/profile/${c.astrologer_id}`} className="card flex items-center gap-3 hover:border-orange/50 transition-colors">
+          <Avatar src={c.astrologer_avatar} name={c.astrologer_name} size={44} />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold truncate">{c.astrologer_name || 'Astrologer'}</p>
+            <p className="text-xs text-text-muted">{formatDate(c.created_at)} · {formatDuration(c.duration_seconds)}</p>
+          </div>
+          <div className="text-right shrink-0">
+            <p className="text-sm font-semibold text-orange">₹{Number(c.total_amount || 0).toFixed(2)}</p>
+            <p className="text-[11px] text-text-muted capitalize">{c.status}</p>
+          </div>
+        </Link>
+      ))}
+    </div>
+  )
+}
+
 function ChatHistoryTab() {
+  const [sub, setSub] = useState('chat')
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex gap-2">
+        {HISTORY_TABS.map(({ id, label, icon: Icon }) => (
+          <button key={id} type="button" onClick={() => setSub(id)}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${sub === id ? 'bg-orange text-white' : 'bg-surface-light text-text-secondary hover:text-text-primary'}`}>
+            <Icon size={15} /> {label}
+          </button>
+        ))}
+      </div>
+      {sub === 'chat' ? <ChatThreadList /> : <CallHistoryList type={sub} />}
+    </div>
+  )
+}
+
+function ChatThreadList() {
   const [threads, setThreads] = useState(null)
   const [error, setError] = useState(false)
 
@@ -1266,7 +1332,9 @@ function ConsultationsTab() {
 export default function Account() {
   const { user, loading, logout } = useAuth()
   const navigate = useNavigate()
-  const [tab, setTab] = useState('profile')
+  const [params, setParams] = useSearchParams()
+  const tab = tabs.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'profile'
+  const setTab = (id) => setParams(id === 'profile' ? {} : { tab: id }, { replace: true })
 
   useEffect(() => {
     setPageMeta('My Account | GrahVarta', 'Manage your GrahVarta profile, wallet and consultation history.')
@@ -1310,6 +1378,12 @@ export default function Account() {
                 <Icon size={16} /> {label}
               </button>
             ))}
+            <Link
+              to="/offers"
+              className="inline-flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap text-text-secondary hover:bg-surface-light hover:text-text-primary transition-colors"
+            >
+              <Gift size={16} /> Coupons & Offers
+            </Link>
             <button
               type="button"
               onClick={handleLogout}
@@ -1337,6 +1411,7 @@ export default function Account() {
           {tab === 'live' && <LiveCommunityTab />}
           {tab === 'family' && <FamilyMembersTab />}
           {tab === 'notifications' && <NotificationsTab />}
+          {tab === 'poojas' && <PoojaBookings />}
           {tab === 'chats' && <ChatHistoryTab />}
           {tab === 'consultations' && <ConsultationsTab />}
         </div>

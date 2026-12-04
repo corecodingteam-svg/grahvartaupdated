@@ -480,3 +480,98 @@ exports.getPerformance = async (req, res) => {
     res.status(500).json({ success: false, message: 'Server error' });
   }
 };
+
+/**
+ * GET /api/astrologers/me/earnings?from=YYYY-MM-DD&to=YYYY-MM-DD (India dates, inclusive; default: this month)
+ * Today / this week (Mon–Sun) / this month totals, plus a breakdown, daily series and sessions for the range.
+ * Earnings are the astrologer's share of consultations (booked sessions are included and flagged).
+ */
+exports.getEarnings = async (req, res) => {
+  try {
+    const id = await astrologerIdOf(req, res);
+    if (!id) return;
+    const DAY = /^\d{4}-\d{2}-\d{2}$/;
+    const todayIst = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+    let from = DAY.test(req.query.from || '') ? req.query.from : `${todayIst.slice(0, 8)}01`;
+    let to = DAY.test(req.query.to || '') ? req.query.to : todayIst;
+    if (from > to) [from, to] = [to, from];
+    if ((new Date(to) - new Date(from)) / 86400000 > 366) {
+      return res.status(400).json({ success: false, message: 'Choose a range of one year or less' });
+    }
+    const istDay = `DATE(c.created_at ${IST})`;
+    const earned = 'COALESCE(SUM(c.astrologer_earning), 0)::float';
+    const counted = `c.astrologer_id = $1 AND c.started_at IS NOT NULL`;
+
+    const [periods, byType, daily, items] = await Promise.all([
+      db.query(
+        `SELECT
+           ${earned.replace('SUM(c.astrologer_earning)', `SUM(c.astrologer_earning) FILTER (WHERE ${istDay} = $2::date)`)} AS today,
+           COUNT(*) FILTER (WHERE ${istDay} = $2::date)::int AS today_n,
+           ${earned.replace('SUM(c.astrologer_earning)', `SUM(c.astrologer_earning) FILTER (WHERE ${istDay} >= DATE_TRUNC('week', $2::date)::date)`)} AS week,
+           COUNT(*) FILTER (WHERE ${istDay} >= DATE_TRUNC('week', $2::date)::date)::int AS week_n,
+           ${earned.replace('SUM(c.astrologer_earning)', `SUM(c.astrologer_earning) FILTER (WHERE ${istDay} >= DATE_TRUNC('month', $2::date)::date)`)} AS month,
+           COUNT(*) FILTER (WHERE ${istDay} >= DATE_TRUNC('month', $2::date)::date)::int AS month_n,
+           ${earned} AS lifetime
+         FROM consultations c WHERE ${counted}`,
+        [id, todayIst]
+      ),
+      db.query(
+        `SELECT c.type, (c.scheduled_session_id IS NOT NULL) AS booked, COUNT(*)::int AS n,
+                COALESCE(SUM(${DURATION}), 0)::float AS seconds, ${earned} AS earned
+         FROM consultations c WHERE ${counted} AND ${istDay} BETWEEN $2::date AND $3::date
+         GROUP BY 1, 2`,
+        [id, from, to]
+      ),
+      db.query(
+        `SELECT TO_CHAR(${istDay}, 'YYYY-MM-DD') AS day, COUNT(*)::int AS n, ${earned} AS earned
+         FROM consultations c WHERE ${counted} AND ${istDay} BETWEEN $2::date AND $3::date
+         GROUP BY 1 ORDER BY 1`,
+        [id, from, to]
+      ),
+      db.query(
+        `SELECT c.id, c.type, (c.scheduled_session_id IS NOT NULL) AS booked, c.created_at, c.started_at,
+                ${DURATION}::float AS seconds, COALESCE(c.astrologer_earning, 0)::float AS earned, u.name AS user_name
+         FROM consultations c LEFT JOIN users u ON u.id = c.user_id
+         WHERE ${counted} AND ${istDay} BETWEEN $2::date AND $3::date
+         ORDER BY c.created_at DESC LIMIT 200`,
+        [id, from, to]
+      ),
+    ]);
+
+    const p = periods.rows[0];
+    const t = { chat: 0, voice: 0, video: 0 };
+    const breakdown = { chat: { n: 0, seconds: 0, earned: 0 }, voice: { n: 0, seconds: 0, earned: 0 }, video: { n: 0, seconds: 0, earned: 0 }, booked: { n: 0, seconds: 0, earned: 0 } };
+    for (const r of byType.rows) {
+      const key = r.booked ? 'booked' : (t[r.type] !== undefined ? r.type : 'chat');
+      breakdown[key].n += r.n;
+      breakdown[key].seconds += r.seconds;
+      breakdown[key].earned += r.earned;
+    }
+    const round = (x) => Math.round(x * 100) / 100;
+    Object.values(breakdown).forEach(b => { b.earned = round(b.earned); b.minutes = Math.round(b.seconds / 60); delete b.seconds; });
+    const total = round(Object.values(breakdown).reduce((s, b) => s + b.earned, 0));
+    const sessions = Object.values(breakdown).reduce((s, b) => s + b.n, 0);
+
+    res.json({
+      success: true,
+      data: {
+        periods: {
+          today: { earned: round(p.today), sessions: p.today_n },
+          week: { earned: round(p.week), sessions: p.week_n },
+          month: { earned: round(p.month), sessions: p.month_n },
+          lifetime: { earned: round(p.lifetime) },
+        },
+        range: {
+          from, to, earned: total, sessions,
+          average_per_session: sessions ? round(total / sessions) : 0,
+          breakdown,
+          daily: daily.rows.map(d => ({ day: d.day, sessions: d.n, earned: round(d.earned) })),
+          items: items.rows.map(r => ({ ...r, earned: round(r.earned), user_name: r.user_name ? String(r.user_name).trim().split(/\s+/)[0] : 'User' })),
+        },
+      },
+    });
+  } catch (err) {
+    console.error('earnings:', err);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};

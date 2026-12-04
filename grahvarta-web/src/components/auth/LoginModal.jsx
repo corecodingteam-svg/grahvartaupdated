@@ -1,17 +1,37 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import Modal from '../ui/Modal'
 import { useAuth } from '../../context/AuthContext'
 import { ApiError } from '../../lib/api'
+import { checkReferralCode, pendingRefCode, clearRefCode } from '../../lib/features'
 
-const emptyForm = { name: '', email: '', password: '' }
+const emptyForm = { name: '', email: '', password: '', referralCode: '' }
 
-export default function LoginModal({ open, onClose, onSuccess, message }) {
+export default function LoginModal({ open, onClose, onSuccess, message, initialMode = 'login' }) {
   const { login, register } = useAuth()
   const [mode, setMode] = useState('login')
   const [form, setForm] = useState(emptyForm)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [invitedBy, setInvitedBy] = useState('')
+
+  // Opened from an invite link (/register?ref=CODE): start on sign-up with the code filled in.
+  useEffect(() => {
+    if (!open) return
+    setMode(initialMode)
+    const ref = pendingRefCode()
+    if (ref) setForm((f) => (f.referralCode ? f : { ...f, referralCode: ref }))
+  }, [open, initialMode])
+
+  useEffect(() => {
+    const code = form.referralCode.trim()
+    setInvitedBy('')
+    if (mode !== 'register' || code.length < 4) return undefined
+    const t = setTimeout(() => {
+      checkReferralCode(code).then((d) => setInvitedBy(d?.invited_by || '')).catch(() => setInvitedBy(''))
+    }, 400)
+    return () => clearTimeout(t)
+  }, [form.referralCode, mode])
 
   function handleClose() {
     setForm(emptyForm)
@@ -28,7 +48,8 @@ export default function LoginModal({ open, onClose, onSuccess, message }) {
       if (mode === 'login') {
         await login(form.email.trim(), form.password)
       } else {
-        await register({ email: form.email.trim(), password: form.password, name: form.name.trim() })
+        await register({ email: form.email.trim(), password: form.password, name: form.name.trim(), referralCode: form.referralCode.trim().toUpperCase() || undefined })
+        clearRefCode()
       }
       setForm(emptyForm)
       onSuccess?.()
@@ -85,6 +106,22 @@ export default function LoginModal({ open, onClose, onSuccess, message }) {
             required
           />
         </div>
+
+        {mode === 'register' && (
+          <div>
+            <label htmlFor="auth-ref" className="block text-sm font-medium mb-1.5">Invite code (optional)</label>
+            <input
+              id="auth-ref"
+              type="text"
+              value={form.referralCode}
+              onChange={(e) => setForm((f) => ({ ...f, referralCode: e.target.value.toUpperCase() }))}
+              placeholder="e.g. GVAB12CD"
+              className="input-field uppercase"
+              maxLength={16}
+            />
+            {invitedBy && <p className="text-xs text-success mt-1">Invited by {invitedBy}</p>}
+          </div>
+        )}
 
         {error && <p className="text-sm text-error">{error}</p>}
 

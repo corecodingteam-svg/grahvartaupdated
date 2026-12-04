@@ -5,6 +5,7 @@ import '../../cubits/chat_history_cubit.dart';
 import '../../theme/app_theme.dart';
 import '../../services/chat_crypto.dart';
 import 'astrologer_user_thread_screen.dart';
+import '../../widgets/client_tools.dart';
 
 class AstrologerChatHistoryScreen extends StatelessWidget {
   const AstrologerChatHistoryScreen({super.key});
@@ -195,6 +196,13 @@ class _ThreadTile extends StatelessWidget {
               ],
             ]),
           ])),
+          // Approach the client: a note (and remedy) sent as a notification
+          if (thread['is_blocked'] != true && userId.isNotEmpty)
+            IconButton(
+              tooltip: 'Message client',
+              icon: Icon(Icons.campaign_rounded, color: context.clr.accent),
+              onPressed: () => ApproachUserSheet.show(context, userId: userId, userName: userName),
+            ),
         ]),
       ),
     );

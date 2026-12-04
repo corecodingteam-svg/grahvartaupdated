@@ -42,6 +42,32 @@ const _channelIdByApp = {
   astrologer_app: 'grahvarta_astrology_high_importance',
 };
 
+/**
+ * Every notification carries a deep link (data.link) so tapping it opens the right page:
+ * the app routes https://grahvarta.com/app/… itself; the website serves the same paths.
+ * A link set by the caller (e.g. an admin campaign) is kept; otherwise it follows the type.
+ */
+const SITE = (process.env.PUBLIC_SITE_URL || 'https://grahvarta.com').replace(/\/+$/, '');
+function withDeepLink(data = {}) {
+  if (data.link) return data;
+  const app = (path) => `${SITE}/app/${path}`;
+  const id = (v) => encodeURIComponent(String(v));
+  let link = null;
+  switch (data.type) {
+    case 'scheduled_session': link = app('bookings'); break;
+    case 'pooja_booking':
+    case 'pooja_support': link = app('pooja-bookings'); break;
+    case 'wallet_credit': link = app('wallet'); break;
+    case 'referral_reward': link = app('refer'); break;
+    case 'report_ready': link = app('reports'); break;
+    case 'daily_horoscope': link = app('horoscope'); break;
+    case 'live_started': link = data.session_id ? app(`live/${id(data.session_id)}`) : app('live'); break;
+    case 'astrologer_message': link = data.astrologer_id ? app(`chat/${id(data.astrologer_id)}`) : null; break;
+    default: break;
+  }
+  return link ? { ...data, link } : data;
+}
+
 async function _sendToTokens(messagingInstance, tokenList, title, body, data, appLabel, opts = {}) {
   if (!messagingInstance || !tokenList.length) {
     console.log(`[FCM][${appLabel}] Skipping — no instance or no tokens (tokens=${tokenList.length}, instance=${!!messagingInstance})`);
@@ -95,6 +121,7 @@ async function _sendToTokens(messagingInstance, tokenList, title, body, data, ap
 // Firebase instance, 500 tokens per request. Used by the admin broadcast/segment
 // sends and approve/reject. Returns how many devices FCM accepted.
 async function sendPushToTokenRows(rows, title, body, data = {}) {
+  data = withDeepLink(data);
   if (!userAppFcm && !astrologerAppFcm) {
     throw new Error('Push notifications are not configured (FIREBASE_SERVICE_ACCOUNT missing)');
   }
@@ -113,6 +140,7 @@ async function sendPushToTokenRows(rows, title, body, data = {}) {
 }
 
 async function sendPushNotification(userIds, title, body, data = {}, opts = {}) {
+  data = withDeepLink(data);
   const type = data.type || 'general';
   console.log(`[FCM] sendPushNotification: userIds=${JSON.stringify(userIds)} title="${title}" type=${type}`);
 
@@ -179,7 +207,9 @@ exports.getLiveSessions = async (req, res) => {
 
 exports.createLiveSession = async (req, res) => {
   try {
-    const { title, description, thumbnail_url, scheduled_at } = req.body;
+    const { description, thumbnail_url, scheduled_at } = req.body;
+    // Astrologers may leave the title blank; such sessions are called "Prashnottari".
+    const title = (typeof req.body.title === 'string' && req.body.title.trim()) || 'Prashnottari';
 
     const astroResult = await db.query('SELECT id FROM astrologers WHERE user_id = $1', [req.user.id]);
     if (!astroResult.rows.length) return res.status(403).json({ success: false, message: 'Not an astrologer' });
@@ -429,7 +459,7 @@ exports.sendDailyHoroscopePush = async () => {
       await userAppFcm.sendEachForMulticast({
         tokens,
         notification: { title: `🔮 Your ${sign} daily prediction is ready`, body: 'Tap to see what the stars say today.' },
-        data: { type: 'daily_horoscope', sign },
+        data: withDeepLink({ type: 'daily_horoscope', sign }),
       });
     }
   } catch (err) {

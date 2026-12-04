@@ -1,10 +1,11 @@
 import { NavLink, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, User, Radio, Wallet, MessageSquare, Star, LogOut, ChevronRight, Users, ArrowUpFromLine } from 'lucide-react'
+import { LayoutDashboard, IndianRupee, User, Radio, Wallet, MessageSquare, Star, LogOut, ChevronRight, Users, ArrowUpFromLine } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
 
 const NAV = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/earnings', icon: IndianRupee, label: 'Earnings' },
   { to: '/profile', icon: User, label: 'My Profile' },
   { to: '/live', icon: Radio, label: 'Go Live' },
   { to: '/chat', icon: MessageSquare, label: 'Consultations' },

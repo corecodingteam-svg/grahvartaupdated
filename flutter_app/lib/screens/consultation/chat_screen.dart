@@ -17,6 +17,7 @@ import '../../widgets/encrypted_image.dart';
 import '../../services/chat_crypto.dart';
 import '../../utils/contact_filter.dart';
 import 'chat_history_screen.dart';
+import '../../widgets/chat_pinned_card.dart';
 
 class ChatMessage {
   final String id;
@@ -602,6 +603,8 @@ class _ChatScreenState extends State<ChatScreen> {
           resizeToAvoidBottomInset: true,
           appBar: _buildAppBar(),
           body: Column(children: [
+            // Astrologer's code + suggested pooja + product, pinned on top (deep links)
+            ChatPinnedCard(astrologerId: widget.astrologer.id),
             // Billing bar — rebuilds only on timer/charge changes
             BlocBuilder<ChatBloc, ChatState>(
               buildWhen: (prev, curr) =>

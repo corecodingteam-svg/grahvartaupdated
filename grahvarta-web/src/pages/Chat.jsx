@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams, Navigate } from 'react-router-dom'
+import { useNavigate, useParams, Navigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Send, PhoneOff, Wallet, Lock, ImagePlus } from 'lucide-react'
 import { T } from '@i18n'
 import { fetchAstrologerById } from '../lib/astrologers'
@@ -10,6 +10,7 @@ import Avatar from '../components/ui/Avatar'
 import { setPageMeta } from '../lib/demo'
 import { useChatUnlock } from '../lib/useChatUnlock'
 import EncryptedImage from '../lib/EncryptedImage'
+import ChatPinnedCard from '../components/chat/ChatPinnedCard'
 
 function formatTime(totalSeconds) {
   const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0')
@@ -29,6 +30,8 @@ const statusCopy = {
 export default function Chat() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const couponCode = searchParams.get('coupon') || undefined
   const { user } = useAuth()
 
   const [astrologer, setAstrologer] = useState(null)
@@ -55,8 +58,8 @@ export default function Chat() {
   }, [])
 
   const {
-    status, errorMessage, messages, peerTyping, elapsedSeconds, sendMessage, sendImage, notice, endToEnd, setTyping, endConsultation,
-  } = useConsultation({ astrologerId: id, type: 'chat', enabled: unlocked })
+    socket, status, errorMessage, messages, peerTyping, elapsedSeconds, sendMessage, sendImage, notice, endToEnd, setTyping, endConsultation,
+  } = useConsultation({ astrologerId: id, type: 'chat', enabled: unlocked, couponCode })
 
   useEffect(() => {
     let cancelled = false
@@ -152,6 +155,8 @@ export default function Chat() {
             </button>
           )}
         </div>
+
+        <ChatPinnedCard astrologerId={id} socketRef={socket} />
 
         {/* Body */}
         {status === 'connecting' || status === 'queued' ? (

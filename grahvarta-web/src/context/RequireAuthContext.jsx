@@ -16,6 +16,7 @@ export function RequireAuthProvider({ children }) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState('')
+  const [mode, setMode] = useState('login')
   const pendingActionRef = useRef(null)
 
   function requireAuth(action, promptMessage = 'Log in to continue.') {
@@ -25,6 +26,7 @@ export function RequireAuthProvider({ children }) {
     }
     pendingActionRef.current = action
     setMessage(promptMessage)
+    setMode('login')
     setOpen(true)
   }
 
@@ -43,16 +45,17 @@ export function RequireAuthProvider({ children }) {
     else navigate('/astrologers')
   }
 
-  function openLogin(promptMessage = '') {
+  function openLogin(promptMessage = '', initialMode = 'login') {
     pendingActionRef.current = null
     setMessage(promptMessage)
+    setMode(initialMode)
     setOpen(true)
   }
 
   return (
     <RequireAuthContext.Provider value={{ requireAuth, openLogin }}>
       {children}
-      <LoginModal open={open} onClose={handleClose} onSuccess={handleSuccess} message={message} />
+      <LoginModal open={open} onClose={handleClose} onSuccess={handleSuccess} message={message} initialMode={mode} />
     </RequireAuthContext.Provider>
   )
 }

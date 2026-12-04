@@ -39,7 +39,7 @@ const EMPTY = {
   code: '', title: '', description: '', category: 'general', festival_name: '', applies_to: 'recharge',
   consultation_types: [], discount_type: 'percent', discount_value: '', max_discount: '', min_amount: '',
   unlimited: true, max_uses: '', starts_now: true, starts_at: '', no_expiry: false, expires_at: '',
-  is_active: true, show_on_home: true, banner_color: '#F97316',
+  is_active: true, show_on_home: true, banner_color: '#F97316', astrologer_id: '',
 };
 
 const input = 'w-full bg-card border border-border rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-orange';
@@ -71,8 +71,16 @@ function CouponModal({ coupon, onClose, onSaved }) {
     starts_now: false, starts_at: toLocalInput(coupon.starts_at),
     no_expiry: !coupon.expires_at, expires_at: toLocalInput(coupon.expires_at),
     banner_color: coupon.banner_color || '#F97316',
+    astrologer_id: coupon.astrologer_id || '',
   } : { ...EMPTY });
   const [saving, setSaving] = useState(false);
+  const [astrologers, setAstrologers] = useState([]);
+  useEffect(() => {
+    if (f.applies_to !== 'consultation' || astrologers.length) return;
+    api.get('/astrologers', { params: { status: 'approved', limit: 1000 } })
+      .then(r => setAstrologers((r.data.data || []).map(a => ({ id: a.id, name: a.display_name || a.name }))))
+      .catch(() => {});
+  }, [f.applies_to]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k, v) => setF(x => ({ ...x, [k]: v }));
 
   useEffect(() => {
@@ -98,6 +106,7 @@ function CouponModal({ coupon, onClose, onSaved }) {
       starts_at: f.starts_now ? new Date().toISOString() : fromLocalInput(f.starts_at),
       expires_at: f.no_expiry ? null : fromLocalInput(f.expires_at),
       is_active: f.is_active, show_on_home: f.show_on_home, banner_color: f.banner_color,
+      astrologer_id: f.applies_to === 'consultation' && f.astrologer_id ? f.astrologer_id : null,
     };
     setSaving(true);
     try {
@@ -163,6 +172,15 @@ function CouponModal({ coupon, onClose, onSaved }) {
               </div>
             </Field>
           ) : <div />}
+          {f.applies_to === 'consultation' && (
+            <Field label="Astrologer's own code (optional)" hint="Pick an astrologer to make this their personal code: shown on their profile and pinned in their chats, valid only with them, and hidden from the general coupon list.">
+              <select className={input} value={f.astrologer_id} onChange={e => set('astrologer_id', e.target.value)}>
+                <option value="">Everyone (general coupon)</option>
+                {astrologers.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
+            </Field>
+          )}
+          {f.applies_to === 'consultation' && <div />}
 
           <Field label="Discount type">
             <select className={input} value={f.discount_type} onChange={e => set('discount_type', e.target.value)}>
@@ -362,7 +380,7 @@ export default function CouponsPage() {
                     {c.show_on_home && <span className="text-[10px] text-orange">on home banner</span>}
                   </td>
                   <td className="py-3 pr-3">
-                    <div className="text-white">{c.title}</div>
+                    <div className="text-white">{c.title}{c.astrologer_name && <span className="ml-2 text-xs bg-purple-500/15 text-purple-300 px-2 py-0.5 rounded-full">{c.astrologer_name}'s code</span>}</div>
                     <div className="text-xs text-text-muted">{c.summary}</div>
                     <div className="text-[11px] text-text-muted mt-0.5">{c.category === 'festival' && c.festival_name ? `🎉 ${c.festival_name}` : label(CATEGORIES, c.category)}</div>
                   </td>

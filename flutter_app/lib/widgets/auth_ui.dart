@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 
 /// Shared look for the sign-in and password-reset screens (warm cream page, large logo,
@@ -239,10 +240,7 @@ class _Tagline extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
         final w = box.maxWidth;
-        final style = TextStyle(
-          fontFamily: 'Georgia',
-          fontFamilyFallback: const ['Times New Roman', 'serif'],
-          fontStyle: FontStyle.italic,
+        final style = GoogleFonts.poppins(
           fontWeight: FontWeight.w600,
           fontSize: w * 0.052,
           height: 1.2,

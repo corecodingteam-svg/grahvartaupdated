@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_shimmer.dart';
+import '../../widgets/guided_tour.dart';
 
 /// The full kundli for the birth details shared in a consultation or an advance booking
 /// (computed by the kundli engine on the server): overview, planets, divisional charts,
@@ -23,6 +24,8 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
   String? _error;
   bool _loading = true;
   int _division = 1;
+  final _chartPickerKey = GlobalKey();
+  final _chartImageKey = GlobalKey();
   String _style = 'north';
   Map<String, String>? _headers;
 
@@ -74,7 +77,8 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
   List _list(String k) => (_s?[k] as List?) ?? _l;
   Map _map(String k) => (_s?[k] as Map?) ?? const {};
 
-  Widget _card({required Widget child, EdgeInsets? padding}) => Container(
+  Widget _card({Key? key, required Widget child, EdgeInsets? padding}) => Container(
+        key: key,
         margin: const EdgeInsets.only(bottom: 12),
         padding: padding ?? const EdgeInsets.all(14),
         decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: context.clr.border)),
@@ -283,29 +287,54 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
         ? ApiService.kundliDetailsImageUrl(widget.intake ?? const {}, division: _division, style: _style, dark: dark)
         : ApiService.kundliImageUrl(widget.source, widget.id, division: _division, style: _style, dark: dark);
     final v = vargas.cast<Map?>().firstWhere((x) => x?['division'] == _division, orElse: () => null);
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      Row(children: [
-        Expanded(
-          child: DropdownButtonFormField<int>(
-            initialValue: _division,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Chart', isDense: true),
-            items: [
-              for (final x in vargas.isEmpty ? [{'division': 1, 'name': 'Rashi (D1)'}] : vargas)
-                DropdownMenuItem(value: x['division'] as int, child: Text('${x['name']}')),
-            ],
-            onChanged: (d) => setState(() => _division = d ?? 1),
+    final charts = vargas.isEmpty ? [{'division': 1, 'name': 'Rashi (D1)'}] : vargas;
+    GuidedTour.showOnce(context, 'kundli_charts', [
+      TourStep(target: _chartPickerKey, title: 'Pick a chart', body: 'All divisional charts are lined up here. Swipe sideways and tap one: D1 Rashi, D9 Navamsa, D10 career and more.'),
+      TourStep(target: _chartImageKey, title: 'Your chart', body: 'The chart you picked. Switch between North and South Indian style above it.'),
+    ]);
+    return ListView(padding: const EdgeInsets.fromLTRB(0, 12, 0, 16), children: [
+      // Charts side by side at the top: tap one to show it (scrolls sideways)
+      SizedBox(
+        height: 44,
+        child: ListView.separated(
+          key: _chartPickerKey,
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: charts.length,
+          separatorBuilder: (_, __) => const SizedBox(width: 8),
+          itemBuilder: (_, i) {
+            final x = charts[i] as Map;
+            final d = x['division'] as int;
+            final selected = d == _division;
+            return ChoiceChip(
+              label: Text('${x['name']}'),
+              selected: selected,
+              showCheckmark: false,
+              selectedColor: context.clr.accent,
+              labelStyle: TextStyle(color: selected ? context.clr.onAccent : context.clr.txtPrimary, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
+              onSelected: (_) => setState(() => _division = d),
+            );
+          },
+        ),
+      ),
+      const SizedBox(height: 10),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(children: [
+          Expanded(child: Text(v == null ? '' : '${v['name']}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700))),
+          SegmentedButton<String>(
+            segments: const [ButtonSegment(value: 'north', label: Text('North')), ButtonSegment(value: 'south', label: Text('South'))],
+            selected: {_style},
+            onSelectionChanged: (s) => setState(() => _style = s.first),
           ),
-        ),
-        const SizedBox(width: 10),
-        SegmentedButton<String>(
-          segments: const [ButtonSegment(value: 'north', label: Text('North')), ButtonSegment(value: 'south', label: Text('South'))],
-          selected: {_style},
-          onSelectionChanged: (s) => setState(() => _style = s.first),
-        ),
-      ]),
+        ]),
+      ),
       const SizedBox(height: 14),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       _card(
+        key: _chartImageKey,
         child: AspectRatio(
           aspectRatio: 1,
           child: _headers == null
@@ -325,6 +354,8 @@ class _KundliViewScreenState extends State<KundliViewScreen> {
           for (final p in (v['planets'] as List? ?? []))
             Text('${p['name']}: ${p['sign']} (house ${p['house']})', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
         ])),
+        ]),
+      ),
     ]);
   }
 

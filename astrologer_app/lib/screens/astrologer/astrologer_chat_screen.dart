@@ -15,6 +15,7 @@ import '../../services/sound_service.dart';
 import '../../utils/block_user.dart';
 import '../../utils/contact_filter.dart';
 import '../kundli/kundli_view_screen.dart';
+import '../../widgets/client_tools.dart';
 
 class AstrologerChatScreen extends StatefulWidget {
   final String consultationId;
@@ -429,6 +430,8 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
             ),
             body: Column(
               children: [
+                // What the user sees pinned on top of this chat (code, pooja, product) — tap to change
+                if (widget.userId != null) AstroPinnedStrip(userId: widget.userId!, userName: widget.userName),
                 Expanded(
                   child: state.isEnded
                       ? Center(child: Text('Session ended', style: TextStyle(color: context.clr.txtMuted)))

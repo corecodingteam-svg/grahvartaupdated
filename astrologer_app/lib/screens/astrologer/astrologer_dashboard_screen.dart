@@ -11,6 +11,7 @@ import '../../services/socket_service.dart';
 import 'availability_sheet.dart';
 import 'week_earnings_card.dart';
 import 'performance_screen.dart';
+import '../../widgets/dashboard_extras.dart';
 
 class AstrologerDashboardScreen extends StatelessWidget {
   const AstrologerDashboardScreen({super.key});
@@ -130,6 +131,9 @@ class _AstrologerDashboardView extends StatelessWidget {
                         _performanceCard(context),
                         const SizedBox(height: 20),
                         _buildRecentConsultations(context, state.data),
+                        const AstroTutorialsCard(),
+                        const SecureNoteCard(),
+                        const SizedBox(height: 100),
                       ],
                     ),
                   ),

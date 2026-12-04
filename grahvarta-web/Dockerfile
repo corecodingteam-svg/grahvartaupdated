@@ -22,6 +22,9 @@ RUN printf 'server {\n\
     index index.html;\n\
     gzip on;\n\
     gzip_types text/plain text/css application/json application/javascript image/svg+xml;\n\
+    location = /.well-known/apple-app-site-association {\n\
+        default_type application/json;\n\
+    }\n\
     location / {\n\
         try_files $uri $uri/ /index.html;\n\
     }\n\

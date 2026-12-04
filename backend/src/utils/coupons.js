@@ -68,7 +68,7 @@ function describe(coupon) {
  * Checks a code for a user and place. Throws CouponError with a user-facing message.
  * `q` is a pg client or the pool. Returns { coupon, benefit }.
  */
-async function validateCoupon({ code, userId, context, amount = 0, consultationType = null }, q = db) {
+async function validateCoupon({ code, userId, context, amount = 0, consultationType = null, astrologerId = null }, q = db) {
   const c = normalizeCode(code);
   if (!c) throw new CouponError('Enter a coupon code');
   if (!CONTEXTS.includes(context)) throw new CouponError('Coupons cannot be used here');
@@ -88,6 +88,11 @@ async function validateCoupon({ code, userId, context, amount = 0, consultationT
       && !coupon.consultation_types.includes(consultationType)) {
     const label = coupon.consultation_types.map(t => (t === 'voice' ? 'call' : t)).join(' / ');
     throw new CouponError(`This coupon is only for ${label} consultations`, 'coupon_wrong_type');
+  }
+  // An astrologer's own code works only for chats/calls with that astrologer.
+  if (coupon.astrologer_id && astrologerId && String(coupon.astrologer_id) !== String(astrologerId)) {
+    const a = await q.query('SELECT display_name FROM astrologers WHERE id = $1', [coupon.astrologer_id]);
+    throw new CouponError(`This code only works with ${a.rows[0]?.display_name || 'the astrologer who shared it'}`, 'coupon_wrong_astrologer');
   }
   const min = parseFloat(coupon.min_amount || 0);
   if (context !== 'consultation' && min > 0 && Number(amount) < min) throw new CouponError(`This coupon needs a minimum amount of ₹${min}`, 'coupon_min_amount');
@@ -152,6 +157,7 @@ function publicCoupon(c, extra = {}) {
     expires_at: c.expires_at,
     uses_left: c.max_uses != null ? Math.max(0, c.max_uses - c.used_count) : null,
     banner_color: c.banner_color,
+    astrologer_id: c.astrologer_id || null,
     summary: describe(c),
     ...extra,
   };

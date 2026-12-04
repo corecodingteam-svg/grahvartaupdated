@@ -96,6 +96,7 @@ app.use('/api/coupons', require('./src/routes/coupons'));
 app.use('/api/scheduled-sessions', require('./src/routes/scheduledSessions'));
 app.use('/api/poojas', require('./src/routes/poojas'));
 app.use('/api/kundli', require('./src/routes/kundli'));
+app.use('/api', require('./src/routes/features'));
 
 // Health
 app.get('/health', (_, res) => res.json({ success: true, message: 'Astro Talk API v2', ts: new Date() }));
@@ -104,6 +105,7 @@ app.get('/health', (_, res) => res.json({ success: true, message: 'Astro Talk AP
 const { initSocket } = require('./src/socket/index');
 initSocket(io);
 require('./src/utils/scheduledSessions').setIo(io);
+require('./src/controllers/featuresController').setIo(io);
 
 // Advance bookings: reminders, expiry (refund) of unclaimed sessions, closing past slots
 cron.schedule('* * * * *', async () => {

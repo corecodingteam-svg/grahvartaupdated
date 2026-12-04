@@ -1,8 +1,9 @@
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, User, Radio, Wallet, MessageSquare, Users } from 'lucide-react'
+import { LayoutDashboard, IndianRupee, User, Radio, Wallet, MessageSquare, Users } from 'lucide-react'
 
 const NAV = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Home' },
+  { to: '/earnings', icon: IndianRupee, label: 'Earnings' },
   { to: '/live', icon: Radio, label: 'Live' },
   { to: '/community', icon: Users, label: 'Community' },
   { to: '/chat', icon: MessageSquare, label: 'Chats' },

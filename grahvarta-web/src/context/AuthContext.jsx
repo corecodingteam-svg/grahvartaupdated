@@ -47,7 +47,7 @@ export function AuthProvider({ children }) {
     return res.data.user
   }
 
-  async function register({ email, password, name, dateOfBirth, timeOfBirth, birthPlace }) {
+  async function register({ email, password, name, dateOfBirth, timeOfBirth, birthPlace, referralCode }) {
     const res = await api.post('/api/auth/register', {
       email,
       password,
@@ -55,6 +55,7 @@ export function AuthProvider({ children }) {
       date_of_birth: dateOfBirth || undefined,
       time_of_birth: timeOfBirth || undefined,
       birth_place: birthPlace || undefined,
+      referral_code: referralCode || undefined,
     })
     setToken(res.data.token)
     setUser(res.data.user)

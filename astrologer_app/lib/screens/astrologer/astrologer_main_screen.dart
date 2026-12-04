@@ -19,6 +19,10 @@ import '../../widgets/chat_pin_sheet.dart';
 import '../../services/sound_service.dart';
 import '../../utils/call_permissions.dart';
 import 'astrologer_call_screen.dart';
+import 'earnings_tab_screen.dart';
+
+/// Ask the main screen to switch tabs from anywhere (deep links, notifications).
+final astroTabRequest = ValueNotifier<int?>(null);
 
 class AstrologerMainScreen extends StatefulWidget {
   const AstrologerMainScreen({super.key});
@@ -40,6 +44,7 @@ class _AstrologerMainScreenState extends State<AstrologerMainScreen> with Single
   late final MainScreenCubit _cubit;
 
   late final List<Widget> _screens;
+  static const _sessionsTab = 2; // Dashboard, Earnings, Sessions, Chats, Live, Community
 
   @override
   void initState() {
@@ -48,6 +53,7 @@ class _AstrologerMainScreenState extends State<AstrologerMainScreen> with Single
     _cubit = MainScreenCubit();
     _screens = [
       const AstrologerDashboardScreen(),
+      const EarningsTabScreen(),
       AstrologerConsultationsScreen(key: _consultationsKey),
       const AstrologerChatHistoryScreen(),
       const AstrologerLiveScreen(),
@@ -62,6 +68,15 @@ class _AstrologerMainScreenState extends State<AstrologerMainScreen> with Single
     _overlayScale = CurvedAnimation(parent: _overlayCtrl, curve: Curves.elasticOut);
     _overlayFade = CurvedAnimation(parent: _overlayCtrl, curve: Curves.easeOut);
     _setupSocket();
+    astroTabRequest.addListener(_onTabRequest);
+  }
+
+  void _onTabRequest() {
+    final i = astroTabRequest.value;
+    if (i == null || !mounted) return;
+    astroTabRequest.value = null;
+    _cubit.setIndex(i);
+    if (i == _sessionsTab) _consultationsKey.refresh();
   }
 
   @override
@@ -83,6 +98,7 @@ class _AstrologerMainScreenState extends State<AstrologerMainScreen> with Single
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    astroTabRequest.removeListener(_onTabRequest);
     _heartbeatTimer?.cancel();
     _overlayCtrl.dispose();
     SocketService.instance.offHandler('new_consultation_request', _hRequest);
@@ -128,7 +144,7 @@ class _AstrologerMainScreenState extends State<AstrologerMainScreen> with Single
           if (!mounted) return;
           // The request that is ringing right now was cancelled by the user
           if (_dismissIfRinging(data, 'cancelled the request')) return;
-          _cubit.setIndex(1);
+          _cubit.setIndex(_sessionsTab);
           _consultationsKey.refresh();
         });
     socket.on(
@@ -363,10 +379,11 @@ class _AstrologerMainScreenState extends State<AstrologerMainScreen> with Single
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 _navItem(context, state, icon: Icons.dashboard_rounded, outline: Icons.dashboard_outlined, index: 0, label: 'Dashboard'),
-                _navItem(context, state, icon: Icons.history_rounded, outline: Icons.history_rounded, index: 1, label: 'Sessions'),
-                _navItem(context, state, icon: Icons.chat_bubble_rounded, outline: Icons.chat_bubble_outline_rounded, index: 2, label: 'Chats'),
-                _navItem(context, state, icon: Icons.live_tv_rounded, outline: Icons.live_tv_outlined, index: 3, label: 'Live'),
-                _navItem(context, state, icon: Icons.people_rounded, outline: Icons.people_outline_rounded, index: 4, label: 'Community'),
+                _navItem(context, state, icon: Icons.currency_rupee_rounded, outline: Icons.currency_rupee_rounded, index: 1, label: 'Earnings'),
+                _navItem(context, state, icon: Icons.history_rounded, outline: Icons.history_rounded, index: _sessionsTab, label: 'Sessions'),
+                _navItem(context, state, icon: Icons.chat_bubble_rounded, outline: Icons.chat_bubble_outline_rounded, index: 3, label: 'Chats'),
+                _navItem(context, state, icon: Icons.live_tv_rounded, outline: Icons.live_tv_outlined, index: 4, label: 'Live'),
+                _navItem(context, state, icon: Icons.people_rounded, outline: Icons.people_outline_rounded, index: 5, label: 'Community'),
               ],
             ),
           ),
@@ -378,7 +395,7 @@ class _AstrologerMainScreenState extends State<AstrologerMainScreen> with Single
   Widget _navItem(BuildContext context, MainScreenState state, {required IconData icon, required IconData outline, required int index, required String label}) {
     final isSelected = index == state.currentIndex;
     // Red dot while a request is ringing
-    final showBadge = state.incomingRequest != null && (index == 0 || index == 1);
+    final showBadge = state.incomingRequest != null && (index == 0 || index == _sessionsTab);
 
     final item = Semantics(
       button: true,
@@ -389,7 +406,7 @@ class _AstrologerMainScreenState extends State<AstrologerMainScreen> with Single
         onTap: () {
           HapticFeedback.lightImpact();
           _cubit.setIndex(index);
-          if (index == 1) _consultationsKey.refresh();
+          if (index == _sessionsTab) _consultationsKey.refresh();
         },
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),

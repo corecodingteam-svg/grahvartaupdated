@@ -305,8 +305,19 @@ async function creditOrder(orderId, { paymentId = null, method = null } = {}) {
        VALUES ($1, $2::uuid, 'credit', $3, $4, $5, $6, $7, 'wallet_order', $8, 'razorpay', 'success')`,
       [w.rows[0].id, userId, creditAmount, before, before + creditAmount, description, orderId, order.payment_id]
     );
+
+    // Refer & earn: the inviter's reward on this user's first qualifying recharge (once per friend).
+    let referral = null;
+    await client.query('SAVEPOINT referral');
+    try {
+      referral = await require('./featuresController').rewardReferrer(client, { refereeId: userId, orderId, amountPaid: order.amount_paid });
+      await client.query('RELEASE SAVEPOINT referral');
+    } catch (e) {
+      await client.query('ROLLBACK TO SAVEPOINT referral'); // never block the user's own recharge
+      console.warn(`[wallet] referral reward skipped on ${orderId}: ${e.message}`);
+    }
     await client.query('COMMIT');
-    credited = { userId, creditAmount, bonusAmount };
+    credited = { userId, creditAmount, bonusAmount, referral };
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
     throw err;
@@ -319,6 +330,7 @@ async function creditOrder(orderId, { paymentId = null, method = null } = {}) {
     : `₹${credited.creditAmount} has been credited to your wallet.`;
   sendPushNotification([credited.userId], '💰 Money Added!', notifMsg, { type: 'wallet_credit', amount: String(credited.creditAmount) })
     .catch(() => {});
+  require('./featuresController').notifyReferralReward(credited.referral);
   return credited;
 }
 
@@ -356,6 +368,7 @@ async function reconcileOrder(orderId) {
   return result ? 'credited' : 'already';
 }
 exports.reconcileOrder = reconcileOrder;
+exports.creditOrder = creditOrder;
 
 // Verify and credit wallet after the app's payment-success callback
 exports.verifyAndCredit = async (req, res) => {

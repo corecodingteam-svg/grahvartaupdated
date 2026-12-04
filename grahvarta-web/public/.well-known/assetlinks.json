@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.grahvarta.user",
+      "sha256_cert_fingerprints": [
+        "90:6B:C2:20:FA:40:6D:DD:D8:01:55:2E:C6:34:42:D6:C7:19:73:3F:72:5D:B8:BC:A7:0A:94:4F:05:03:29:32"
+      ]
+    }
+  }
+]

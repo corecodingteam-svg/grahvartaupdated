@@ -19,6 +19,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   final _birthPlaceCtrl = TextEditingController();
+  final _referralCtrl = TextEditingController(); // friend's invite code (optional)
   DateTime? _selectedDate;
   TimeOfDay? _selectedTime;
   int _currentStep = 0;
@@ -30,6 +31,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _emailCtrl.dispose();
     _passCtrl.dispose();
     _birthPlaceCtrl.dispose();
+    _referralCtrl.dispose();
     super.dispose();
   }
 
@@ -72,6 +74,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       dateOfBirth: _selectedDate != null ? DateFormat('yyyy-MM-dd').format(_selectedDate!) : null,
       timeOfBirth: _selectedTime != null ? '${_selectedTime!.hour}:${_selectedTime!.minute}:00' : null,
       birthPlace: _birthPlaceCtrl.text.isEmpty ? null : _birthPlaceCtrl.text.trim(),
+      referralCode: _referralCtrl.text.trim().isEmpty ? null : _referralCtrl.text.trim(),
     );
     if (!success || !mounted) return;
     Navigator.pushAndRemoveUntil(
@@ -181,6 +184,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
           validator: (v) => v!.length >= 6 ? null : 'Password must be at least 6 characters',
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _referralCtrl,
+          textCapitalization: TextCapitalization.characters,
+          style: TextStyle(color: context.clr.txtPrimary),
+          decoration: InputDecoration(
+            labelText: 'Invite code (optional)',
+            helperText: 'Got a code from a friend? Enter it here.',
+            prefixIcon: Icon(Icons.card_giftcard_rounded, color: context.clr.txtMuted),
+          ),
+          validator: (v) => v == null || v.trim().isEmpty || RegExp(r'^[A-Za-z0-9]{4,16}$').hasMatch(v.trim()) ? null : 'Check the invite code',
         ),
         const SizedBox(height: 32),
         ElevatedButton(

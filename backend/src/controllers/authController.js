@@ -48,6 +48,13 @@ exports.register = async (req, res) => {
       return res.status(409).json({ success: false, message: 'Email already registered' });
     }
 
+    // Optional invite code from a friend (refer & earn); a wrong code is rejected so it can be fixed.
+    const referralCode = typeof req.body.referral_code === 'string' ? req.body.referral_code.trim().toUpperCase() : '';
+    if (referralCode) {
+      const ref = await db.query('SELECT 1 FROM users WHERE UPPER(referral_code) = $1', [referralCode]);
+      if (!ref.rows.length) return res.status(400).json({ success: false, message: 'This invite code is not valid', field: 'referral_code' });
+    }
+
     const passwordHash = await bcrypt.hash(password, 12);
     const sunSign = date_of_birth ? getSunSign(date_of_birth) : null;
 
@@ -59,6 +66,7 @@ exports.register = async (req, res) => {
 
     const user = result.rows[0];
     const token = generateToken(user.id);
+    if (referralCode) await require('./featuresController').applyReferralCode(user.id, referralCode).catch(e => console.warn('referral link failed:', e.message));
 
     // Testing: credit the new user's wallet (see walletController.grantTestCredit)
     await require('./walletController').grantTestCredit(user.id);

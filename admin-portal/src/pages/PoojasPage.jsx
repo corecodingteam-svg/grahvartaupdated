@@ -127,6 +127,62 @@ function CatalogTab() {
   );
 }
 
+/** Feedback (after completion) and support requests the user sent about this booking. Admin only. */
+function PoojaCare({ bookingId }) {
+  const [care, setCare] = useState(null);
+  const [replies, setReplies] = useState({});
+  const [busy, setBusy] = useState(null);
+  const load = () => api.get(`/pooja-bookings/${bookingId}/care`).then(r => setCare(r.data.data)).catch(() => setCare({ feedback: null, support: [] }));
+  useEffect(() => { load(); }, [bookingId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const send = async (s, status) => {
+    const reply = (replies[s.id] || '').trim();
+    if (status === 'resolved' && !reply && !s.admin_reply && !window.confirm('Resolve without replying?')) return;
+    setBusy(s.id);
+    try {
+      await api.patch(`/pooja-support/${s.id}`, { reply: reply || undefined, status });
+      toast.success(reply ? 'Reply sent — the user is notified' : 'Updated');
+      setReplies(r => ({ ...r, [s.id]: '' }));
+      load();
+    } catch (err) { toast.error(err.response?.data?.message || 'Update failed'); } finally { setBusy(null); }
+  };
+  if (!care) return null;
+  const { feedback, support } = care;
+  return (
+    <div className="mb-5 space-y-3">
+      <div className="bg-card border border-border rounded-xl p-3">
+        <p className="text-xs text-text-muted mb-1">User feedback</p>
+        {feedback ? (
+          <>
+            <p className="text-yellow-400 text-lg leading-none">{'★'.repeat(feedback.rating)}<span className="text-text-muted">{'★'.repeat(5 - feedback.rating)}</span></p>
+            {feedback.comment && <p className="text-sm text-white mt-2 whitespace-pre-wrap">{feedback.comment}</p>}
+            <p className="text-xs text-text-muted mt-1">{fmt(feedback.created_at)}</p>
+          </>
+        ) : <p className="text-sm text-text-muted">No feedback yet (the user can rate once the pooja is completed).</p>}
+      </div>
+      <div className="bg-card border border-border rounded-xl p-3">
+        <p className="text-xs text-text-muted mb-2">Support requests ({support.length})</p>
+        {support.length === 0 ? <p className="text-sm text-text-muted">None.</p> : support.map(s => (
+          <div key={s.id} className="border-t border-border first:border-t-0 py-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-text-muted">{fmt(s.created_at)}</span>
+              <span className={`text-xs px-2 py-0.5 rounded-md ${s.status === 'open' ? 'bg-yellow-500/15 text-yellow-300' : 'bg-green-500/15 text-green-400'}`}>{s.status === 'open' ? 'Open' : 'Resolved'}</span>
+            </div>
+            <p className="text-sm text-white mt-1 whitespace-pre-wrap">{s.message}</p>
+            {s.admin_reply && <p className="text-sm text-orange mt-1 whitespace-pre-wrap">↳ {s.admin_reply}{s.resolved_by ? <span className="text-xs text-text-muted"> — {s.resolved_by}</span> : null}</p>}
+            <textarea rows={2} className="w-full bg-surface border border-border rounded-lg px-3 py-2 text-sm text-white mt-2 focus:outline-none focus:border-orange" placeholder="Reply to the user (sent as a notification)" value={replies[s.id] || ''} onChange={e => setReplies(r => ({ ...r, [s.id]: e.target.value }))} />
+            <div className="flex gap-2 mt-1.5 justify-end">
+              {s.status === 'resolved'
+                ? <button disabled={busy === s.id} onClick={() => send(s, 'open')} className="px-3 py-1.5 rounded-lg border border-border text-xs text-text-secondary">Reopen{(replies[s.id] || '').trim() ? ' & reply' : ''}</button>
+                : (replies[s.id] || '').trim() && <button disabled={busy === s.id} onClick={() => send(s, 'open')} className="px-3 py-1.5 rounded-lg border border-border text-xs text-text-secondary">Reply, keep open</button>}
+              <button disabled={busy === s.id} onClick={() => send(s, 'resolved')} className="px-3 py-1.5 rounded-lg bg-orange text-white text-xs disabled:opacity-50">{(replies[s.id] || '').trim() ? 'Reply & resolve' : 'Mark resolved'}</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function BookingModal({ b, onClose, onSaved }) {
   // Duration: the booking's own, else the pooja's catalog duration ("Approx 2 hours" → 120)
   const [f, setF] = useState({ status: b.status, scheduled_for: toLocalInput(b.scheduled_for), admin_notes: b.admin_notes || '', astrologer_id: b.astrologer_id || '', duration_minutes: b.duration_minutes || b.catalog_duration_minutes || '' });
@@ -169,6 +225,7 @@ function BookingModal({ b, onClose, onSaved }) {
           {row('Paid', `₹${Number(b.amount_paid)}${Number(b.discount) > 0 ? ` (price ₹${Number(b.price)}, coupon −₹${Number(b.discount)})` : ''}`)}
           {Number(b.refunded_amount) > 0 && row('Refunded', `₹${Number(b.refunded_amount)}`)}
         </div>
+        <PoojaCare bookingId={b.id} />
         <div className="space-y-3">
           <div><label className="text-xs text-text-muted">Status</label>
             <select className={input} value={f.status} disabled={b.status === 'cancelled'} onChange={e => setF({ ...f, status: e.target.value })}>
@@ -233,7 +290,7 @@ function BookingsTab() {
                   <td className="text-xs text-text-secondary">{b.scheduled_for ? fmt(b.scheduled_for) : fmtDate(b.preferred_date)}</td>
                   <td className="text-xs">{b.astrologer_name ? <span className="text-white">{b.astrologer_name}</span> : <span className="text-text-muted">Not assigned</span>}</td>
                   <td className="text-white">₹{Number(b.amount_paid)}</td>
-                  <td><Badge s={b.status} /></td>
+                  <td><Badge s={b.status} />{b.open_support > 0 && <span className="ml-1.5 text-xs px-2 py-0.5 rounded-md bg-red-500/15 text-red-400">{b.open_support} support</span>}{b.feedback_rating && <span className="ml-1.5 text-xs text-yellow-400">★{b.feedback_rating}</span>}</td>
                 </tr>
               ))}
             </tbody>

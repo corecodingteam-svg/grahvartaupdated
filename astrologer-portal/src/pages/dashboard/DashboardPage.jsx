@@ -9,6 +9,7 @@ import { format } from 'date-fns'
 import toast from 'react-hot-toast'
 import CallScreen from '../call/CallScreen'
 import { track } from '../../lib/analytics'
+import { TutorialsCard, SecureNoteCard } from '../../components/DashboardExtras'
 
 const TYPE_ICON = { chat: MessageSquare, voice: Phone, video: Video }
 
@@ -258,6 +259,9 @@ export default function DashboardPage() {
           </div>
         )}
       </div>
+      <TutorialsCard />
+      <SecureNoteCard />
+
       {/* Active call screen */}
       {activeCall && (
         <CallScreen

@@ -11,8 +11,9 @@ export async function fetchChatThreads() {
   return Array.isArray(res.data) ? res.data : []
 }
 
-export async function fetchConsultationHistory({ page = 1, limit = 20 } = {}) {
+export async function fetchConsultationHistory({ page = 1, limit = 20, type } = {}) {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) })
+  if (type) params.set('type', type)
   const res = await api.get(`/api/consultations/history?${params.toString()}`, { auth: true })
   return { list: Array.isArray(res.data) ? res.data : [], total: res.total ?? 0 }
 }

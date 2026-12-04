@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
-import { MessageSquare, Send, Clock, Phone, Video, PhoneOff, Lock, ImagePlus, Square } from 'lucide-react'
+import { MessageSquare, Send, Clock, Phone, Video, PhoneOff, Lock, ImagePlus, Square, Megaphone, Pin } from 'lucide-react'
+import { ApproachUserDialog, PinCardDialog } from '../../components/chat/ClientTools'
 import toast from 'react-hot-toast'
 import { astrologerAPI } from '../../services/api'
 import { getSocket } from '../../services/socket'
@@ -34,6 +35,7 @@ export default function ChatPage() {
   const fileRef = useRef(null)
   const [activeCall, setActiveCall] = useState(null) // voice/video accepted here: { id, type, user_name, socket }
   const [ending, setEnding] = useState(false)
+  const [tool, setTool] = useState(null) // 'approach' | 'pin'
   // The socket handlers are registered once, so they read these through refs
   const selectedRef = useRef(null)
   const activeCallRef = useRef(null)
@@ -408,6 +410,18 @@ export default function ChatPage() {
               <p className="text-xs text-text-muted capitalize">{selected.type} · {selected.status}</p>
             </div>
             <div className="ml-auto flex items-center gap-3">
+              {selected.user_id && (
+                <>
+                  <button onClick={() => setTool('pin')} title="Pin a pooja or product for this user"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-light border border-border text-text-secondary hover:text-orange text-xs font-medium">
+                    <Pin size={12} /> Pin
+                  </button>
+                  <button onClick={() => setTool('approach')} title="Send this user a notification"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-light border border-border text-text-secondary hover:text-orange text-xs font-medium">
+                    <Megaphone size={12} /> Approach
+                  </button>
+                </>
+              )}
               <div className="flex items-center gap-1 text-text-muted text-xs">
                 <Clock size={12} />
                 {Math.round((selected.duration_seconds || 0) / 60)}m
@@ -420,6 +434,9 @@ export default function ChatPage() {
               )}
             </div>
           </div>
+
+          {tool === 'approach' && <ApproachUserDialog userId={selected.user_id} userName={selected.user_name} onClose={() => setTool(null)} />}
+          {tool === 'pin' && <PinCardDialog userId={selected.user_id} userName={selected.user_name} onClose={() => setTool(null)} />}
 
           {/* Greeting quick-send overlay */}
           {showGreetings && messages.length === 0 && (

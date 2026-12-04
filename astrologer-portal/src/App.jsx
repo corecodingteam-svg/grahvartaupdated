@@ -12,6 +12,7 @@ import SetupProfilePage from './pages/profile/SetupProfilePage'
 import LivePage from './pages/live/LivePage'
 import BroadcastPage from './pages/live/BroadcastPage'
 import WalletPage from './pages/wallet/WalletPage'
+import EarningsPage from './pages/earnings/EarningsPage'
 import WithdrawalPage from './pages/wallet/WithdrawalPage'
 import ChatPage from './pages/chat/ChatPage'
 import CommunityPage from './pages/community/CommunityPage'
@@ -56,6 +57,7 @@ function AppRoutes() {
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/setup-profile" element={<SetupProfilePage />} />
         <Route path="/live" element={<LivePage />} />
+        <Route path="/earnings" element={<EarningsPage />} />
         <Route path="/wallet" element={<WalletPage />} />
         <Route path="/withdrawal" element={<WithdrawalPage />} />
         <Route path="/chat" element={<ChatPage />} />

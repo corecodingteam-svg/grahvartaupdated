@@ -74,8 +74,8 @@ class ApiService {
   }
 
   // ── Auth ──────────────────────────────────────────────────────
-  static Future<Map<String, dynamic>> register({required String email, required String password, required String name, String? dateOfBirth, String? timeOfBirth, String? birthPlace}) async {
-    final r = await http.post(Uri.parse('$baseUrl/auth/register'), headers: await _headers(), body: jsonEncode({'email': email, 'password': password, 'name': name, 'date_of_birth': dateOfBirth, 'time_of_birth': timeOfBirth, 'birth_place': birthPlace}));
+  static Future<Map<String, dynamic>> register({required String email, required String password, required String name, String? dateOfBirth, String? timeOfBirth, String? birthPlace, String? referralCode}) async {
+    final r = await http.post(Uri.parse('$baseUrl/auth/register'), headers: await _headers(), body: jsonEncode({'email': email, 'password': password, 'name': name, 'date_of_birth': dateOfBirth, 'time_of_birth': timeOfBirth, 'birth_place': birthPlace, if (referralCode != null && referralCode.trim().isNotEmpty) 'referral_code': referralCode.trim()}));
     return _handle(r);
   }
 
@@ -212,8 +212,15 @@ class ApiService {
     await _handle(r);
   }
 
-  static Future<List<Consultation>> getConsultationHistory() async {
-    final r = await http.get(Uri.parse('$baseUrl/astrologers/consultations/history'), headers: await _headers(auth: true));
+  /// The signed-in user's consultations, newest first. [type] is 'chat', 'voice' or 'video'.
+  static Future<List<Consultation>> getConsultationHistory({String? type, int page = 1, int limit = 50}) async {
+    final r = await http.get(
+        Uri.parse('$baseUrl/consultations/history').replace(queryParameters: {
+          if (type != null) 'type': type,
+          'page': '$page',
+          'limit': '$limit',
+        }),
+        headers: await _headers(auth: true));
     return ((await _handle(r))['data'] as List).map((e) => Consultation.fromJson(e)).toList();
   }
 
@@ -522,9 +529,9 @@ class ApiService {
   }
 
   /// context: recharge | consultation | scheduled_session | pooja. Throws ApiException with the reason.
-  static Future<Map<String, dynamic>> validateCoupon(String code, String context, {double amount = 0, String? consultationType}) async {
+  static Future<Map<String, dynamic>> validateCoupon(String code, String context, {double amount = 0, String? consultationType, String? astrologerId}) async {
     final r = await http.post(Uri.parse('$baseUrl/coupons/validate'), headers: await _headers(auth: true),
-        body: jsonEncode({'code': code, 'context': context, 'amount': amount, if (consultationType != null) 'consultation_type': consultationType}));
+        body: jsonEncode({'code': code, 'context': context, 'amount': amount, if (consultationType != null) 'consultation_type': consultationType, if (astrologerId != null) 'astrologer_id': astrologerId}));
     return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
   }
 
@@ -617,6 +624,12 @@ class ApiService {
     return _handle(r);
   }
 
+  /// One pooja by id or slug (deep links, chat card).
+  static Future<Map<String, dynamic>> getPooja(String idOrSlug) async {
+    final r = await http.get(Uri.parse('$baseUrl/poojas/${Uri.encodeComponent(idOrSlug)}'), headers: await _headers());
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
   static Future<Map<String, dynamic>> bookPooja(int poojaId, Map<String, dynamic> body) async {
     final r = await http.post(Uri.parse('$baseUrl/poojas/$poojaId/book'), headers: await _headers(auth: true), body: jsonEncode(body));
     return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
@@ -631,6 +644,60 @@ class ApiService {
     final r = await http.post(Uri.parse('$baseUrl/poojas/bookings/$id/cancel'), headers: await _headers(auth: true), body: '{}');
     return (await _handle(r))['message'] as String? ?? 'Booking cancelled';
   }
+
+  // ── Store, tutorials, referrals, astrologer codes, chat card, pooja care ──
+  /// Products from shops.grahvarta.com (cached by our API).
+  static Future<List<dynamic>> getStoreProducts({int limit = 10}) async {
+    final r = await http.get(Uri.parse('$baseUrl/store/products?limit=$limit'), headers: await _headers());
+    return (await _handle(r))['data'] as List? ?? [];
+  }
+
+  /// Tutorial videos managed in the admin panel.
+  static Future<List<dynamic>> getTutorials({String audience = 'user'}) async {
+    final r = await http.get(Uri.parse('$baseUrl/tutorials?audience=$audience'), headers: await _headers());
+    return (await _handle(r))['data'] as List? ?? [];
+  }
+
+  static Future<Map<String, dynamic>> myReferral() async {
+    final r = await http.get(Uri.parse('$baseUrl/referrals/me'), headers: await _headers(auth: true));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  /// Checks a friend's invite code on the sign-up form; returns the inviter's first name.
+  static Future<String> checkReferralCode(String code) async {
+    final r = await http.post(Uri.parse('$baseUrl/referrals/check'), headers: await _headers(), body: jsonEncode({'code': code.trim()}));
+    return ((await _handle(r))['data'] as Map)['invited_by']?.toString() ?? 'a friend';
+  }
+
+  /// The astrologer's own coupon code (or null).
+  static Future<Map<String, dynamic>?> getAstrologerCode(String astrologerId) async {
+    final r = await http.get(Uri.parse('$baseUrl/astrologer-code/$astrologerId'), headers: await _headers());
+    final d = (await _handle(r))['data'];
+    return d == null ? null : Map<String, dynamic>.from(d as Map);
+  }
+
+  /// Card pinned on top of the chat with an astrologer: their code, a pooja and a shop product.
+  static Future<Map<String, dynamic>> getChatCard(String astrologerId) async {
+    final r = await http.get(Uri.parse('$baseUrl/chat-card?astrologer_id=$astrologerId'), headers: await _headers(auth: true));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  static Future<Map<String, dynamic>> getPoojaCare(String bookingId) async {
+    final r = await http.get(Uri.parse('$baseUrl/poojas/bookings/$bookingId/care'), headers: await _headers(auth: true));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  static Future<void> submitPoojaFeedback(String bookingId, int rating, String? comment) async {
+    final r = await http.post(Uri.parse('$baseUrl/poojas/bookings/$bookingId/feedback'), headers: await _headers(auth: true),
+        body: jsonEncode({'rating': rating, if (comment != null && comment.trim().isNotEmpty) 'comment': comment.trim()}));
+    await _handle(r);
+  }
+
+  static Future<void> createPoojaSupport(String bookingId, String message) async {
+    final r = await http.post(Uri.parse('$baseUrl/poojas/bookings/$bookingId/support'), headers: await _headers(auth: true),
+        body: jsonEncode({'message': message.trim()}));
+    await _handle(r);
+  }
 }
 
 class ApiException implements Exception {
@@ -639,4 +706,5 @@ class ApiException implements Exception {
   ApiException(this.message, this.statusCode);
   @override
   String toString() => message;
+
 }

@@ -706,9 +706,27 @@ async function persistNotifications(userIds, title, body, type = 'general', data
   );
 }
 
+/**
+ * Optional deep link for an admin notification: tapping it opens that page in the app
+ * (https://grahvarta.com/app/…, grahvarta://…) or, for other https links, the browser.
+ * Returns [data, error].
+ */
+function withLink(body) {
+  const data = { ...(body.data && typeof body.data === 'object' ? body.data : {}) };
+  const link = typeof body.link === 'string' ? body.link.trim() : (typeof data.link === 'string' ? data.link.trim() : '');
+  if (!link) { delete data.link; return [data, null]; }
+  if (link.length > 500 || !/^(https:\/\/\S+|grahvarta:\/\/\S+)$/i.test(link)) {
+    return [null, 'Link must start with https:// or grahvarta://'];
+  }
+  data.link = link;
+  return [data, null];
+}
+
 exports.sendBroadcastNotification = async (req, res) => {
   try {
-    const { title, body, data } = req.body;
+    const { title, body } = req.body;
+    const [data, linkErr] = withLink(req.body || {});
+    if (linkErr) return res.status(400).json({ success: false, message: linkErr });
     if (!title || !body) return res.status(400).json({ success: false, message: 'title and body required' });
 
     // Persist to all users' notification inboxes
@@ -729,7 +747,9 @@ exports.sendBroadcastNotification = async (req, res) => {
 
 exports.sendSegmentedNotification = async (req, res) => {
   try {
-    const { title, body, data, segment } = req.body;
+    const { title, body, segment } = req.body;
+    const [data, linkErr] = withLink(req.body || {});
+    if (linkErr) return res.status(400).json({ success: false, message: linkErr });
     if (!title || !body) return res.status(400).json({ success: false, message: 'title and body required' });
 
     let userQuery = 'SELECT DISTINCT u.id FROM users u WHERE u.role = $1';

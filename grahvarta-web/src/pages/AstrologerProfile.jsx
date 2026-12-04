@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, Navigate } from 'react-router-dom'
-import { ArrowLeft, MessageCircle, Phone, Video, CheckCircle2 } from 'lucide-react'
+import { ArrowLeft, MessageCircle, Phone, Video, CheckCircle2, Ticket, Copy } from 'lucide-react'
+import toast from 'react-hot-toast'
 import Badge from '../components/ui/Badge'
 import StarRating from '../components/ui/StarRating'
 import Card from '../components/ui/Card'
@@ -9,6 +10,8 @@ import { fetchAstrologerById, fetchAstrologerReviews } from '../lib/astrologers'
 import { normalizeAstrologer, normalizeReview } from '../lib/astrologerDisplay'
 import { useRequireAuth } from '../context/RequireAuthContext'
 import { setPageMeta } from '../lib/demo'
+import { fetchAstrologerCode, validateCoupon } from '../lib/features'
+import { ApiError } from '../lib/api'
 
 export default function AstrologerProfile() {
   const { id } = useParams()
@@ -19,6 +22,10 @@ export default function AstrologerProfile() {
   const [reviews, setReviews] = useState([])
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [code, setCode] = useState(null)
+  const [useCode, setUseCode] = useState(true)
+
+  useEffect(() => { fetchAstrologerCode(id).then(setCode).catch(() => setCode(null)) }, [id])
 
   useEffect(() => {
     let cancelled = false
@@ -72,16 +79,28 @@ export default function AstrologerProfile() {
   const { name, photo, badge, expertise, languages, experienceYears, rating, reviewCount, pricePerMin, online, bio } =
     astrologer
 
+  // Applies the astrologer's own coupon code when it's on and valid for this user; otherwise starts without it.
+  async function go(path, type) {
+    if (!code || !useCode) return navigate(path)
+    try {
+      await validateCoupon({ code: code.code, context: 'consultation', consultation_type: type, astrologer_id: id })
+      navigate(`${path}${path.includes('?') ? '&' : '?'}coupon=${encodeURIComponent(code.code)}`)
+    } catch (err) {
+      toast(err instanceof ApiError ? `${err.message} Starting without the code.` : 'Starting without the code.')
+      navigate(path)
+    }
+  }
+
   function startChat() {
-    requireAuth(() => navigate(`/chat/${id}`), `Log in to chat with ${name}.`)
+    requireAuth(() => go(`/chat/${id}`, 'chat'), `Log in to chat with ${name}.`)
   }
 
   function startCall() {
-    requireAuth(() => navigate(`/call/${id}`), `Log in to call ${name}.`)
+    requireAuth(() => go(`/call/${id}`, 'voice'), `Log in to call ${name}.`)
   }
 
   function startVideoCall() {
-    requireAuth(() => navigate(`/call/${id}?type=video`), `Log in to video call ${name}.`)
+    requireAuth(() => go(`/call/${id}?type=video`, 'video'), `Log in to video call ${name}.`)
   }
 
   return (
@@ -179,6 +198,21 @@ export default function AstrologerProfile() {
               <span className="text-sm text-text-secondary">Consultation fee</span>
               <span className="text-lg font-bold text-orange">{pricePerMin > 0 ? `₹${pricePerMin}/min` : '—'}</span>
             </div>
+            {code && (
+              <div className="rounded-xl border border-dashed border-orange/60 bg-orange/5 p-3">
+                <div className="flex items-center gap-2">
+                  <Ticket size={16} className="text-orange shrink-0" />
+                  <p className="text-xs text-text-secondary flex-1">Use coupon code</p>
+                  <button type="button" onClick={() => navigator.clipboard?.writeText(code.code).then(() => toast.success('Code copied')).catch(() => {})}
+                    className="font-mono font-bold text-sm inline-flex items-center gap-1">{code.code} <Copy size={12} /></button>
+                </div>
+                <p className="text-xs text-orange font-medium mt-1">{code.summary}</p>
+                <label className="flex items-center gap-2 text-xs text-text-secondary mt-2 cursor-pointer">
+                  <input type="checkbox" checked={useCode} onChange={(e) => setUseCode(e.target.checked)} className="accent-orange" />
+                  Apply to my next chat or call
+                </label>
+              </div>
+            )}
             <button type="button" onClick={startChat} className="btn-primary w-full">
               <MessageCircle size={18} /> Chat Now
             </button>

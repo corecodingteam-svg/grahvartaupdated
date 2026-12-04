@@ -44,6 +44,7 @@ export default function Call() {
   const { id } = useParams()
   const [searchParams] = useSearchParams()
   const isVideo = searchParams.get('type') === 'video'
+  const couponCode = searchParams.get('coupon') || undefined
   const navigate = useNavigate()
 
   const [astrologer, setAstrologer] = useState(null)
@@ -52,6 +53,7 @@ export default function Call() {
   const { status, consultationId, errorMessage, elapsedSeconds, endConsultation } = useConsultation({
     astrologerId: id,
     type: isVideo ? 'video' : 'voice',
+    couponCode,
   })
   const { connected, muted, toggleMute, cameraOff, toggleCamera, localVideoTrack, remoteVideoTrack, callError } =
     useAgoraCall({ consultationId, active: status === 'active', withVideo: isVideo })

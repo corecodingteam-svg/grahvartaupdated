@@ -15,7 +15,7 @@ import { track } from '../lib/analytics'
 // Status machine: connecting -> queued -> active -> ended
 //                            \-> rejected / insufficient_balance / error
 
-export function useConsultation({ astrologerId, type, enabled = true }) {
+export function useConsultation({ astrologerId, type, enabled = true, couponCode }) {
   const socketRef = useRef(null)
   const consultationIdRef = useRef(null)
   const statusRef = useRef('connecting')
@@ -58,7 +58,7 @@ export function useConsultation({ astrologerId, type, enabled = true }) {
 
     socket.on('connect', () => {
       socket.emit('set_role', { role: 'user' })
-      socket.emit('request_consultation', { astrologer_id: astrologerId, type })
+      socket.emit('request_consultation', { astrologer_id: astrologerId, type, ...(couponCode ? { coupon_code: couponCode } : {}) })
       track('request_consultation', { astrologer_id: astrologerId, consultation_type: type })
     })
 

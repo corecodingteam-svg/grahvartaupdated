@@ -1,4 +1,4 @@
-import 'screens/astrologer/scheduled_sessions_screen.dart';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -14,6 +14,7 @@ import 'providers/theme_provider.dart';
 import 'theme/app_theme.dart';
 import 'screens/splash_screen.dart';
 import 'services/analytics_service.dart';
+import 'utils/astro_links.dart';
 
 final FlutterLocalNotificationsPlugin localNotifs = FlutterLocalNotificationsPlugin();
 
@@ -55,7 +56,9 @@ Future<void> _initLocalNotifications() async {
   await localNotifs.initialize(
     const InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
     ),
+    onDidReceiveNotificationResponse: _onLocalNotificationTap,
   );
   final android = localNotifs.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
   await android?.createNotificationChannel(_channel);
@@ -156,6 +159,7 @@ void _listenForegroundMessages(BuildContext context) {
           icon: '@mipmap/ic_launcher',
         ),
       ),
+      payload: jsonEncode(message.data), // tap → _onLocalNotificationTap
     );
   });
 
@@ -164,10 +168,21 @@ void _listenForegroundMessages(BuildContext context) {
     final type = message.data['type'] as String?;
     if (type == 'astrologer_approved' || type == 'astrologer_rejected') {
       _handleAstrologerStatusNotification(type!, message.data['reason'], null);
-    } else if (type == 'scheduled_session' || type == 'scheduled_session_open' || type == 'pooja_booking') {
-      navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const ScheduledSessionsScreen()));
+    } else {
+      final ctx = navigatorKey.currentContext;
+      if (ctx != null) AstroLinks.openNotification(ctx, message.data);
     }
   });
+}
+
+/// Tap on a notification the app showed itself (foreground): payload = the push data as JSON.
+void _onLocalNotificationTap(NotificationResponse r) {
+  final p = r.payload;
+  final ctx = navigatorKey.currentContext;
+  if (p == null || p.isEmpty || ctx == null) return;
+  try {
+    AstroLinks.openNotification(ctx, Map<String, dynamic>.from(jsonDecode(p) as Map));
+  } catch (_) {}
 }
 
 void main() async {
@@ -196,8 +211,11 @@ void main() async {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _handleAstrologerStatusNotification(type!, initialMessage.data['reason'], null);
         });
-      } else if (type == 'scheduled_session' || type == 'scheduled_session_open' || type == 'pooja_booking') {
-        Future.delayed(const Duration(seconds: 3), () => navigatorKey.currentState?.push(MaterialPageRoute(builder: (_) => const ScheduledSessionsScreen())));
+      } else {
+        Future.delayed(const Duration(seconds: 3), () {
+          final ctx = navigatorKey.currentContext;
+          if (ctx != null) AstroLinks.openNotification(ctx, initialMessage.data);
+        });
       }
     }
   } catch (e) {

@@ -468,8 +468,202 @@ class PoojaBookingCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text('Video call opens ${_d(b['join_opens_at'], withTime: true)}', style: TextStyle(color: context.clr.txtMuted, fontSize: 11.5)),
         ],
-        if (s == 'pending')
-          Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => _cancel(context), child: Text('Cancel', style: TextStyle(color: context.clr.error)))),
+        const SizedBox(height: 8),
+        Divider(height: 1, color: context.clr.border),
+        // Feedback (after the pooja is completed) and Support (any time). Only the admin team sees these.
+        Row(children: [
+          if (s == 'completed')
+            TextButton.icon(
+              onPressed: () => PoojaCareSheet.show(context, b, feedback: true),
+              icon: Icon(Icons.star_rounded, size: 18, color: Colors.amber.shade700),
+              label: Text('Give feedback', style: TextStyle(color: context.clr.txtPrimary)),
+            ),
+          TextButton.icon(
+            onPressed: () => PoojaCareSheet.show(context, b),
+            icon: Icon(Icons.support_agent_rounded, size: 18, color: context.clr.accent),
+            label: Text('Support', style: TextStyle(color: context.clr.txtPrimary)),
+          ),
+          const Spacer(),
+          if (s == 'pending') TextButton(onPressed: () => _cancel(context), child: Text('Cancel', style: TextStyle(color: context.clr.error))),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// Feedback and support for one pooja booking. Feedback can be given once, after completion;
+/// support requests can be raised any time and are answered by the admin team.
+class PoojaCareSheet extends StatefulWidget {
+  final Map booking;
+  final bool feedback;
+  const PoojaCareSheet({super.key, required this.booking, this.feedback = false});
+
+  static Future<void> show(BuildContext context, Map booking, {bool feedback = false}) => showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: context.clr.card,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+        builder: (_) => PoojaCareSheet(booking: booking, feedback: feedback),
+      );
+
+  @override
+  State<PoojaCareSheet> createState() => _PoojaCareSheetState();
+}
+
+class _PoojaCareSheetState extends State<PoojaCareSheet> {
+  Map<String, dynamic>? _care;
+  String? _error;
+  int _rating = 0;
+  bool _busy = false;
+  final _comment = TextEditingController();
+  final _message = TextEditingController();
+
+  String get _id => widget.booking['id'].toString();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    _message.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final c = await ApiService.getPoojaCare(_id);
+      if (mounted) setState(() { _care = c; _error = null; });
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    }
+  }
+
+  Future<void> _run(Future<void> Function() action, String done) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+      await _load();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(done)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final care = _care;
+    final fb = care?['feedback'] as Map?;
+    final canFeedback = care?['can_give_feedback'] == true;
+    final support = (care?['support'] as List?) ?? const [];
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.75,
+        maxChildSize: 0.95,
+        builder: (_, scroll) => ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(20, 12, 20, 24), children: [
+          Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: context.clr.border, borderRadius: BorderRadius.circular(4)))),
+          const SizedBox(height: 14),
+          Text('${widget.booking['pooja_name']}', style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.w700)),
+          Text('${widget.booking['booking_no'] ?? ''}', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+          const SizedBox(height: 16),
+          if (care == null && _error == null) const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
+          if (_error != null) Center(child: TextButton(onPressed: _load, child: Text('$_error\nTap to retry', textAlign: TextAlign.center))),
+          if (care != null) ...[
+            // ── Feedback
+            if (fb != null) ...[
+              Text('Your feedback', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              Row(children: [for (var i = 1; i <= 5; i++) Icon(i <= (fb['rating'] as num? ?? 0) ? Icons.star_rounded : Icons.star_outline_rounded, color: Colors.amber.shade700)]),
+              if ((fb['comment'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${fb['comment']}', style: TextStyle(color: context.clr.txtSecondary))),
+              const SizedBox(height: 20),
+            ] else if (canFeedback) ...[
+              Text('How was your pooja?', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              Row(children: [
+                for (var i = 1; i <= 5; i++)
+                  IconButton(
+                    onPressed: () => setState(() => _rating = i),
+                    icon: Icon(i <= _rating ? Icons.star_rounded : Icons.star_outline_rounded, color: Colors.amber.shade700, size: 32),
+                  ),
+              ]),
+              TextField(controller: _comment, maxLines: 3, maxLength: 1000, decoration: const InputDecoration(hintText: 'Tell us about your experience (optional)')),
+              Align(
+                alignment: Alignment.centerRight,
+                child: ElevatedButton(
+                  onPressed: _busy || _rating == 0 ? null : () => _run(() => ApiService.submitPoojaFeedback(_id, _rating, _comment.text), 'Thank you for your feedback'),
+                  child: const Text('Submit feedback'),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ] else if (widget.feedback) ...[
+              Text('You can give feedback once the pooja is completed.', style: TextStyle(color: context.clr.txtMuted)),
+              const SizedBox(height: 20),
+            ],
+
+            // ── Support
+            Row(children: [
+              Icon(Icons.support_agent_rounded, color: context.clr.accent),
+              const SizedBox(width: 8),
+              Text('Support', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700)),
+            ]),
+            const SizedBox(height: 4),
+            Text('Questions about this booking? Our team usually replies within a few hours.', style: TextStyle(color: context.clr.txtMuted, fontSize: 12.5)),
+            const SizedBox(height: 10),
+            for (final r in support) _supportItem(Map<String, dynamic>.from(r as Map)),
+            TextField(controller: _message, maxLines: 3, maxLength: 2000, decoration: const InputDecoration(hintText: 'Describe your question or problem')),
+            Align(
+              alignment: Alignment.centerRight,
+              child: ElevatedButton.icon(
+                onPressed: _busy
+                    ? null
+                    : () {
+                        if (_message.text.trim().length < 5) {
+                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please describe the problem in a few words')));
+                          return;
+                        }
+                        _run(() async {
+                          await ApiService.createPoojaSupport(_id, _message.text);
+                          _message.clear();
+                        }, 'Sent. Our team will reply soon.');
+                      },
+                icon: const Icon(Icons.send_rounded, size: 18),
+                label: const Text('Send to support'),
+              ),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  Widget _supportItem(Map<String, dynamic> r) {
+    final resolved = r['status'] == 'resolved';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: context.clr.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: context.clr.border)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(_d(r['created_at'], withTime: true), style: TextStyle(color: context.clr.txtMuted, fontSize: 11))),
+          Text(resolved ? 'Resolved' : 'Open', style: TextStyle(color: resolved ? context.clr.success : Colors.amber.shade700, fontSize: 11, fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 4),
+        Text('${r['message']}', style: TextStyle(color: context.clr.txtPrimary)),
+        if ((r['admin_reply'] ?? '').toString().isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: context.clr.accent.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
+            child: Text('GrahVarta team: ${r['admin_reply']}', style: TextStyle(color: context.clr.txtSecondary, fontSize: 13)),
+          ),
+        ],
       ]),
     );
   }

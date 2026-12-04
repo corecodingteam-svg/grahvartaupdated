@@ -42,7 +42,7 @@ class _AstrologerLiveView extends StatelessWidget {
               children: [
                 Text('Create Live Session', style: TextStyle(color: context.clr.txtPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 16),
-                _modalField(context, titleCtrl, 'Session Title'),
+                _modalField(context, titleCtrl, 'Session Title (optional, default: Prashnottari)'),
                 const SizedBox(height: 12),
                 TextField(
                   controller: descCtrl,
@@ -79,10 +79,9 @@ class _AstrologerLiveView extends StatelessWidget {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: submitting ? null : () async {
-                      if (titleCtrl.text.trim().isEmpty) return;
                       setModal(() => submitting = true);
                       final success = await cubit.createSession({
-                        'title': titleCtrl.text.trim(),
+                        'title': titleCtrl.text.trim().isEmpty ? 'Prashnottari' : titleCtrl.text.trim(),
                         'description': descCtrl.text.trim(),
                         if (scheduledAt != null) 'scheduled_at': scheduledAt!.toIso8601String(),
                       });

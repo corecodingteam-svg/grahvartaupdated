@@ -4,6 +4,7 @@ import '../../theme/app_theme.dart';
 import '../../services/chat_crypto.dart';
 import 'thread_screen.dart';
 import '../../widgets/app_shimmer.dart';
+import '../../models/astrologer.dart';
 
 class ChatHistoryScreen extends StatefulWidget {
   const ChatHistoryScreen({super.key});
@@ -51,21 +52,37 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Chat History'),
-        actions: [
-          IconButton(
-            icon: Icon(Icons.search_rounded, color: context.clr.txtSecondary),
-            onPressed: () {},
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Chat History'),
+          bottom: TabBar(
+            labelColor: context.clr.accent,
+            unselectedLabelColor: context.clr.txtMuted,
+            indicatorColor: context.clr.accent,
+            labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+            tabs: const [
+              Tab(icon: Icon(Icons.chat_bubble_outline_rounded, size: 20), text: 'Chat'),
+              Tab(icon: Icon(Icons.call_outlined, size: 20), text: 'Audio'),
+              Tab(icon: Icon(Icons.videocam_outlined, size: 20), text: 'Video'),
+            ],
           ),
-        ],
+        ),
+        body: TabBarView(children: [
+          _buildChatTab(),
+          const _CallHistoryList(type: 'voice'),
+          const _CallHistoryList(type: 'video'),
+        ]),
       ),
-      body: _isLoading
-          ? const ShimmerSkeleton.list()
-          : _error != null
-              ? _buildError()
-              : _threads.isEmpty
+    );
+  }
+
+  Widget _buildChatTab() => _isLoading
+      ? const ShimmerSkeleton.list()
+      : _error != null
+          ? _buildError()
+          : _threads.isEmpty
               ? _buildEmpty()
               : RefreshIndicator(
                   onRefresh: _load,
@@ -76,9 +93,7 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
                     separatorBuilder: (_, __) => Divider(height: 1, color: context.clr.border, indent: 76),
                     itemBuilder: (_, i) => _ThreadTile(thread: _threads[i], timeLabel: _timeLabel(_threads[i]['last_message_at'])),
                   ),
-                ),
-    );
-  }
+                );
 
   Widget _buildError() => Center(
     child: Padding(
@@ -206,6 +221,123 @@ class _ThreadTile extends StatelessWidget {
           )),
         ]),
       ),
+    );
+  }
+}
+
+/// Audio or video consultations of the signed-in user ([type] is 'voice' or 'video').
+class _CallHistoryList extends StatefulWidget {
+  final String type;
+  const _CallHistoryList({required this.type});
+
+  @override
+  State<_CallHistoryList> createState() => _CallHistoryListState();
+}
+
+class _CallHistoryListState extends State<_CallHistoryList> with AutomaticKeepAliveClientMixin {
+  List<Consultation> _items = [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final data = await ApiService.getConsultationHistory(type: widget.type);
+      if (mounted) setState(() { _items = data; _loading = false; });
+    } catch (e) {
+      if (mounted) setState(() { _loading = false; _error = e.toString(); });
+    }
+  }
+
+  String _when(String iso) {
+    try {
+      final d = DateTime.parse(iso).toLocal();
+      const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+      return '${d.day} ${m[d.month - 1]} ${d.year}, $h:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}';
+    } catch (_) { return ''; }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final video = widget.type == 'video';
+    if (_loading) return const ShimmerSkeleton.list();
+    if (_error != null) {
+      return Center(child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.wifi_off_rounded, color: context.clr.txtMuted, size: 48),
+          const SizedBox(height: 12),
+          Text('Could not load ${video ? 'video' : 'audio'} calls', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 16),
+          ElevatedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh_rounded), label: const Text('Retry')),
+        ]),
+      ));
+    }
+    return RefreshIndicator(
+      onRefresh: _load,
+      color: context.clr.accent,
+      backgroundColor: context.clr.card,
+      child: _items.isEmpty
+          ? ListView(children: [
+              const SizedBox(height: 120),
+              Icon(video ? Icons.videocam_off_outlined : Icons.phone_disabled_outlined, color: context.clr.txtMuted, size: 44),
+              const SizedBox(height: 12),
+              Center(child: Text('No ${video ? 'video' : 'audio'} calls yet', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600))),
+            ])
+          : ListView.separated(
+              itemCount: _items.length,
+              separatorBuilder: (_, __) => Divider(height: 1, color: context.clr.border, indent: 76),
+              itemBuilder: (_, i) {
+                final c = _items[i];
+                final name = c.astrologerName ?? 'Astrologer';
+                final initials = name.split(' ').map((w) => w.isNotEmpty ? w[0] : '').take(2).join().toUpperCase();
+                final done = c.status == 'completed';
+                return ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  leading: CircleAvatar(
+                    radius: 26,
+                    backgroundColor: context.clr.accent.withValues(alpha: 0.15),
+                    backgroundImage: (c.astrologerAvatar ?? '').isNotEmpty ? NetworkImage(c.astrologerAvatar!) : null,
+                    child: (c.astrologerAvatar ?? '').isNotEmpty ? null : Text(initials, style: TextStyle(color: context.clr.accent, fontWeight: FontWeight.w700)),
+                  ),
+                  title: Text(name, style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600, fontSize: 14)),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Row(children: [
+                      Icon(video ? Icons.videocam_rounded : Icons.call_rounded, size: 14, color: done ? context.clr.success : context.clr.txtMuted),
+                      const SizedBox(width: 4),
+                      Flexible(child: Text(
+                        '${_when(c.startedAt ?? c.createdAt)}${c.durationSeconds > 0 ? ' · ${c.durationFormatted}' : ''}',
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: context.clr.txtMuted, fontSize: 12),
+                      )),
+                    ]),
+                  ),
+                  trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                    Text('₹${c.totalAmount.toStringAsFixed(c.totalAmount % 1 == 0 ? 0 : 2)}', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700, fontSize: 13)),
+                    const SizedBox(height: 2),
+                    Text(done ? 'Completed' : c.status[0].toUpperCase() + c.status.substring(1), style: TextStyle(color: done ? context.clr.success : context.clr.txtMuted, fontSize: 11)),
+                  ]),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ThreadScreen(
+                    astrologerId: c.astrologerId,
+                    astrologerName: name,
+                    astrologerAvatar: c.astrologerAvatar,
+                    rating: 0,
+                  ))),
+                );
+              },
+            ),
     );
   }
 }

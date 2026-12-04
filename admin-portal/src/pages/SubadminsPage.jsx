@@ -19,6 +19,7 @@ const PERMISSIONS = [
   { key: 'coupons', label: 'Coupons & Offers' },
   { key: 'scheduled_sessions', label: 'Advance Sessions' },
   { key: 'poojas', label: 'Pooja' },
+  { key: 'tutorials', label: 'Tutorial Videos' },
 ];
 
 function SubadminModal({ isOpen, onClose, onSave, mode = 'create', initialData = null }) {

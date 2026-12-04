@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Star, FileText, Wallet, Bell, LogOut, ArrowDownCircle, MessageSquare, UserCheck, Gift, ShieldCheck, ShieldAlert, ScrollText, Inbox, TicketPercent, CalendarClock, Flower2 } from 'lucide-react';
+import { LayoutDashboard, Users, Star, FileText, Wallet, Bell, LogOut, ArrowDownCircle, MessageSquare, UserCheck, Gift, ShieldCheck, ShieldAlert, ScrollText, Inbox, TicketPercent, CalendarClock, Flower2, Share2, PlayCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 
@@ -19,6 +19,8 @@ const navItems = [
   { to: '/coupons',       icon: TicketPercent,    label: 'Coupons & Offers',    permission: 'coupons' },
   { to: '/scheduled-sessions', icon: CalendarClock, label: 'Advance Sessions',  permission: 'scheduled_sessions' },
   { to: '/poojas',        icon: Flower2,          label: 'Pooja',               permission: 'poojas' },
+  { to: '/referrals',     icon: Share2,           label: 'Refer & Earn',        permission: 'coupons' },
+  { to: '/tutorials',     icon: PlayCircle,       label: 'Tutorial Videos',     permission: 'tutorials' },
   { to: '/violators',     icon: ShieldAlert,      label: 'Rule Violators',      permission: 'moderation' },
   { to: '/sub-admins',    icon: ShieldCheck,      label: 'Sub-admins',          permission: null }, // null = superadmin only
   { to: '/audit-logs',    icon: ScrollText,       label: 'Audit Log',           permission: null },

@@ -4,7 +4,7 @@ import {
   MessageCircle, Phone, Video, Sun, ScrollText, Heart, Gem, Briefcase, UserRound,
   TrendingUp, HeartPulse, Sparkles, Flame, Hash, Home as HomeIcon,
   HeartHandshake, Orbit, CalendarDays, Clock, ArrowRight, Eye, BadgeCheck, Wallet, Lock,
-  ShieldCheck, Signal, Wifi, BatteryFull, ChevronLeft, Send,
+  ShieldCheck, Signal, Wifi, BatteryFull, ChevronLeft, Send, FileText, CalendarCheck, Flower2,
 } from 'lucide-react'
 import { AstrologerCardSkeleton } from '../components/ui/Skeleton'
 import { T } from '@i18n'
@@ -13,6 +13,10 @@ import SectionHeading from '../components/ui/SectionHeading'
 import AstrologerCard from '../components/astrologer/AstrologerCard'
 import TestimonialSlider from '../components/ui/TestimonialSlider'
 import HeroWheel from '../components/home/HeroWheel'
+import {
+  HomeCouponBanner, HomeRecentSessions, HomeStore, HomeTutorials, HomeSecureNote, HomeFloatingActions,
+} from '../components/home/HomeSections'
+import { useAuth } from '../context/AuthContext'
 import { fetchAstrologers } from '../lib/astrologers'
 import { normalizeAstrologer } from '../lib/astrologerDisplay'
 import { categories } from '../data/categories'
@@ -25,13 +29,14 @@ const serviceIcons = {
   ScrollText, Sun, Sparkles, Flame, Hash, Home: HomeIcon, HeartHandshake, Orbit, CalendarDays, Clock, Heart,
 }
 
-const quickActions = [
-  { label: 'Chat', hint: 'with an astrologer', icon: MessageCircle, to: '/astrologers' },
-  { label: 'Call', hint: 'talk it through', icon: Phone, to: '/astrologers' },
-  { label: 'Video', hint: 'face to face', icon: Video, to: '/astrologers' },
-  { label: 'Horoscope', hint: 'daily outlook', icon: Sun, to: '/horoscope' },
+// Same six shortcuts as the app's home screen. Signed-in users go to their own horoscope / reports.
+const quickActions = (signedIn) => [
   { label: 'Kundli', hint: 'free in seconds', icon: ScrollText, to: '/kundli' },
-  { label: 'Panchang', hint: "today's timings", icon: CalendarDays, to: '/panchang' },
+  { label: 'My Horoscope', hint: 'daily outlook', icon: Sun, to: signedIn ? '/account?tab=horoscope' : '/horoscope' },
+  { label: 'My Reports', hint: 'detailed readings', icon: FileText, to: signedIn ? '/account?tab=reports' : '/account' },
+  { label: 'Book Session', hint: 'chat, call or video', icon: CalendarCheck, to: '/astrologers' },
+  { label: 'Book Pooja', hint: 'by expert pandits', icon: Flower2, to: '/puja' },
+  { label: 'Gemstones', hint: 'from our store', icon: Gem, href: 'https://shops.grahvarta.com/c/gemstones' },
 ]
 
 const trustChips = [
@@ -72,6 +77,7 @@ export default function Home() {
     )
   }, [])
 
+  const { user } = useAuth()
   const [liveAstrologers, setLiveAstrologers] = useState(null)
   const [astrologersError, setAstrologersError] = useState(false)
 
@@ -95,6 +101,8 @@ export default function Home() {
 
   return (
     <div>
+      <HomeCouponBanner />
+      <HomeFloatingActions />
       {/* Hero */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-orange/10 via-transparent to-gold/10" aria-hidden="true" />
@@ -140,19 +148,21 @@ export default function Home() {
       <section className="container-page relative z-10 -mt-16 sm:-mt-20">
         <div className="card card-static !p-3 sm:!p-4 shadow-xl">
           <div className="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
-            {quickActions.map(({ label, hint, icon: Icon, to }) => (
-              <Link
-                key={label}
-                to={to}
-                className="group flex flex-col items-center text-center gap-1.5 rounded-xl px-2 py-4 hover:bg-surface-light transition-colors"
-              >
-                <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange to-orange-light text-white flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
-                  <Icon size={22} />
-                </span>
-                <span className="text-sm font-semibold">{label}</span>
-                <span className="text-xs text-text-muted hidden sm:block">{hint}</span>
-              </Link>
-            ))}
+            {quickActions(!!user).map(({ label, hint, icon: Icon, to, href }) => {
+              const inner = (
+                <>
+                  <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange to-orange-light text-white flex items-center justify-center shadow-md group-hover:scale-110 transition-transform">
+                    <Icon size={22} />
+                  </span>
+                  <span className="text-sm font-semibold">{label}</span>
+                  <span className="text-xs text-text-muted hidden sm:block">{hint}</span>
+                </>
+              )
+              const cls = 'group flex flex-col items-center text-center gap-1.5 rounded-xl px-2 py-4 hover:bg-surface-light transition-colors'
+              return href
+                ? <a key={label} href={href} target="_blank" rel="noreferrer" className={cls}>{inner}</a>
+                : <Link key={label} to={to} className={cls}>{inner}</Link>
+            })}
           </div>
         </div>
       </section>
@@ -184,6 +194,10 @@ export default function Home() {
           </div>
         )}
       </Reveal>
+
+      <HomeRecentSessions />
+      <HomeStore />
+      <HomeTutorials />
 
       {/* How it works */}
       <Reveal as="section" className="container-page py-12 sm:py-16">
@@ -455,6 +469,7 @@ export default function Home() {
           </div>
         </div>
       </Reveal>
+      <HomeSecureNote />
     </div>
   )
 }

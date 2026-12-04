@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'screens/booking/my_bookings_screen.dart';
+import 'utils/deep_links.dart';
 import 'screens/pooja/pooja_screens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -48,6 +50,7 @@ Future<void> _firebaseBackgroundHandler(RemoteMessage message) async {
           icon: '@mipmap/ic_launcher',
         ),
       ),
+      payload: jsonEncode(message.data), // opened by _onLocalNotificationTap
     );
   }
 }
@@ -56,8 +59,15 @@ Future<void> _initLocalNotifications() async {
   await localNotifs.initialize(
     const InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      iOS: DarwinInitializationSettings(requestAlertPermission: false, requestBadgePermission: false, requestSoundPermission: false),
     ),
+    onDidReceiveNotificationResponse: _onLocalNotificationTap,
   );
+  // App was started by tapping one of our own (local) notifications
+  final launch = await localNotifs.getNotificationAppLaunchDetails();
+  if (launch?.didNotificationLaunchApp == true && launch!.notificationResponse != null) {
+    Future.delayed(const Duration(seconds: 3), () => _onLocalNotificationTap(launch.notificationResponse!));
+  }
   await localNotifs
       .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
       ?.createNotificationChannel(_channel);
@@ -83,20 +93,25 @@ void _listenForegroundMessages(BuildContext context) {
           icon: '@mipmap/ic_launcher',
         ),
       ),
+      payload: jsonEncode(message.data), // tap → deep link (_onLocalNotificationTap)
     );
   });
 }
 
-/// Opens the screen a tapped push is about (advance bookings, pooja bookings).
+/// Opens what a tapped push is about: its deep link (every backend push carries one) or a page by type.
 void _openFromPush(Map<String, dynamic> data) {
-  final nav = navigatorKey.currentState;
-  if (nav == null) return;
-  switch (data['type']) {
-    case 'scheduled_session':
-      nav.push(MaterialPageRoute(builder: (_) => const MyBookingsScreen()));
-    case 'pooja_booking':
-      nav.push(MaterialPageRoute(builder: (_) => const MyPoojaBookingsScreen()));
-  }
+  final ctx = navigatorKey.currentContext;
+  if (ctx == null) return;
+  DeepLinks.openNotification(ctx, data);
+}
+
+/// Tap on a notification shown by the app itself (foreground / data-only): payload = the push data as JSON.
+void _onLocalNotificationTap(NotificationResponse r) {
+  final p = r.payload;
+  if (p == null || p.isEmpty) return;
+  try {
+    _openFromPush(Map<String, dynamic>.from(jsonDecode(p) as Map));
+  } catch (_) {}
 }
 
 void main() async {
@@ -149,6 +164,7 @@ void main() async {
   };
 
   runApp(const AstroTalkApp());
+  DeepLinks.listen(navigatorKey); // grahvarta://… and https://grahvarta.com/app/… links
 }
 
 class AstroTalkApp extends StatefulWidget {

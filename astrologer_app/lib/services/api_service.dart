@@ -578,6 +578,71 @@ class ApiService {
     return _handle(r);
   }
 
+  /// Earnings: today / week / month totals plus a breakdown for [from]–[to] (YYYY-MM-DD, India dates).
+  static Future<Map<String, dynamic>> getEarnings({String? from, String? to}) async {
+    final r = await http.get(
+        Uri.parse('$baseUrl/astrologers/me/earnings').replace(queryParameters: {if (from != null) 'from': from, if (to != null) 'to': to}),
+        headers: await _headers(auth: true));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  // ── Client tools: message a past client, pin pooja/product on a chat, own code ──
+  /// Sends a note (and optionally a saved remedy) to a past client as a notification.
+  static Future<void> approachUser(String userId, String message, {String? remedyId}) async {
+    final r = await http.post(Uri.parse('$baseUrl/approach'), headers: await _headers(auth: true),
+        body: jsonEncode({'user_id': userId, 'message': message.trim(), if (remedyId != null) 'remedy_id': remedyId}));
+    await _handle(r);
+  }
+
+  static Future<Map<String, dynamic>> listApproaches(String userId) async {
+    final r = await http.get(Uri.parse('$baseUrl/approach?user_id=$userId'), headers: await _headers(auth: true));
+    return _handle(r);
+  }
+
+  /// The card pinned on top of the chat with [userId] (what the user sees).
+  static Future<Map<String, dynamic>> getChatCardFor(String userId) async {
+    final r = await http.get(Uri.parse('$baseUrl/chat-card?user_id=$userId'), headers: await _headers(auth: true));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  /// Pins a pooja and/or a shop product (pass null to clear; omit a key to keep it).
+  static Future<Map<String, dynamic>> setChatCard(String userId, {Object? poojaId = keepValue, Object? product = keepValue}) async {
+    final body = <String, dynamic>{'user_id': userId};
+    if (!identical(poojaId, keepValue)) body['pooja_id'] = poojaId;
+    if (!identical(product, keepValue)) body['product'] = product;
+    final r = await http.put(Uri.parse('$baseUrl/chat-card'), headers: await _headers(auth: true), body: jsonEncode(body));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
+  /// Pass to [setChatCard] to leave a field unchanged.
+  static const Object keepValue = Object();
+
+  /// This astrologer's own coupon code (created by the admin team), or null.
+  static Future<Map<String, dynamic>?> getMyCode() async {
+    final r = await http.get(Uri.parse('$baseUrl/astrologer-code/me'), headers: await _headers(auth: true));
+    final d = (await _handle(r))['data'];
+    return d == null ? null : Map<String, dynamic>.from(d as Map);
+  }
+
+  static Future<List<dynamic>> getPoojaCatalogue() async {
+    final r = await http.get(Uri.parse('$baseUrl/poojas'), headers: await _headers());
+    final d = await _handle(r);
+    final data = d['data'];
+    if (data is List) return data;
+    if (data is Map && data['poojas'] is List) return data['poojas'] as List;
+    return const [];
+  }
+
+  static Future<List<dynamic>> getStoreProducts({int limit = 40}) async {
+    final r = await http.get(Uri.parse('$baseUrl/store/products?limit=$limit'), headers: await _headers());
+    return (await _handle(r))['data'] as List? ?? [];
+  }
+
+  static Future<List<dynamic>> getTutorials({String audience = 'astrologer'}) async {
+    final r = await http.get(Uri.parse('$baseUrl/tutorials?audience=$audience'), headers: await _headers());
+    return (await _handle(r))['data'] as List? ?? [];
+  }
+
   static Future<Map<String, dynamic>> getPerformance(int days) async {
     final r = await http.get(Uri.parse('$baseUrl/astrologers/me/performance?days=$days'), headers: await _headers(auth: true));
     return _handle(r);

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../cubits/notifications_cubit.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_shimmer.dart';
+import '../../utils/astro_links.dart';
 
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
@@ -102,7 +103,11 @@ class _NotificationsView extends StatelessWidget {
                           final isUnread = n['is_read'] == false;
                           final iconColor = _getIconColor(context, n['type']);
 
-                          return Container(
+                          final data = n['data'] is Map ? Map<String, dynamic>.from(n['data'] as Map) : <String, dynamic>{};
+                          return GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => AstroLinks.openNotification(context, {...data, if (data['type'] == null) 'type': n['type']}),
+                            child: Container(
                             margin: const EdgeInsets.only(bottom: 10),
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
@@ -146,7 +151,7 @@ class _NotificationsView extends StatelessWidget {
                                   decoration: BoxDecoration(color: context.clr.accent, shape: BoxShape.circle),
                                 ),
                             ]),
-                          );
+                          ));
                         },
                       ),
                     ),

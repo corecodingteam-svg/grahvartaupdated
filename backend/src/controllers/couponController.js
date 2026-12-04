@@ -12,13 +12,13 @@ exports.listForUser = async (req, res) => {
     const [avail, upcoming] = await Promise.all([
       db.query(
         `SELECT c.* FROM coupons c
-         WHERE ${LIVE}
+         WHERE ${LIVE} AND c.astrologer_id IS NULL
            AND NOT EXISTS (SELECT 1 FROM coupon_redemptions r WHERE r.coupon_id = c.id AND r.user_id = $1)
          ORDER BY (c.category = 'festival') DESC, c.expires_at ASC NULLS LAST, c.created_at DESC`,
         [req.user.id]
       ),
       db.query(
-        `SELECT * FROM coupons WHERE is_active AND starts_at > NOW() AND starts_at < NOW() + INTERVAL '60 days'
+        `SELECT * FROM coupons WHERE is_active AND astrologer_id IS NULL AND starts_at > NOW() AND starts_at < NOW() + INTERVAL '60 days'
          ORDER BY starts_at ASC LIMIT 20`
       ),
     ]);
@@ -51,7 +51,7 @@ exports.homeBanner = async (req, res) => {
       notUsed = 'AND NOT EXISTS (SELECT 1 FROM coupon_redemptions r WHERE r.coupon_id = c.id AND r.user_id = $1)';
     }
     const r = await db.query(
-      `SELECT c.* FROM coupons c WHERE ${LIVE} AND show_on_home ${notUsed}
+      `SELECT c.* FROM coupons c WHERE ${LIVE} AND show_on_home AND c.astrologer_id IS NULL ${notUsed}
        ORDER BY (c.category = 'festival') DESC, c.expires_at ASC NULLS LAST, c.created_at DESC LIMIT 10`,
       params
     );
@@ -64,8 +64,8 @@ exports.homeBanner = async (req, res) => {
 /** POST /api/coupons/validate {code, context, amount?, consultation_type?} — preview before paying. */
 exports.validate = async (req, res) => {
   try {
-    const { code, context, amount = 0, consultation_type = null } = req.body || {};
-    const { coupon, benefit } = await C.validateCoupon({ code, userId: req.user.id, context, amount: Number(amount) || 0, consultationType: consultation_type });
+    const { code, context, amount = 0, consultation_type = null, astrologer_id = null } = req.body || {};
+    const { coupon, benefit } = await C.validateCoupon({ code, userId: req.user.id, context, amount: Number(amount) || 0, consultationType: consultation_type, astrologerId: astrologer_id });
     res.json({ success: true, data: { coupon: C.publicCoupon(coupon), benefit } });
   } catch (err) {
     if (err instanceof C.CouponError) return res.status(400).json({ success: false, code: err.code, message: err.message });
@@ -132,6 +132,7 @@ function parseCoupon(b, partial = false) {
   }
   if (has('is_active')) v.is_active = !!b.is_active;
   if (has('show_on_home')) v.show_on_home = !!b.show_on_home;
+  if (has('astrologer_id')) v.astrologer_id = b.astrologer_id || null;
   if (has('banner_color')) v.banner_color = b.banner_color && /^#[0-9a-fA-F]{6}$/.test(b.banner_color) ? b.banner_color : null;
   return [v, null];
 }
@@ -139,11 +140,12 @@ function parseCoupon(b, partial = false) {
 function crossCheck(c) {
   if (c.discount_type === 'free_minutes' && c.applies_to !== 'consultation') return 'Free minutes only work for chat/call consultations';
   if (c.discount_type === 'percent' && Number(c.discount_value) > 100) return 'Percent cannot be more than 100';
+  if (c.astrologer_id && c.applies_to !== 'consultation') return "An astrologer's code must apply to chat/call consultations";
   if (c.expires_at && c.starts_at && new Date(c.expires_at) <= new Date(c.starts_at)) return 'Expiry must be after the start';
   return null;
 }
 
-const ADMIN_SELECT = `SELECT c.*,
+const ADMIN_SELECT = `SELECT c.*, (SELECT a.display_name FROM astrologers a WHERE a.id = c.astrologer_id) AS astrologer_name,
   CASE WHEN NOT c.is_active THEN 'inactive'
        WHEN c.starts_at > NOW() THEN 'upcoming'
        WHEN c.expires_at IS NOT NULL AND c.expires_at <= NOW() THEN 'expired'

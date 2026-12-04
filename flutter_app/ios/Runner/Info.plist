@@ -72,5 +72,22 @@
 	<string>Grahvarta uses your microphone for voice and video consultations.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Grahvarta lets you choose photos to share in chats and for your profile.</string>
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.grahvarta.app.deeplink</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>grahvarta</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>whatsapp</string>
+	</array>
 </dict>
 </plist>

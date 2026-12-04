@@ -157,6 +157,7 @@ class AuthProvider extends ChangeNotifier {
     String? dateOfBirth,
     String? timeOfBirth,
     String? birthPlace,
+    String? referralCode,
   }) async {
     _isLoading = true;
     _error = null;
@@ -165,7 +166,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final data = await ApiService.register(
         email: email, password: password, name: name,
-        dateOfBirth: dateOfBirth, timeOfBirth: timeOfBirth, birthPlace: birthPlace,
+        dateOfBirth: dateOfBirth, timeOfBirth: timeOfBirth, birthPlace: birthPlace, referralCode: referralCode,
       );
       await ApiService.saveToken(data['data']['token']);
       _user = User.fromJson(data['data']['user']);

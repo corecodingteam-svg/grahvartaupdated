@@ -1,6 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, Link } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, XCircle, Sparkles, Gem, Heart, Briefcase, Activity } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, XCircle, Sparkles, Gem, Heart, Briefcase, Activity, HelpCircle } from 'lucide-react'
+import GuidedTour, { tourSeen } from '../components/ui/GuidedTour'
+import DivisionalCharts from '../components/kundli/DivisionalCharts'
+import { useAuth } from '../context/AuthContext'
+import { useOpenLogin } from '../context/RequireAuthContext'
 import SectionHeading from '../components/ui/SectionHeading'
 import Card from '../components/ui/Card'
 import KundliChart from '../components/ui/KundliChart'
@@ -32,6 +36,25 @@ export default function KundliResult() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [loadingStep, setLoadingStep] = useState(0)
+  const { user } = useAuth()
+  const openLogin = useOpenLogin()
+  const [tourOpen, setTourOpen] = useState(false)
+  const chipsRef = useRef(null)
+  const chartRef = useRef(null)
+  const planetsRef = useRef(null)
+  const dashaRef = useRef(null)
+  const tourSteps = [
+    { target: chipsRef, title: 'Pick a chart', body: 'All divisional charts are lined up here. Tap one: D1 Rashi, D9 Navamsa, D10 career and more.' },
+    { target: chartRef, title: 'Your chart', body: 'The chart you picked. House 1 is your ascendant. Switch between North and South Indian style above it.' },
+    { target: planetsRef, title: 'Planet positions', body: 'Where each planet sits: its sign, house and degree.' },
+    { target: dashaRef, title: 'Your dasha', body: 'The planetary period you are in now and what it means for you.' },
+  ]
+  // First visit: show the tour once the result has rendered.
+  useEffect(() => {
+    if (loading || tourSeen('web_kundli')) return undefined
+    const t = setTimeout(() => setTourOpen(true), 800)
+    return () => clearTimeout(t)
+  }, [loading])
 
   useEffect(() => {
     setPageMeta(
@@ -126,11 +149,27 @@ export default function KundliResult() {
           </Card>
 
           <Card>
-            <h2 className="text-sm font-semibold text-text-secondary mb-3 uppercase tracking-wide">Birth Chart</h2>
-            <KundliChart houses={houses} />
-            <p className="text-[11px] text-text-muted text-center mt-3">
-              House 1 (orange border) is your Ascendant.
-            </p>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide">Birth Chart</h2>
+              <button type="button" onClick={() => setTourOpen(true)} className="text-text-muted hover:text-orange" aria-label="Show me around"><HelpCircle size={16} /></button>
+            </div>
+            {user ? (
+              <DivisionalCharts intake={formData} chipsRef={chipsRef} ref={chartRef} />
+            ) : (
+              <>
+                <div ref={chipsRef} className="flex gap-2 overflow-x-auto pb-2">
+                  <span className="px-3 py-1.5 rounded-full text-xs whitespace-nowrap bg-orange text-white font-semibold">Rashi (D1)</span>
+                  {['Navamsa (D9)', 'Dashamsa (D10)', 'Hora (D2)', 'Drekkana (D3)'].map((n) => (
+                    <button key={n} type="button" onClick={() => openLogin('Log in to see all divisional charts.')}
+                      className="px-3 py-1.5 rounded-full text-xs whitespace-nowrap border border-border text-text-secondary">{n}</button>
+                  ))}
+                </div>
+                <div ref={chartRef}><KundliChart houses={houses} /></div>
+                <p className="text-[11px] text-text-muted text-center mt-3">
+                  House 1 (orange border) is your Ascendant. Log in to see all divisional charts.
+                </p>
+              </>
+            )}
           </Card>
 
           <Card>
@@ -169,7 +208,7 @@ export default function KundliResult() {
         {/* Planet positions + dasha + dosha + AI reading */}
         <div className="lg:col-span-2 flex flex-col gap-6">
           <Card>
-            <h2 className="text-sm font-semibold text-text-secondary mb-4 uppercase tracking-wide">Planet Positions</h2>
+            <h2 ref={planetsRef} className="text-sm font-semibold text-text-secondary mb-4 uppercase tracking-wide">Planet Positions</h2>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -205,7 +244,7 @@ export default function KundliResult() {
 
           <Card>
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide">Vimshottari Dasha</h2>
+              <h2 ref={dashaRef} className="text-sm font-semibold text-text-secondary uppercase tracking-wide">Vimshottari Dasha</h2>
               <Badge tone="gold">Active Period</Badge>
             </div>
             <p className="text-lg font-bold text-orange mb-1">
@@ -333,6 +372,7 @@ export default function KundliResult() {
           </Card>
         </div>
       </div>
+      <GuidedTour id="web_kundli" steps={tourSteps} open={tourOpen} onClose={() => setTourOpen(false)} />
     </div>
   )
 }

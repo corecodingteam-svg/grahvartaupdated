@@ -80,3 +80,16 @@ export const walletAPI = {
 }
 
 export default api
+
+// Dec 2026 batch: earnings, reaching out to past clients, pinned chat card, tutorials
+export const featuresAPI = {
+  getEarnings: (from, to) => api.get('/astrologers/me/earnings', { params: { from, to } }),
+  approachUser: (data) => api.post('/approach', data),
+  listApproaches: () => api.get('/approach'),
+  getChatCard: (userId) => api.get('/chat-card', { params: { user_id: userId } }),
+  setChatCard: (data) => api.put('/chat-card', data),
+  getMyCode: () => api.get('/astrologer-code/me'),
+  getPoojas: () => api.get('/poojas'),
+  getStoreProducts: (q) => api.get('/store/products', { params: { limit: 20, q: q || undefined } }),
+  getTutorials: () => api.get('/tutorials', { params: { audience: 'astrologer' } }),
+}

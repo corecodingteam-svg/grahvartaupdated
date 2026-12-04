@@ -21,6 +21,8 @@ import AuditLogsPage from './pages/AuditLogsPage';
 import CouponsPage from './pages/CouponsPage';
 import ScheduledSessionsPage from './pages/ScheduledSessionsPage';
 import PoojasPage from './pages/PoojasPage';
+import TutorialsPage from './pages/TutorialsPage';
+import ReferralsPage from './pages/ReferralsPage';
 
 function ProtectedRoute({ children }) {
   const { admin, loading } = useAuth();
@@ -57,6 +59,8 @@ function AppRoutes() {
         <Route path="coupons" element={<CouponsPage />} />
         <Route path="scheduled-sessions" element={<ScheduledSessionsPage />} />
         <Route path="poojas" element={<PoojasPage />} />
+        <Route path="referrals" element={<ReferralsPage />} />
+        <Route path="tutorials" element={<TutorialsPage />} />
         <Route path="sub-admins" element={<SuperAdminRoute><SubadminsPage /></SuperAdminRoute>} />
         <Route path="audit-logs" element={<SuperAdminRoute><AuditLogsPage /></SuperAdminRoute>} />
       </Route>

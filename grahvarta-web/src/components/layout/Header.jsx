@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   Menu, X, Sparkles, ShoppingCart, Sun, Moon, ChevronDown,
-  ScrollText, HeartHandshake, Hash, Home as HomeIcon, CalendarDays, Clock, UserRound, LogOut,
+  ScrollText, HeartHandshake, Hash, Home as HomeIcon, CalendarDays, Clock, UserRound, LogOut, Gift,
 } from 'lucide-react'
 import { useCart } from '../../context/CartContext'
 import { useTheme } from '../../context/ThemeContext'
@@ -12,7 +12,7 @@ import LanguageSwitcher from './LanguageSwitcher'
 
 const primaryLinks = [
   { label: 'Home', to: '/' },
-  { label: 'Astrologers', to: '/astrologers' },
+  { label: 'Chat & Calls', to: '/astrologers' },
 ]
 
 const toolLinks = [
@@ -28,6 +28,7 @@ const toolLinks = [
 
 const trailingLinks = [
   { label: 'Puja', to: '/puja' },
+  { label: 'Offers', to: '/offers' },
   { label: 'Shop', to: '/shop' },
 ]
 
@@ -153,6 +154,14 @@ function AccountMenu() {
             className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-text-secondary hover:text-text-primary hover:bg-surface-light transition-colors"
           >
             <UserRound size={15} /> My Account
+          </Link>
+          <Link
+            to="/offers?tab=refer"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-text-secondary hover:text-text-primary hover:bg-surface-light transition-colors"
+          >
+            <Gift size={15} /> Refer & Earn
           </Link>
           <button
             type="button"

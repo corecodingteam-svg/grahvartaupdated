@@ -267,7 +267,9 @@ exports.adminListBookings = async (req, res) => {
     const lim = Math.min(parseInt(limit, 10) || 50, 200);
     const off = (Math.max(parseInt(page, 10) || 1, 1) - 1) * lim;
     const [rows, count, stats] = await Promise.all([
-      db.query(`SELECT b.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, a.display_name AS astrologer_name, p.duration AS catalog_duration
+      db.query(`SELECT b.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, a.display_name AS astrologer_name, p.duration AS catalog_duration,
+                       (SELECT COUNT(*)::int FROM pooja_support_requests sr WHERE sr.booking_id = b.id AND sr.status = 'open') AS open_support,
+                       (SELECT rating FROM pooja_feedback f WHERE f.booking_id = b.id) AS feedback_rating
                 FROM pooja_bookings b JOIN users u ON u.id = b.user_id LEFT JOIN astrologers a ON a.id = b.astrologer_id LEFT JOIN poojas p ON p.id = b.pooja_id ${w}
                 ORDER BY b.created_at DESC LIMIT ${lim} OFFSET ${off}`, params),
       db.query(`SELECT COUNT(*) FROM pooja_bookings b JOIN users u ON u.id = b.user_id ${w}`, params),

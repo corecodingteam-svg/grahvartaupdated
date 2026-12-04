@@ -127,7 +127,7 @@ class _MainScreenState extends State<MainScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 _navItem(icon: Icons.home_rounded, outline: Icons.home_outlined, index: 0, label: 'Home'),
-                _navItem(icon: Icons.people_rounded, outline: Icons.people_outline_rounded, index: 1, label: 'Astrologers'),
+                _navItem(icon: Icons.people_rounded, outline: Icons.people_outline_rounded, index: 1, label: 'Chat & Calls'),
                 _navItem(icon: Icons.article_rounded, outline: Icons.article_outlined, index: 2, label: 'Reports'),
                 _navItem(icon: Icons.live_tv_rounded, outline: Icons.live_tv_outlined, index: 3, label: 'Live', badge: '2'),
                 _navItem(icon: Icons.auto_awesome, outline: Icons.auto_awesome_outlined, index: 4, label: 'Kundli'),

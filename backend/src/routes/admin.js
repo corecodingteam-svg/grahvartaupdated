@@ -48,6 +48,9 @@ const SECTION_PERMISSIONS = [
   ['/session-prices', 'scheduled_sessions'],
   ['/poojas', 'poojas'],
   ['/pooja-bookings', 'poojas'],
+  ['/pooja-support', 'poojas'],
+  ['/tutorials', 'tutorials'],
+  ['/referrals', 'coupons'],
 ];
 router.use((req, res, next) => {
   if (req.admin?.isSuperAdmin) return next();
@@ -185,6 +188,15 @@ router.post('/poojas', pooja.adminCreate);
 router.put('/poojas/:id', pooja.adminUpdate);
 router.delete('/poojas/:id', pooja.adminDelete);
 router.get('/pooja-bookings', pooja.adminListBookings);
+const features = require('../controllers/featuresController');
+router.get('/pooja-bookings/:id/care', features.adminPoojaCare);
+router.patch('/pooja-support/:id', features.adminReplyPoojaSupport);
+router.get('/tutorials', features.adminListTutorials);
+router.post('/tutorials', features.adminCreateTutorial);
+router.put('/tutorials/:id', features.adminUpdateTutorial);
+router.delete('/tutorials/:id', features.adminDeleteTutorial);
+router.get('/referrals', features.adminGetReferral);
+router.put('/referrals', features.adminUpdateReferral);
 router.patch('/pooja-bookings/:id', pooja.adminUpdateBooking);
 
 // Rule violators: astrologers / users who tried to share contact details

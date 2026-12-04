@@ -25,10 +25,9 @@ export default function LivePage() {
   }, [])
 
   async function createSession() {
-    if (!newTitle.trim()) return
     setCreating(true)
     try {
-      const res = await liveAPI.createSession({ title: newTitle, description: newDesc })
+      const res = await liveAPI.createSession({ title: newTitle.trim() || 'Prashnottari', description: newDesc })
       setSessions(p => [res.data.data, ...p])
       setNewTitle('')
       setNewDesc('')
@@ -97,7 +96,7 @@ export default function LivePage() {
           <h3 className="font-semibold">Create Live Session</h3>
           <input
             className="input-field"
-            placeholder="Session title e.g. Daily Horoscope Reading"
+            placeholder="Session title (optional, default: Prashnottari)"
             value={newTitle}
             onChange={e => setNewTitle(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && createSession()}
@@ -112,7 +111,7 @@ export default function LivePage() {
           />
           <div className="flex gap-3">
             <button onClick={() => setShowForm(false)} className="btn-ghost flex-1">Cancel</button>
-            <button onClick={createSession} disabled={creating || !newTitle.trim()} className="btn-primary flex-1">
+            <button onClick={createSession} disabled={creating} className="btn-primary flex-1">
               {creating ? 'Creating...' : 'Create'}
             </button>
           </div>

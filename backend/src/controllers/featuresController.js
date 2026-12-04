@@ -1,0 +1,689 @@
+/**
+ * Dec 2026 feature batch:
+ *  - store products (cached proxy of the shops.grahvarta.com catalogue)
+ *  - tutorial videos (admin-managed, per audience)
+ *  - user referrals (invite code, admin-set reward paid on the friend's first qualifying recharge)
+ *  - astrologer coupon codes (shown on the profile and in chats)
+ *  - astrologer "approach user" messages with an optional remedy
+ *  - the pinned card on top of a chat (pooja + shop product chosen by the astrologer)
+ *  - pooja feedback (after completion) and support requests (any time)
+ */
+const crypto = require('crypto');
+const db = require('../config/database');
+const C = require('../utils/coupons');
+const { sendPushNotification } = require('./liveController');
+
+let ioRef = null;
+exports.setIo = (io) => { ioRef = io; };
+
+const SHOP_BASE = (process.env.SHOP_BASE_URL || 'https://shops.grahvarta.com').replace(/\/+$/, '');
+const SITE_BASE = (process.env.PUBLIC_SITE_URL || 'https://grahvarta.com').replace(/\/+$/, '');
+
+const err500 = (res, label, e) => {
+  console.error(`${label}:`, e);
+  res.status(500).json({ success: false, message: 'Server error' });
+};
+
+async function astrologerOf(userId) {
+  const r = await db.query('SELECT id, display_name FROM astrologers WHERE user_id = $1', [userId]);
+  return r.rows[0] || null;
+}
+
+// ── Settings ─────────────────────────────────────────────────────────────────
+
+const REFERRAL_DEFAULTS = { enabled: true, percent: 10, min_recharge: 100, max_reward: 100 };
+
+async function getSetting(key, defaults, q = db) {
+  const r = await q.query('SELECT value FROM app_settings WHERE key = $1', [key]);
+  return { ...defaults, ...(r.rows[0]?.value || {}) };
+}
+exports.getReferralSettings = (q) => getSetting('referral', REFERRAL_DEFAULTS, q);
+
+function referralRules(s) {
+  return [
+    'Your friend must be a new GrahVarta user and sign up with your invite code.',
+    `You get ${s.percent}% of your friend's first recharge of ₹${s.min_recharge} or more${s.max_reward ? `, up to ₹${s.max_reward}` : ''}.`,
+    'The reward is added to your wallet as soon as your friend\'s recharge succeeds.',
+    'You are rewarded once per friend. Wallet rewards can be used for consultations, not withdrawn.',
+    'GrahVarta may withhold rewards for fake or duplicate accounts.',
+  ];
+}
+
+// ── Store products ───────────────────────────────────────────────────────────
+
+const storeCache = new Map(); // key → { at, data }
+const STORE_TTL_MS = 10 * 60 * 1000;
+
+function shopProduct(p) {
+  const img = (p.images || []).find(i => i.isPrimary) || (p.images || [])[0];
+  return {
+    id: p.id,
+    slug: p.slug,
+    name: p.name,
+    price: Number(p.basePrice) || 0,
+    compare_at_price: p.compareAtPrice != null ? Number(p.compareAtPrice) : null,
+    image: img?.media?.url || null,
+    rating: p.averageRating || 0,
+    in_stock: (p.availableCount ?? 1) > 0,
+    url: `${SHOP_BASE}/p/${encodeURIComponent(p.slug)}`,
+  };
+}
+
+/** GET /api/store/products?limit=10&q= — products from shops.grahvarta.com (cached 10 min). */
+exports.storeProducts = async (req, res) => {
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 40);
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 60) : '';
+  const key = `${limit}|${q}`;
+  const hit = storeCache.get(key);
+  if (hit && Date.now() - hit.at < STORE_TTL_MS) {
+    return res.json({ success: true, data: hit.data, shop_url: SHOP_BASE });
+  }
+  try {
+    const url = new URL(`${SHOP_BASE}/api/v1/products`);
+    url.searchParams.set('limit', String(limit));
+    if (q) url.searchParams.set('q', q);
+    const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(`shop responded ${r.status}`);
+    const body = await r.json();
+    const data = (body.data || []).filter(p => p.status === 'APPROVED' || !p.status).map(shopProduct);
+    storeCache.set(key, { at: Date.now(), data });
+    res.json({ success: true, data, shop_url: SHOP_BASE });
+  } catch (e) {
+    console.warn('[store] products fetch failed:', e.message);
+    if (hit) return res.json({ success: true, data: hit.data, shop_url: SHOP_BASE, stale: true });
+    res.json({ success: true, data: [], shop_url: SHOP_BASE, unavailable: true });
+  }
+};
+
+// ── Tutorial videos ──────────────────────────────────────────────────────────
+
+function youTubeId(url) {
+  const m = String(url || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);
+  return m ? m[1] : null;
+}
+function publicTutorial(t) {
+  const yt = youTubeId(t.video_url);
+  return {
+    id: t.id,
+    audience: t.audience,
+    title: t.title,
+    description: t.description,
+    video_url: t.video_url,
+    youtube_id: yt,
+    thumbnail_url: t.thumbnail_url || (yt ? `https://img.youtube.com/vi/${yt}/hqdefault.jpg` : null),
+    sort_order: t.sort_order,
+  };
+}
+
+/** GET /api/tutorials?audience=user|astrologer */
+exports.listTutorials = async (req, res) => {
+  try {
+    const audience = req.query.audience === 'astrologer' ? 'astrologer' : 'user';
+    const r = await db.query(
+      'SELECT * FROM tutorial_videos WHERE audience = $1 AND is_active ORDER BY sort_order ASC, id ASC',
+      [audience]
+    );
+    res.json({ success: true, data: r.rows.map(publicTutorial) });
+  } catch (e) { err500(res, 'list tutorials', e); }
+};
+
+function parseTutorial(b, partial) {
+  const v = {};
+  const has = k => Object.prototype.hasOwnProperty.call(b, k);
+  if (!partial || has('audience')) {
+    if (!['user', 'astrologer'].includes(b.audience)) return [null, 'Choose who the video is for'];
+    v.audience = b.audience;
+  }
+  if (!partial || has('title')) {
+    v.title = String(b.title || '').trim();
+    if (!v.title || v.title.length > 150) return [null, 'Enter a title (up to 150 characters)'];
+  }
+  if (!partial || has('video_url')) {
+    v.video_url = String(b.video_url || '').trim();
+    if (!/^https?:\/\/\S+$/i.test(v.video_url)) return [null, 'Enter a valid video link (https://…)'];
+  }
+  if (has('description')) v.description = b.description ? String(b.description).trim() : null;
+  if (has('thumbnail_url')) {
+    v.thumbnail_url = b.thumbnail_url ? String(b.thumbnail_url).trim() : null;
+    if (v.thumbnail_url && !/^https?:\/\/\S+$/i.test(v.thumbnail_url)) return [null, 'Thumbnail must be a link (https://…)'];
+  }
+  if (has('sort_order')) v.sort_order = parseInt(b.sort_order, 10) || 0;
+  if (has('is_active')) v.is_active = !!b.is_active;
+  return [v, null];
+}
+
+exports.adminListTutorials = async (req, res) => {
+  try {
+    const r = await db.query('SELECT * FROM tutorial_videos ORDER BY audience, sort_order ASC, id ASC');
+    res.json({ success: true, data: r.rows.map(t => ({ ...t, ...publicTutorial(t), is_active: t.is_active })) });
+  } catch (e) { err500(res, 'admin list tutorials', e); }
+};
+
+exports.adminCreateTutorial = async (req, res) => {
+  try {
+    const [v, error] = parseTutorial(req.body || {}, false);
+    if (error) return res.status(400).json({ success: false, message: error });
+    const cols = Object.keys(v);
+    const r = await db.query(
+      `INSERT INTO tutorial_videos (${cols.join(', ')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING *`,
+      cols.map(k => v[k])
+    );
+    res.status(201).json({ success: true, data: r.rows[0] });
+  } catch (e) { err500(res, 'admin create tutorial', e); }
+};
+
+exports.adminUpdateTutorial = async (req, res) => {
+  try {
+    const [v, error] = parseTutorial(req.body || {}, true);
+    if (error) return res.status(400).json({ success: false, message: error });
+    const cols = Object.keys(v);
+    if (!cols.length) return res.status(400).json({ success: false, message: 'Nothing to update' });
+    const r = await db.query(
+      `UPDATE tutorial_videos SET ${cols.map((k, i) => `${k} = $${i + 1}`).join(', ')}, updated_at = NOW()
+       WHERE id = $${cols.length + 1} RETURNING *`,
+      [...cols.map(k => v[k]), req.params.id]
+    );
+    if (!r.rows.length) return res.status(404).json({ success: false, message: 'Video not found' });
+    res.json({ success: true, data: r.rows[0] });
+  } catch (e) { err500(res, 'admin update tutorial', e); }
+};
+
+exports.adminDeleteTutorial = async (req, res) => {
+  try {
+    const r = await db.query('DELETE FROM tutorial_videos WHERE id = $1 RETURNING id', [req.params.id]);
+    if (!r.rows.length) return res.status(404).json({ success: false, message: 'Video not found' });
+    res.json({ success: true });
+  } catch (e) { err500(res, 'admin delete tutorial', e); }
+};
+
+// ── Referrals ────────────────────────────────────────────────────────────────
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
+
+function newCode() {
+  const bytes = crypto.randomBytes(6);
+  return 'GV' + Array.from(bytes, b => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
+}
+
+/** The user's invite code, created on first use. */
+async function ensureReferralCode(userId) {
+  const cur = await db.query('SELECT referral_code FROM users WHERE id = $1', [userId]);
+  if (cur.rows[0]?.referral_code) return cur.rows[0].referral_code;
+  for (let i = 0; i < 6; i++) {
+    const code = newCode();
+    try {
+      const r = await db.query(
+        'UPDATE users SET referral_code = $2 WHERE id = $1 AND referral_code IS NULL RETURNING referral_code',
+        [userId, code]
+      );
+      if (r.rows.length) return r.rows[0].referral_code;
+      const again = await db.query('SELECT referral_code FROM users WHERE id = $1', [userId]);
+      if (again.rows[0]?.referral_code) return again.rows[0].referral_code;
+    } catch (e) {
+      if (e.code !== '23505') throw e; // code collision: try another
+    }
+  }
+  throw new Error('Could not create a referral code');
+}
+
+/**
+ * Links a newly registered user to the inviter whose code they entered.
+ * Returns false (and changes nothing) for an unknown code or the user's own code.
+ */
+exports.applyReferralCode = async (userId, code) => {
+  const c = String(code || '').trim().toUpperCase();
+  if (!c) return false;
+  const r = await db.query('SELECT id FROM users WHERE UPPER(referral_code) = $1', [c]);
+  const referrer = r.rows[0];
+  if (!referrer || String(referrer.id) === String(userId)) return false;
+  const u = await db.query(
+    'UPDATE users SET referred_by = $2 WHERE id = $1 AND referred_by IS NULL RETURNING id',
+    [userId, referrer.id]
+  );
+  return u.rows.length > 0;
+};
+
+/** POST /api/referrals/check {code} — is this invite code valid (sign-up form). Public. */
+exports.checkReferralCode = async (req, res) => {
+  try {
+    const c = String(req.body?.code || '').trim().toUpperCase();
+    if (!c) return res.status(400).json({ success: false, message: 'Enter an invite code' });
+    const r = await db.query('SELECT name FROM users WHERE UPPER(referral_code) = $1', [c]);
+    if (!r.rows.length) return res.status(404).json({ success: false, message: 'This invite code is not valid' });
+    const first = String(r.rows[0].name || '').trim().split(/\s+/)[0] || 'a friend';
+    res.json({ success: true, data: { code: c, invited_by: first } });
+  } catch (e) { err500(res, 'check referral code', e); }
+};
+
+/**
+ * Called inside creditOrder's transaction after a recharge is credited. Pays the inviter once
+ * (referral_rewards.referee_id is unique) when the recharge meets the admin's minimum.
+ * Returns {referrerId, reward} or null.
+ */
+exports.rewardReferrer = async (client, { refereeId, orderId, amountPaid }) => {
+  const s = await exports.getReferralSettings(client);
+  if (!s.enabled) return null;
+  const u = await client.query('SELECT referred_by FROM users WHERE id = $1', [refereeId]);
+  const referrerId = u.rows[0]?.referred_by;
+  if (!referrerId) return null;
+  const paid = Number(amountPaid) || 0;
+  if (paid < Number(s.min_recharge || 0)) return null;
+  let reward = Math.round(paid * Number(s.percent || 0)) / 100;
+  if (Number(s.max_reward) > 0) reward = Math.min(reward, Number(s.max_reward));
+  reward = Math.round(reward * 100) / 100;
+  if (reward <= 0) return null;
+
+  const ins = await client.query(
+    `INSERT INTO referral_rewards (referrer_id, referee_id, order_id, recharge_amount, percent, reward_amount)
+     VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (referee_id) DO NOTHING RETURNING id`,
+    [referrerId, refereeId, orderId, paid, s.percent, reward]
+  );
+  if (!ins.rows.length) return null; // already rewarded for this friend
+
+  await client.query('INSERT INTO wallets (user_id) VALUES ($1::uuid) ON CONFLICT (user_id) DO NOTHING', [referrerId]);
+  const w = await client.query('SELECT id, balance FROM wallets WHERE user_id = $1::uuid FOR UPDATE', [referrerId]);
+  const before = parseFloat(w.rows[0].balance || 0);
+  await client.query('UPDATE wallets SET balance = balance + $1, updated_at = NOW() WHERE user_id = $2::uuid', [reward, referrerId]);
+  await client.query(
+    `INSERT INTO wallet_transactions (wallet_id, user_id, type, amount, balance_before, balance_after, description,
+                                      reference_id, reference_type, status)
+     VALUES ($1, $2::uuid, 'bonus', $3, $4, $5, $6, $7, 'referral', 'success')`,
+    [w.rows[0].id, referrerId, reward, before, before + reward, 'Referral reward: a friend you invited recharged', String(ins.rows[0].id)]
+  );
+  return { referrerId, reward };
+};
+
+exports.notifyReferralReward = (r) => {
+  if (!r) return;
+  sendPushNotification([r.referrerId], '🎉 Referral reward!', `₹${r.reward} added to your wallet. A friend you invited just recharged.`, { type: 'referral_reward', amount: String(r.reward) })
+    .catch(() => {});
+};
+
+/** GET /api/referrals/me — invite code, link, rules and earnings. */
+exports.myReferral = async (req, res) => {
+  try {
+    const code = await ensureReferralCode(req.user.id);
+    const s = await exports.getReferralSettings();
+    const [invited, rewards] = await Promise.all([
+      db.query('SELECT COUNT(*)::int AS n FROM users WHERE referred_by = $1', [req.user.id]),
+      db.query(
+        `SELECT r.reward_amount, r.created_at, u.name
+         FROM referral_rewards r JOIN users u ON u.id = r.referee_id
+         WHERE r.referrer_id = $1 ORDER BY r.created_at DESC LIMIT 50`,
+        [req.user.id]
+      ),
+    ]);
+    const earned = rewards.rows.reduce((t, r) => t + parseFloat(r.reward_amount), 0);
+    const link = `${SITE_BASE}/register?ref=${encodeURIComponent(code)}`;
+    res.json({
+      success: true,
+      data: {
+        code,
+        link,
+        share_text: `Talk to trusted astrologers on GrahVarta! Sign up with my invite code ${code} and get started: ${link}`,
+        settings: { enabled: !!s.enabled, percent: Number(s.percent), min_recharge: Number(s.min_recharge), max_reward: Number(s.max_reward) },
+        rules: referralRules(s),
+        stats: { invited: invited.rows[0].n, rewarded: rewards.rows.length, earned: Math.round(earned * 100) / 100 },
+        rewards: rewards.rows.map(r => ({
+          friend: String(r.name || 'Friend').trim().split(/\s+/)[0],
+          amount: parseFloat(r.reward_amount),
+          created_at: r.created_at,
+        })),
+      },
+    });
+  } catch (e) { err500(res, 'my referral', e); }
+};
+
+exports.adminGetReferral = async (req, res) => {
+  try {
+    const s = await exports.getReferralSettings();
+    const [totals, top] = await Promise.all([
+      db.query(`SELECT COUNT(*)::int AS rewards, COALESCE(SUM(reward_amount), 0)::float AS paid,
+                       (SELECT COUNT(*)::int FROM users WHERE referred_by IS NOT NULL) AS referred
+                FROM referral_rewards`),
+      db.query(`SELECT u.id, u.name, u.email, u.referral_code, COUNT(r.id)::int AS rewards, COALESCE(SUM(r.reward_amount), 0)::float AS earned
+                FROM referral_rewards r JOIN users u ON u.id = r.referrer_id
+                GROUP BY u.id ORDER BY earned DESC LIMIT 20`),
+    ]);
+    res.json({ success: true, data: { settings: s, rules: referralRules(s), totals: totals.rows[0], top_referrers: top.rows } });
+  } catch (e) { err500(res, 'admin referral', e); }
+};
+
+exports.adminUpdateReferral = async (req, res) => {
+  try {
+    const b = req.body || {};
+    const cur = await exports.getReferralSettings();
+    const next = { ...cur };
+    if (b.enabled !== undefined) next.enabled = !!b.enabled;
+    if (b.percent !== undefined) {
+      const p = Number(b.percent);
+      if (!Number.isFinite(p) || p < 0 || p > 100) return res.status(400).json({ success: false, message: 'Percent must be between 0 and 100' });
+      next.percent = p;
+    }
+    if (b.min_recharge !== undefined) {
+      const m = Number(b.min_recharge);
+      if (!Number.isFinite(m) || m < 0) return res.status(400).json({ success: false, message: 'Minimum recharge must be 0 or more' });
+      next.min_recharge = m;
+    }
+    if (b.max_reward !== undefined) {
+      const m = b.max_reward === null || b.max_reward === '' ? 0 : Number(b.max_reward);
+      if (!Number.isFinite(m) || m < 0) return res.status(400).json({ success: false, message: 'Maximum reward must be 0 (no cap) or more' });
+      next.max_reward = m;
+    }
+    await db.query(
+      `INSERT INTO app_settings (key, value, updated_by, updated_at) VALUES ('referral', $1, $2, NOW())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = NOW()`,
+      [next, req.admin?.email || req.admin?.username || 'admin']
+    );
+    res.json({ success: true, data: { settings: next, rules: referralRules(next) } });
+  } catch (e) { err500(res, 'admin update referral', e); }
+};
+
+// ── Astrologer coupon codes ──────────────────────────────────────────────────
+
+const LIVE_COUPON = `c.is_active AND c.starts_at <= NOW() AND (c.expires_at IS NULL OR c.expires_at > NOW())
+                     AND (c.max_uses IS NULL OR c.used_count < c.max_uses)`;
+
+async function astrologerCode(astrologerId) {
+  const r = await db.query(
+    `SELECT c.* FROM coupons c WHERE c.astrologer_id = $1 AND ${LIVE_COUPON} ORDER BY c.created_at DESC LIMIT 1`,
+    [astrologerId]
+  );
+  return r.rows[0] ? C.publicCoupon(r.rows[0]) : null;
+}
+
+/** GET /api/astrologer-code/:astrologerId — the astrologer's live coupon code (or null). Public. */
+exports.getAstrologerCode = async (req, res) => {
+  try {
+    res.json({ success: true, data: await astrologerCode(req.params.astrologerId) });
+  } catch (e) {
+    if (e.code === '22P02') return res.json({ success: true, data: null });
+    err500(res, 'astrologer code', e);
+  }
+};
+
+/** GET /api/astrologer-code/me — the signed-in astrologer's own code. */
+exports.getMyAstrologerCode = async (req, res) => {
+  try {
+    const a = await astrologerOf(req.user.id);
+    if (!a) return res.status(403).json({ success: false, message: 'Not an astrologer' });
+    res.json({ success: true, data: await astrologerCode(a.id) });
+  } catch (e) { err500(res, 'my astrologer code', e); }
+};
+
+// ── Pinned chat card ─────────────────────────────────────────────────────────
+
+async function chatCard(userId, astrologerId) {
+  const t = await db.query(
+    `SELECT t.pinned_pooja_id, t.pinned_product, t.pinned_at,
+            p.id AS pooja_id, p.name AS pooja_name, p.slug AS pooja_slug, p.price AS pooja_price, p.image_url AS pooja_image
+     FROM chat_threads t LEFT JOIN poojas p ON p.id = t.pinned_pooja_id AND p.is_active
+     WHERE t.user_id = $1 AND t.astrologer_id = $2`,
+    [userId, astrologerId]
+  );
+  const row = t.rows[0] || {};
+  const code = await astrologerCode(astrologerId);
+  const pooja = row.pooja_id ? {
+    id: row.pooja_id, name: row.pooja_name, slug: row.pooja_slug, price: parseFloat(row.pooja_price), image: row.pooja_image,
+    link: `${SITE_BASE}/app/pooja/${row.pooja_id}`,
+  } : null;
+  const product = row.pinned_product || null;
+  return {
+    astrologer_id: astrologerId,
+    user_id: userId,
+    coupon: code ? { code: code.code, summary: code.summary, title: code.title } : null,
+    pooja,
+    product,
+    updated_at: row.pinned_at || null,
+    empty: !code && !pooja && !product,
+  };
+}
+
+/** GET /api/chat-card?astrologer_id=… (user) or ?user_id=… (astrologer) */
+exports.getChatCard = async (req, res) => {
+  try {
+    if (req.query.astrologer_id) {
+      return res.json({ success: true, data: await chatCard(req.user.id, req.query.astrologer_id) });
+    }
+    const a = await astrologerOf(req.user.id);
+    if (!a || !req.query.user_id) return res.status(400).json({ success: false, message: 'astrologer_id or user_id is required' });
+    res.json({ success: true, data: await chatCard(req.query.user_id, a.id) });
+  } catch (e) {
+    if (e.code === '22P02') return res.status(400).json({ success: false, message: 'Invalid id' });
+    err500(res, 'get chat card', e);
+  }
+};
+
+/**
+ * PUT /api/chat-card {user_id, pooja_id?, product?} — astrologer pins a pooja and/or shop product
+ * on top of the chat with that user. Pass null to clear one. Pushed live to both sides.
+ */
+exports.setChatCard = async (req, res) => {
+  try {
+    const a = await astrologerOf(req.user.id);
+    if (!a) return res.status(403).json({ success: false, message: 'Only astrologers can pin items' });
+    const b = req.body || {};
+    if (!b.user_id) return res.status(400).json({ success: false, message: 'user_id is required' });
+    const talked = await db.query(
+      'SELECT 1 FROM consultations WHERE user_id = $1 AND astrologer_id = $2 LIMIT 1',
+      [b.user_id, a.id]
+    );
+    if (!talked.rows.length) return res.status(403).json({ success: false, message: 'You can only pin items in chats with your own clients' });
+
+    const sets = [];
+    const params = [b.user_id, a.id];
+    if (Object.prototype.hasOwnProperty.call(b, 'pooja_id')) {
+      let poojaId = null;
+      if (b.pooja_id != null && b.pooja_id !== '') {
+        const p = await db.query('SELECT id FROM poojas WHERE id = $1 AND is_active', [parseInt(b.pooja_id, 10) || 0]);
+        if (!p.rows.length) return res.status(400).json({ success: false, message: 'That pooja is not available' });
+        poojaId = p.rows[0].id;
+      }
+      params.push(poojaId);
+      sets.push(`pinned_pooja_id = $${params.length}`);
+    }
+    if (Object.prototype.hasOwnProperty.call(b, 'product')) {
+      let product = null;
+      if (b.product) {
+        const slug = String(b.product.slug || '').trim();
+        if (!/^[a-z0-9-]{1,160}$/i.test(slug)) return res.status(400).json({ success: false, message: 'Choose a product from the shop' });
+        product = {
+          slug,
+          name: String(b.product.name || '').slice(0, 150),
+          image: b.product.image && /^https:\/\//.test(b.product.image) ? String(b.product.image) : null,
+          price: Number(b.product.price) || null,
+          url: `${SHOP_BASE}/p/${encodeURIComponent(slug)}`,
+        };
+      }
+      params.push(product);
+      sets.push(`pinned_product = $${params.length}`);
+    }
+    if (!sets.length) return res.status(400).json({ success: false, message: 'Nothing to pin' });
+
+    await db.query(
+      `INSERT INTO chat_threads (user_id, astrologer_id) VALUES ($1, $2) ON CONFLICT (user_id, astrologer_id) DO NOTHING`,
+      [b.user_id, a.id]
+    );
+    await db.query(
+      `UPDATE chat_threads SET ${sets.join(', ')}, pinned_at = NOW() WHERE user_id = $1 AND astrologer_id = $2`,
+      params
+    );
+    const card = await chatCard(b.user_id, a.id);
+    if (ioRef) {
+      ioRef.to(`user:${b.user_id}`).emit('chat_card_updated', card);
+      ioRef.to(`user:${req.user.id}`).emit('chat_card_updated', card);
+    }
+    res.json({ success: true, data: card });
+  } catch (e) {
+    if (e.code === '22P02') return res.status(400).json({ success: false, message: 'Invalid id' });
+    err500(res, 'set chat card', e);
+  }
+};
+
+// ── Astrologer approaches a past client ──────────────────────────────────────
+
+const APPROACHES_PER_DAY = 2;
+
+/**
+ * POST /api/approach {user_id, message, remedy_id?} — astrologer sends a note (and optionally one
+ * of their saved remedies) to a past client as a push + in-app notification.
+ */
+exports.approachUser = async (req, res) => {
+  try {
+    const a = await astrologerOf(req.user.id);
+    if (!a) return res.status(403).json({ success: false, message: 'Only astrologers can do this' });
+    const b = req.body || {};
+    const message = String(b.message || '').trim();
+    if (!b.user_id) return res.status(400).json({ success: false, message: 'user_id is required' });
+    if (message.length < 2 || message.length > 500) return res.status(400).json({ success: false, message: 'Write a message (up to 500 characters)' });
+
+    const [talked, blocked, recent] = await Promise.all([
+      db.query('SELECT 1 FROM consultations WHERE user_id = $1 AND astrologer_id = $2 LIMIT 1', [b.user_id, a.id]),
+      db.query('SELECT 1 FROM astrologer_blocked_users WHERE astrologer_id = $1 AND user_id = $2 LIMIT 1', [a.id, b.user_id]).catch(() => ({ rows: [] })),
+      db.query(`SELECT COUNT(*)::int AS n FROM astrologer_approaches WHERE astrologer_id = $1 AND user_id = $2 AND created_at > NOW() - INTERVAL '24 hours'`, [a.id, b.user_id]),
+    ]);
+    if (!talked.rows.length) return res.status(403).json({ success: false, message: 'You can only message your own clients' });
+    if (blocked.rows.length) return res.status(403).json({ success: false, message: 'You have blocked this user' });
+    if (recent.rows[0].n >= APPROACHES_PER_DAY) {
+      return res.status(429).json({ success: false, message: `You can message a client at most ${APPROACHES_PER_DAY} times a day` });
+    }
+
+    let remedy = null;
+    if (b.remedy_id) {
+      const r = await db.query('SELECT title, body FROM astrologer_remedies WHERE id = $1 AND astrologer_id = $2', [b.remedy_id, a.id]);
+      if (!r.rows.length) return res.status(400).json({ success: false, message: 'Remedy not found' });
+      remedy = r.rows[0];
+    }
+
+    const ins = await db.query(
+      `INSERT INTO astrologer_approaches (astrologer_id, user_id, message, remedy_title, remedy_body)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id, created_at`,
+      [a.id, b.user_id, message, remedy?.title || null, remedy?.body || null]
+    );
+    const body = remedy ? `${message}\n\nRemedy: ${remedy.title}\n${remedy.body}` : message;
+    await sendPushNotification([b.user_id], `Message from ${a.display_name}`, body, {
+      type: 'astrologer_message',
+      astrologer_id: String(a.id),
+      astrologer_name: a.display_name,
+      approach_id: String(ins.rows[0].id),
+    });
+    res.status(201).json({ success: true, data: { id: ins.rows[0].id, created_at: ins.rows[0].created_at } });
+  } catch (e) {
+    if (e.code === '22P02') return res.status(400).json({ success: false, message: 'Invalid id' });
+    err500(res, 'approach user', e);
+  }
+};
+
+/** GET /api/approach?user_id=… — what this astrologer already sent to the client. */
+exports.listApproaches = async (req, res) => {
+  try {
+    const a = await astrologerOf(req.user.id);
+    if (!a) return res.status(403).json({ success: false, message: 'Not an astrologer' });
+    const r = await db.query(
+      `SELECT id, message, remedy_title, created_at FROM astrologer_approaches
+       WHERE astrologer_id = $1 AND user_id = $2 ORDER BY created_at DESC LIMIT 20`,
+      [a.id, req.query.user_id]
+    );
+    res.json({ success: true, data: r.rows, per_day_limit: APPROACHES_PER_DAY });
+  } catch (e) {
+    if (e.code === '22P02') return res.json({ success: true, data: [] });
+    err500(res, 'list approaches', e);
+  }
+};
+
+// ── Pooja feedback & support ─────────────────────────────────────────────────
+
+async function ownBooking(bookingId, userId) {
+  const r = await db.query('SELECT id, status, booking_no, pooja_name FROM pooja_bookings WHERE id = $1 AND user_id = $2', [bookingId, userId]);
+  return r.rows[0] || null;
+}
+
+/** GET /api/poojas/bookings/:id/care — feedback (if any) and support thread of a booking. */
+exports.getPoojaCare = async (req, res) => {
+  try {
+    const b = await ownBooking(req.params.id, req.user.id);
+    if (!b) return res.status(404).json({ success: false, message: 'Booking not found' });
+    const [fb, sup] = await Promise.all([
+      db.query('SELECT rating, comment, created_at FROM pooja_feedback WHERE booking_id = $1', [b.id]),
+      db.query('SELECT id, message, status, admin_reply, created_at, resolved_at FROM pooja_support_requests WHERE booking_id = $1 ORDER BY created_at ASC', [b.id]),
+    ]);
+    res.json({ success: true, data: { can_give_feedback: b.status === 'completed' && !fb.rows.length, feedback: fb.rows[0] || null, support: sup.rows } });
+  } catch (e) {
+    if (e.code === '22P02') return res.status(404).json({ success: false, message: 'Booking not found' });
+    err500(res, 'pooja care', e);
+  }
+};
+
+/** POST /api/poojas/bookings/:id/feedback {rating 1-5, comment?} — only after the pooja is completed, once. */
+exports.submitPoojaFeedback = async (req, res) => {
+  try {
+    const b = await ownBooking(req.params.id, req.user.id);
+    if (!b) return res.status(404).json({ success: false, message: 'Booking not found' });
+    if (b.status !== 'completed') return res.status(400).json({ success: false, message: 'You can give feedback once the pooja is completed' });
+    const rating = parseInt(req.body?.rating, 10);
+    if (!(rating >= 1 && rating <= 5)) return res.status(400).json({ success: false, message: 'Choose a rating from 1 to 5' });
+    const comment = req.body?.comment ? String(req.body.comment).trim().slice(0, 1000) : null;
+    const r = await db.query(
+      `INSERT INTO pooja_feedback (booking_id, user_id, rating, comment) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (booking_id) DO NOTHING RETURNING rating, comment, created_at`,
+      [b.id, req.user.id, rating, comment]
+    );
+    if (!r.rows.length) return res.status(409).json({ success: false, message: 'You have already given feedback for this pooja' });
+    res.status(201).json({ success: true, data: r.rows[0] });
+  } catch (e) { err500(res, 'pooja feedback', e); }
+};
+
+/** POST /api/poojas/bookings/:id/support {message} — any time, any status. */
+exports.createPoojaSupport = async (req, res) => {
+  try {
+    const b = await ownBooking(req.params.id, req.user.id);
+    if (!b) return res.status(404).json({ success: false, message: 'Booking not found' });
+    const message = String(req.body?.message || '').trim();
+    if (message.length < 5 || message.length > 2000) return res.status(400).json({ success: false, message: 'Describe the problem (5 to 2000 characters)' });
+    const open = await db.query(`SELECT COUNT(*)::int AS n FROM pooja_support_requests WHERE booking_id = $1 AND status = 'open'`, [b.id]);
+    if (open.rows[0].n >= 3) return res.status(429).json({ success: false, message: 'You already have open requests for this booking. Our team will reply soon.' });
+    const r = await db.query(
+      'INSERT INTO pooja_support_requests (booking_id, user_id, message) VALUES ($1, $2, $3) RETURNING id, message, status, created_at',
+      [b.id, req.user.id, message]
+    );
+    res.status(201).json({ success: true, data: r.rows[0] });
+  } catch (e) { err500(res, 'pooja support', e); }
+};
+
+/** GET /admin/pooja-bookings/:id/care — feedback + support thread for the admin booking view. */
+exports.adminPoojaCare = async (req, res) => {
+  try {
+    const [fb, sup] = await Promise.all([
+      db.query('SELECT rating, comment, created_at FROM pooja_feedback WHERE booking_id = $1', [req.params.id]),
+      db.query('SELECT * FROM pooja_support_requests WHERE booking_id = $1 ORDER BY created_at ASC', [req.params.id]),
+    ]);
+    res.json({ success: true, data: { feedback: fb.rows[0] || null, support: sup.rows } });
+  } catch (e) {
+    if (e.code === '22P02') return res.status(404).json({ success: false, message: 'Booking not found' });
+    err500(res, 'admin pooja care', e);
+  }
+};
+
+/** PATCH /admin/pooja-support/:id {reply?, status?} — admin answers / resolves a request. */
+exports.adminReplyPoojaSupport = async (req, res) => {
+  try {
+    const reply = req.body?.reply != null ? String(req.body.reply).trim().slice(0, 2000) : null;
+    const status = req.body?.status === 'open' ? 'open' : 'resolved';
+    const r = await db.query(
+      `UPDATE pooja_support_requests
+         SET admin_reply = COALESCE($2, admin_reply), status = $3::varchar,
+             resolved_at = CASE WHEN $3::varchar = 'resolved' THEN NOW() ELSE NULL END, resolved_by = $4
+       WHERE id = $1 RETURNING *`,
+      [req.params.id, reply || null, status, req.admin?.email || req.admin?.username || 'admin']
+    );
+    if (!r.rows.length) return res.status(404).json({ success: false, message: 'Request not found' });
+    const s = r.rows[0];
+    if (reply) {
+      const bk = await db.query('SELECT booking_no, pooja_name FROM pooja_bookings WHERE id = $1', [s.booking_id]);
+      sendPushNotification([s.user_id], `Reply about your ${bk.rows[0]?.pooja_name || 'pooja'} booking`, reply, {
+        type: 'pooja_support', booking_id: String(s.booking_id),
+      }).catch(() => {});
+    }
+    res.json({ success: true, data: s });
+  } catch (e) { err500(res, 'admin reply pooja support', e); }
+};

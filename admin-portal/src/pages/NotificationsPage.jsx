@@ -6,12 +6,28 @@ import toast from 'react-hot-toast';
 
 const SIGNS = ['Aries','Taurus','Gemini','Cancer','Leo','Virgo','Libra','Scorpio','Sagittarius','Capricorn','Aquarius','Pisces'];
 
+const APP = 'https://grahvarta.com/app';
+const LINKS = [
+  { label: 'Coupons & Offers', url: `${APP}/coupons` },
+  { label: 'Refer & Earn', url: `${APP}/refer` },
+  { label: 'Book a pooja', url: `${APP}/poojas` },
+  { label: 'Book a session', url: `${APP}/book-session` },
+  { label: 'Free Kundli', url: `${APP}/kundli` },
+  { label: 'My horoscope', url: `${APP}/horoscope` },
+  { label: 'My reports', url: `${APP}/reports` },
+  { label: 'Wallet / recharge', url: `${APP}/wallet` },
+  { label: 'Notifications', url: `${APP}/notifications` },
+  { label: 'Store (shops.grahvarta.com)', url: 'https://shops.grahvarta.com' },
+  { label: 'Store — Gemstones', url: 'https://shops.grahvarta.com/c/gemstones' },
+];
+
 export default function NotificationsPage() {
   const [mode, setMode]     = useState('broadcast');
   const [title, setTitle]   = useState('');
   const [body, setBody]     = useState('');
   const [segment, setSegment] = useState({ subscription_plan: '', sun_sign: '' });
   const [loading, setLoading] = useState(false);
+  const [link, setLink] = useState('');
 
   const send = async () => {
     if (!title.trim() || !body.trim()) return toast.error('Title and body are required');
@@ -19,6 +35,10 @@ export default function NotificationsPage() {
     try {
       const endpoint = mode === 'broadcast' ? '/notifications/broadcast' : '/notifications/segment';
       const payload  = { title, body };
+      if (link.trim()) {
+        if (!/^(https:\/\/|grahvarta:\/\/)\S+$/i.test(link.trim())) { setLoading(false); return toast.error('Link must start with https:// or grahvarta://'); }
+        payload.link = link.trim();
+      }
       if (mode === 'segment') {
         payload.segment = {
           subscription_plan: segment.subscription_plan || undefined,
@@ -27,7 +47,7 @@ export default function NotificationsPage() {
       }
       const res = await api.post(endpoint, payload);
       toast.success(`Sent to ${res.data.sent} device(s)`);
-      setTitle(''); setBody('');
+      setTitle(''); setBody(''); setLink('');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to send');
     } finally {
@@ -60,6 +80,18 @@ export default function NotificationsPage() {
         <div>
           <label className="text-xs text-text-secondary mb-1.5 block">Message</label>
           <textarea className="input h-24 resize-none" placeholder="Notification body…" value={body} onChange={(e) => setBody(e.target.value)} />
+        </div>
+        <div>
+          <label className="text-xs text-text-secondary mb-1.5 block">Open on tap (optional)</label>
+          <select className="input mb-2" value={LINKS.some(l => l.url === link) ? link : (link ? 'custom' : '')} onChange={(e) => setLink(e.target.value === 'custom' ? 'https://' : e.target.value)}>
+            <option value="">Just open the app</option>
+            {LINKS.map(l => <option key={l.url} value={l.url}>{l.label}</option>)}
+            <option value="custom">Custom link…</option>
+          </select>
+          {link && !LINKS.some(l => l.url === link) && (
+            <input className="input" placeholder="https://grahvarta.com/app/pooja/<id> or https://shops.grahvarta.com/p/<slug>" value={link} onChange={(e) => setLink(e.target.value)} />
+          )}
+          <p className="text-xs text-text-muted mt-1">GrahVarta links open the matching screen in the app (or the website if the app isn't installed). Other https links open in the browser.</p>
         </div>
 
         {mode === 'segment' && (

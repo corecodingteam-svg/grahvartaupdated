@@ -39,6 +39,9 @@ const DeleteAccount = lazy(() => import('./pages/DeleteAccount'))
 const StoryPrivacyPolicy = lazy(() => import('./pages/StoryPrivacyPolicy'))
 const Account = lazy(() => import('./pages/Account'))
 const LiveView = lazy(() => import('./pages/LiveView'))
+const Offers = lazy(() => import('./pages/Offers'))
+const Register = lazy(() => import('./pages/Register'))
+const AppLink = lazy(() => import('./pages/AppLink'))
 
 function PageLoader() {
   return (
@@ -106,6 +109,9 @@ export default function App() {
             <Route path="/shop/*" element={<ExternalRedirect />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/account" element={<Account />} />
+            <Route path="/offers" element={<Offers />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/app/*" element={<AppLink />} />
             <Route path="/live/:sessionId" element={<LiveView />} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />

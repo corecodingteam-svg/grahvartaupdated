@@ -8,6 +8,7 @@ import '../../widgets/encrypted_image.dart';
 import '../../widgets/secure_chat_notice.dart';
 import '../../utils/block_user.dart';
 import 'consultation_transcript_screen.dart';
+import '../../widgets/client_tools.dart';
 
 class AstrologerUserThreadScreen extends StatefulWidget {
   final String userId;
@@ -161,6 +162,11 @@ class _AstrologerUserThreadScreenState extends State<AstrologerUserThreadScreen>
           ]),
         ]),
         actions: [
+          IconButton(
+            tooltip: 'Message client',
+            icon: Icon(Icons.campaign_rounded, color: context.clr.accent),
+            onPressed: _blocked ? null : () => ApproachUserSheet.show(context, userId: widget.userId, userName: widget.userName),
+          ),
           PopupMenuButton<String>(
             icon: Icon(Icons.more_vert, color: context.clr.txtPrimary),
             color: context.clr.card,
@@ -182,6 +188,7 @@ class _AstrologerUserThreadScreenState extends State<AstrologerUserThreadScreen>
       body: _isLoading
           ? _buildShimmer()
           : Column(children: [
+              if (!_blocked) AstroPinnedStrip(userId: widget.userId, userName: widget.userName),
               if (_loadingMore)
                 LinearProgressIndicator(color: context.clr.accent, backgroundColor: context.clr.surface),
               Expanded(child: _buildMessageList()),

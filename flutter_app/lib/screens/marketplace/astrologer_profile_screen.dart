@@ -31,6 +31,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
 
   List<Review> _reviews = [];
   bool _loadingReviews = true;
+  Map<String, dynamic>? _code; // astrologer's own coupon code
   int _selectedTab = 0;
 
   // Live copy — presence and chat/call/video availability update in real time
@@ -92,6 +93,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
 
     _loadReviews();
     _listenPresence();
+    ApiService.getAstrologerCode(widget.astrologer.id).then((c) { if (mounted) setState(() => _code = c); }).catchError((_) {});
 
     if (widget.startType != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _startConsultation(widget.startType!));
@@ -532,6 +534,7 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
 
   Widget _buildOverview(Astrologer a) {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (_code != null) ...[_codeCard(_code!), const SizedBox(height: 22)],
       if (a.bio != null) ...[
         _sectionHeader('About', Icons.person_outline_rounded),
         const SizedBox(height: 10),
@@ -585,6 +588,39 @@ class _AstrologerProfileScreenState extends State<AstrologerProfileScreen>
   ]);
 
   // ─── Reviews tab ───────────────────────────────────────────────────────────
+  /// "Use coupon code …" — the astrologer's own code, valid for chats/calls with them.
+  Widget _codeCard(Map<String, dynamic> c) {
+    final code = c['code'].toString();
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () {
+        Clipboard.setData(ClipboardData(text: code));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Code $code copied. Enter it when you start a chat or call.')));
+      },
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: context.clr.success.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: context.clr.success.withValues(alpha: 0.35)),
+        ),
+        child: Row(children: [
+          Icon(Icons.confirmation_number_rounded, color: context.clr.success),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Use coupon code $code', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w800, fontSize: 15)),
+              const SizedBox(height: 2),
+              Text('${c['summary'] ?? c['title'] ?? ''} on chat & calls with ${widget.astrologer.displayName.split(' ').first}',
+                  style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5)),
+            ]),
+          ),
+          Icon(Icons.copy_rounded, size: 18, color: context.clr.success),
+        ]),
+      ),
+    );
+  }
+
   Widget _buildReviews() {
     if (_loadingReviews) {
       return Padding(

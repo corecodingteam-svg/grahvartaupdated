@@ -351,7 +351,7 @@ function initSocket(io) {
         let couponBenefit = null;
         if (args.coupon_code && !prepaid) {
           try {
-            const v = await coupons.validateCoupon({ code: args.coupon_code, userId, context: 'consultation', consultationType: type });
+            const v = await coupons.validateCoupon({ code: args.coupon_code, userId, context: 'consultation', consultationType: type, astrologerId: astrologer_id });
             couponRow = v.coupon;
             couponBenefit = v.benefit;
           } catch (e) {

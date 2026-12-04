@@ -6,6 +6,7 @@ import '../../widgets/chat_pin_sheet.dart';
 import '../../widgets/encrypted_image.dart';
 import '../../widgets/secure_chat_notice.dart';
 import '../../widgets/app_shimmer.dart';
+import '../../widgets/chat_pinned_card.dart';
 
 class ThreadScreen extends StatefulWidget {
   final String astrologerId;
@@ -174,6 +175,7 @@ class _ThreadScreenState extends State<ThreadScreen> {
       body: _isLoading
           ? const ShimmerSkeleton.chat()
           : Column(children: [
+              ChatPinnedCard(astrologerId: widget.astrologerId),
               if (_loadingMore)
                 LinearProgressIndicator(color: context.clr.accent, backgroundColor: context.clr.surface),
               Expanded(child: _buildMessageList()),

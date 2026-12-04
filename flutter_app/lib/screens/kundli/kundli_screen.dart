@@ -7,30 +7,73 @@ import '../profile/edit_profile_screen.dart';
 import 'free_kundli_screen.dart';
 import 'kundli_matching_screen.dart';
 import 'compatibility_screen.dart';
+import '../../widgets/guided_tour.dart';
+import '../home/main_screen.dart';
 
-class KundliScreen extends StatelessWidget {
+class KundliScreen extends StatefulWidget {
   const KundliScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final user = context.watch<AuthProvider>().user;
+  State<KundliScreen> createState() => _KundliScreenState();
+}
 
+class _KundliScreenState extends State<KundliScreen> {
+  final _signKey = GlobalKey();
+  final _freeKey = GlobalKey();
+  final _matchKey = GlobalKey();
+  final _compatKey = GlobalKey();
+
+  List<TourStep> get _tour => [
+        TourStep(target: _signKey, title: 'Your signs', body: 'Your Lagna (ascendant), Moon sign and Nakshatra, worked out from the birth details in your profile.'),
+        TourStep(target: _freeKey, title: 'Free Kundli', body: 'Make a full birth chart for yourself or anyone: planets, houses, divisional charts, dasha, doshas and remedies.'),
+        TourStep(target: _matchKey, title: 'Kundli Matching', body: 'Match two kundlis for marriage with the Ashtakoot (36 guna) method.'),
+        TourStep(target: _compatKey, title: 'Compatibility', body: 'A quick zodiac check for love, friendship and work.'),
+      ];
+
+  // The tab is built at app start (kept alive in the tab stack); start the tour the first time it is opened.
+  void _onTab() {
+    if (mainTabNotifier.value == 4 && mounted) GuidedTour.showOnce(context, 'kundli_tab', _tour);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    mainTabNotifier.addListener(_onTab);
+    _onTab();
+  }
+
+  @override
+  void dispose() {
+    mainTabNotifier.removeListener(_onTab);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: Text('Kundli & Astrology', style: TextStyle(color: context.clr.onAppBar, fontWeight: FontWeight.bold)),
+        actions: [
+          IconButton(
+            tooltip: 'Show me around',
+            icon: Icon(Icons.help_outline_rounded, color: context.clr.onAppBar),
+            onPressed: () => GuidedTour.replay(context, _tour),
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           // Your signs from KundliPro (Lagna, Moon sign, Nakshatra), from the profile's birth details
-          const _ProfileSignCard(),
+          _ProfileSignCard(key: _signKey),
           const SizedBox(height: 20),
 
           Text('Kundli Services', style: TextStyle(color: context.clr.txtMuted, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 1)),
           const SizedBox(height: 12),
 
           _ServiceCard(
+            key: _freeKey,
             icon: '🔮',
             title: 'Free Kundli',
             subtitle: 'Get your detailed birth chart with planet positions, houses, and nakshatra',
@@ -39,6 +82,7 @@ class KundliScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _ServiceCard(
+            key: _matchKey,
             icon: '💑',
             title: 'Kundli Matching',
             subtitle: 'Match kundlis for marriage compatibility using Ashtakoot method',
@@ -47,6 +91,7 @@ class KundliScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _ServiceCard(
+            key: _compatKey,
             icon: '❤️',
             title: 'Compatibility',
             subtitle: 'Check zodiac compatibility for love, friendship and work relationships',
@@ -112,7 +157,7 @@ class _ServiceCard extends StatelessWidget {
   final Color color;
   final VoidCallback onTap;
 
-  const _ServiceCard({required this.icon, required this.title, required this.subtitle, required this.color, required this.onTap});
+  const _ServiceCard({super.key, required this.icon, required this.title, required this.subtitle, required this.color, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -145,7 +190,7 @@ class _ServiceCard extends StatelessWidget {
 /// user's profile birth details. Without a birth date and place it shows the Sun sign from the
 /// profile and asks the user to add the details.
 class _ProfileSignCard extends StatefulWidget {
-  const _ProfileSignCard();
+  const _ProfileSignCard({super.key});
 
   @override
   State<_ProfileSignCard> createState() => _ProfileSignCardState();

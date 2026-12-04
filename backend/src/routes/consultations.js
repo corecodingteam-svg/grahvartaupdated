@@ -71,20 +71,24 @@ router.post('/upload-encrypted', authenticate, (req, res, next) => {
 // reuses the existing consultations table, scoped to the caller's own id.
 router.get('/history', authenticate, async (req, res) => {
   try {
-    const { page = 1, limit = 20 } = req.query;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
     const offset = (page - 1) * limit;
+    // Optional ?type=chat|voice|video filter (chat-history tabs in the apps and website).
+    const type = ['chat', 'voice', 'video'].includes(req.query.type) ? req.query.type : null;
 
     const [result, countResult] = await Promise.all([
       db.query(
-        `SELECT c.*, a.display_name AS astrologer_name, a.avatar_url AS astrologer_avatar_url
+        `SELECT c.*, a.display_name AS astrologer_name, a.avatar_url AS astrologer_avatar_url,
+                a.avatar_url AS astrologer_avatar
          FROM consultations c
          JOIN astrologers a ON a.id = c.astrologer_id
-         WHERE c.user_id = $1
+         WHERE c.user_id = $1 AND ($4::text IS NULL OR c.type = $4)
          ORDER BY c.created_at DESC
          LIMIT $2 OFFSET $3`,
-        [req.user.id, limit, offset]
+        [req.user.id, limit, offset, type]
       ),
-      db.query(`SELECT COUNT(*) FROM consultations WHERE user_id = $1`, [req.user.id]),
+      db.query(`SELECT COUNT(*) FROM consultations WHERE user_id = $1 AND ($2::text IS NULL OR type = $2)`, [req.user.id, type]),
     ]);
 
     res.json({
