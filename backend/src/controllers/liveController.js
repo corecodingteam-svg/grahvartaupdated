@@ -55,8 +55,8 @@ function withDeepLink(data = {}) {
   let link = null;
   switch (data.type) {
     case 'scheduled_session': link = app('bookings'); break;
-    case 'pooja_booking':
-    case 'pooja_support': link = app('pooja-bookings'); break;
+    case 'pooja_booking': link = app('pooja-bookings'); break;
+    case 'pooja_support': link = data.booking_id ? app(`pooja-bookings/${id(data.booking_id)}`) : app('pooja-bookings'); break;
     case 'wallet_credit': link = app('wallet'); break;
     case 'referral_reward': link = app('refer'); break;
     case 'report_ready': link = app('reports'); break;

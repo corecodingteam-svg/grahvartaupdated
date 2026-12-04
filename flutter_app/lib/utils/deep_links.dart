@@ -138,7 +138,16 @@ class DeepLinks {
       case 'bookings':
         await push(const MyBookingsScreen());
       case 'pooja-bookings':
-        await push(const MyPoojaBookingsScreen());
+        final screen = push(const MyPoojaBookingsScreen());
+        // pooja-bookings/<id>: also open that booking's support sheet (e.g. from an admin reply)
+        if (id != null) {
+          try {
+            final list = await ApiService.myPoojaBookings();
+            final b = list.whereType<Map>().where((x) => '${x['id']}' == id).firstOrNull;
+            if (b != null && context.mounted) await PoojaCareSheet.show(context, b);
+          } catch (_) {}
+        }
+        await screen;
       case 'wallet':
         await push(const WalletScreen());
       case 'live':
@@ -161,8 +170,10 @@ class DeepLinks {
     String? id;
     switch (data['type']) {
       case 'scheduled_session': target = 'bookings';
-      case 'pooja_booking':
-      case 'pooja_support': target = 'pooja-bookings';
+      case 'pooja_booking': target = 'pooja-bookings';
+      case 'pooja_support':
+        target = 'pooja-bookings';
+        id = data['booking_id']?.toString();
       case 'wallet_credit': target = 'wallet';
       case 'referral_reward': target = 'refer';
       case 'report_ready': target = 'reports';

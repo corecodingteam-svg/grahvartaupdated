@@ -11,6 +11,7 @@ import '../../models/astrologer.dart';
 import '../../services/socket_service.dart';
 import '../consultation/call_screen.dart';
 import '../../widgets/app_shimmer.dart';
+import '../../widgets/support_contact.dart';
 
 String _d(dynamic iso, {bool withTime = false}) {
   final d = DateTime.tryParse('$iso')?.toLocal();
@@ -565,7 +566,7 @@ class _PoojaCareSheetState extends State<PoojaCareSheet> {
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.75,
+        initialChildSize: widget.feedback ? 0.55 : 0.75,
         maxChildSize: 0.95,
         builder: (_, scroll) => ListView(controller: scroll, padding: const EdgeInsets.fromLTRB(20, 12, 20, 24), children: [
           Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: context.clr.border, borderRadius: BorderRadius.circular(4)))),
@@ -576,14 +577,14 @@ class _PoojaCareSheetState extends State<PoojaCareSheet> {
           if (care == null && _error == null) const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator())),
           if (_error != null) Center(child: TextButton(onPressed: _load, child: Text('$_error\nTap to retry', textAlign: TextAlign.center))),
           if (care != null) ...[
-            // ── Feedback
-            if (fb != null) ...[
+            // ── Feedback (opened from "Give feedback" only)
+            if (widget.feedback && fb != null) ...[
               Text('Your feedback', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Row(children: [for (var i = 1; i <= 5; i++) Icon(i <= (fb['rating'] as num? ?? 0) ? Icons.star_rounded : Icons.star_outline_rounded, color: Colors.amber.shade700)]),
               if ((fb['comment'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text('${fb['comment']}', style: TextStyle(color: context.clr.txtSecondary))),
               const SizedBox(height: 20),
-            ] else if (canFeedback) ...[
+            ] else if (widget.feedback && canFeedback) ...[
               Text('How was your pooja?', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Row(children: [
@@ -607,7 +608,8 @@ class _PoojaCareSheetState extends State<PoojaCareSheet> {
               const SizedBox(height: 20),
             ],
 
-            // ── Support
+            // ── Support (opened from "Support" only)
+            if (!widget.feedback) ...[
             Row(children: [
               Icon(Icons.support_agent_rounded, color: context.clr.accent),
               const SizedBox(width: 8),
@@ -616,6 +618,9 @@ class _PoojaCareSheetState extends State<PoojaCareSheet> {
             const SizedBox(height: 4),
             Text('Questions about this booking? Our team usually replies within a few hours.', style: TextStyle(color: context.clr.txtMuted, fontSize: 12.5)),
             const SizedBox(height: 10),
+            // Email / call GrahVarta support directly
+            SupportContactCard(subject: 'Pooja booking ${widget.booking['booking_no'] ?? ''}'.trim()),
+            const SizedBox(height: 12),
             for (final r in support) _supportItem(Map<String, dynamic>.from(r as Map)),
             TextField(controller: _message, maxLines: 3, maxLength: 2000, decoration: const InputDecoration(hintText: 'Describe your question or problem')),
             Align(
@@ -637,6 +642,7 @@ class _PoojaCareSheetState extends State<PoojaCareSheet> {
                 label: const Text('Send to support'),
               ),
             ),
+            ],
           ],
         ]),
       ),

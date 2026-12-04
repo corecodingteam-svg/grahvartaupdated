@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import '../../services/shop_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_shimmer.dart';
+import '../../widgets/support_contact.dart';
 import 'cart_screen.dart';
 import 'shop_screen.dart';
 
@@ -406,8 +407,10 @@ class _ShopOrderScreenState extends State<ShopOrderScreen> {
           child: _cancelling ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Text('Cancel order'),
         ),
       const SizedBox(height: 8),
-      Text('Questions about this order? Write to support@grahvarta.com with the order number.',
-          textAlign: TextAlign.center, style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+      const SizedBox(height: 8),
+      Text('Questions about this order? Contact GrahVarta support:', style: TextStyle(color: context.clr.txtMuted, fontSize: 12.5)),
+      const SizedBox(height: 8),
+      SupportContactCard(subject: 'Store order ${o['orderNumber'] ?? ''}'.trim()),
     ]);
   }
 
