@@ -20,6 +20,7 @@ const PERMISSIONS = [
   { key: 'scheduled_sessions', label: 'Advance Sessions' },
   { key: 'poojas', label: 'Pooja' },
   { key: 'tutorials', label: 'Tutorial Videos' },
+  { key: 'onboarding', label: 'App Onboarding' },
 ];
 
 function SubadminModal({ isOpen, onClose, onSave, mode = 'create', initialData = null }) {

@@ -22,6 +22,7 @@ import CouponsPage from './pages/CouponsPage';
 import ScheduledSessionsPage from './pages/ScheduledSessionsPage';
 import PoojasPage from './pages/PoojasPage';
 import TutorialsPage from './pages/TutorialsPage';
+import OnboardingPage from './pages/OnboardingPage';
 import ReferralsPage from './pages/ReferralsPage';
 
 function ProtectedRoute({ children }) {
@@ -61,6 +62,7 @@ function AppRoutes() {
         <Route path="poojas" element={<PoojasPage />} />
         <Route path="referrals" element={<ReferralsPage />} />
         <Route path="tutorials" element={<TutorialsPage />} />
+        <Route path="onboarding" element={<OnboardingPage />} />
         <Route path="sub-admins" element={<SuperAdminRoute><SubadminsPage /></SuperAdminRoute>} />
         <Route path="audit-logs" element={<SuperAdminRoute><AuditLogsPage /></SuperAdminRoute>} />
       </Route>

@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'dart:math';
+import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../theme/app_theme.dart';
+import '../../services/api_service.dart';
 import '../auth/login_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -27,7 +30,7 @@ class _OnboardingData {
   });
 }
 
-const _pages = [
+const _defaultPages = [
   _OnboardingData(
     icon: '🔮',
     title: 'Share Your\nCosmic Wisdom',
@@ -50,6 +53,56 @@ const _pages = [
     pills: ['Earn Per Minute', 'Go Live', 'Track Earnings'],
   ),
 ];
+
+/// Slides on screen: the admin-managed ones (Admin → App Onboarding) when loaded,
+/// else the last copy cached on this phone, else the built-in [_defaultPages].
+List<_OnboardingData> _pages = _defaultPages;
+
+const _slidesCacheKey = 'onboarding_slides_v1';
+
+List<_OnboardingData>? _parseSlides(dynamic list) {
+  if (list is! List || list.isEmpty) return null;
+  final out = <_OnboardingData>[];
+  for (var i = 0; i < list.length; i++) {
+    final m = list[i];
+    if (m is! Map) continue;
+    final title = (m['title'] ?? '').toString().trim();
+    if (title.isEmpty) continue;
+    final icon = (m['icon'] ?? '').toString().trim();
+    out.add(_OnboardingData(
+      icon: icon.isEmpty ? '✨' : icon,
+      title: title,
+      subtitle: (m['subtitle'] ?? '').toString(),
+      // The floating background symbols are decoration: reuse the built-in sets in turn.
+      symbols: _defaultPages[out.length % _defaultPages.length].symbols,
+      pills: [for (final p in (m['pills'] is List ? m['pills'] as List : const [])) p.toString()],
+    ));
+  }
+  return out.isEmpty ? null : out;
+}
+
+/// Loads the welcome slides (call while the splash screen is showing). Uses the cached copy
+/// right away, then refreshes it from the server; never throws, never waits more than ~3 s.
+Future<void> loadOnboardingSlides() async {
+  final prefs = await SharedPreferences.getInstance();
+  try {
+    final cached = _parseSlides(jsonDecode(prefs.getString(_slidesCacheKey) ?? 'null'));
+    if (cached != null) _pages = cached;
+  } catch (_) {}
+  try {
+    final r = await http
+        .get(Uri.parse('${ApiService.baseUrl}/onboarding?app=astrologer'))
+        .timeout(const Duration(seconds: 3));
+    if (r.statusCode != 200) return;
+    final data = (jsonDecode(r.body) as Map)['data'];
+    final fresh = _parseSlides(data);
+    if (fresh == null) return;
+    _pages = fresh;
+    await prefs.setString(_slidesCacheKey, jsonEncode(data));
+  } catch (_) {
+    // Offline or slow: keep the cached / built-in slides.
+  }
+}
 
 // Every page reserves the same space for each block, so the icon, title and
 // pills sit at identical positions on every page no matter how many lines the

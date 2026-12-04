@@ -85,6 +85,8 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
     Widget? dest;
     if (!onboardingDone) {
+      await loadOnboardingSlides(); // admin-managed slides, fetched during the splash
+      if (!mounted) return;
       dest = const OnboardingScreen();
     } else {
       if (!mounted) return;

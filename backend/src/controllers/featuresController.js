@@ -196,6 +196,112 @@ exports.adminDeleteTutorial = async (req, res) => {
   } catch (e) { err500(res, 'admin delete tutorial', e); }
 };
 
+// ── App onboarding (welcome) slides ──────────────────────────────────────────
+
+const ONBOARDING_APPS = ['user', 'astrologer'];
+const MAX_SLIDES = 6;
+const publicSlide = (s) => ({ id: s.id, icon: s.icon, title: s.title, subtitle: s.subtitle, pills: s.pills || [], sort_order: s.sort_order });
+
+/** GET /api/onboarding?app=user|astrologer — active slides in order (public; the apps cache them). */
+exports.listOnboarding = async (req, res) => {
+  try {
+    const app = ONBOARDING_APPS.includes(req.query.app) ? req.query.app : 'user';
+    const r = await db.query('SELECT * FROM onboarding_slides WHERE app = $1 AND is_active ORDER BY sort_order ASC, id ASC', [app]);
+    res.json({ success: true, data: r.rows.map(publicSlide) });
+  } catch (e) { err500(res, 'list onboarding', e); }
+};
+
+function parseSlide(b, partial) {
+  const v = {};
+  const has = k => Object.prototype.hasOwnProperty.call(b, k);
+  if (!partial || has('app')) {
+    if (!ONBOARDING_APPS.includes(b.app)) return [null, 'Choose the app'];
+    v.app = b.app;
+  }
+  if (!partial || has('title')) {
+    v.title = String(b.title || '').replace(/\r/g, '').trim();
+    if (!v.title || v.title.length > 80) return [null, 'Enter a title (up to 80 characters)'];
+    if (v.title.split('\n').length > 2) return [null, 'The title can have at most 2 lines'];
+  }
+  if (!partial || has('subtitle')) {
+    v.subtitle = String(b.subtitle || '').replace(/\s+/g, ' ').trim();
+    if (v.subtitle.length > 300) return [null, 'Keep the description under 300 characters'];
+  }
+  if (has('icon')) {
+    v.icon = String(b.icon || '').trim() || '✨';
+    if ([...v.icon].length > 4) return [null, 'Use a single emoji as the icon'];
+  }
+  if (has('pills')) {
+    const list = Array.isArray(b.pills) ? b.pills : String(b.pills || '').split(',');
+    v.pills = list.map(p => String(p).trim()).filter(Boolean);
+    if (v.pills.length > 4) return [null, 'Up to 4 tags'];
+    if (v.pills.some(p => p.length > 24)) return [null, 'Keep each tag under 24 characters'];
+  }
+  if (has('sort_order')) v.sort_order = parseInt(b.sort_order, 10) || 0;
+  if (has('is_active')) v.is_active = !!b.is_active;
+  return [v, null];
+}
+
+/** True if hiding/removing slide `id` would leave its app with no visible slide. */
+async function lastVisibleSlide(id) {
+  const cur = await db.query('SELECT app FROM onboarding_slides WHERE id = $1', [id]);
+  if (!cur.rows.length) return null;
+  const left = await db.query('SELECT COUNT(*)::int AS n FROM onboarding_slides WHERE app = $1 AND is_active AND id <> $2', [cur.rows[0].app, id]);
+  return left.rows[0].n === 0;
+}
+
+exports.adminListOnboarding = async (req, res) => {
+  try {
+    const r = await db.query('SELECT * FROM onboarding_slides ORDER BY app, sort_order ASC, id ASC');
+    res.json({ success: true, data: r.rows });
+  } catch (e) { err500(res, 'admin list onboarding', e); }
+};
+
+exports.adminCreateOnboarding = async (req, res) => {
+  try {
+    const [v, error] = parseSlide(req.body || {}, false);
+    if (error) return res.status(400).json({ success: false, message: error });
+    const n = await db.query('SELECT COUNT(*)::int AS n FROM onboarding_slides WHERE app = $1', [v.app]);
+    if (n.rows[0].n >= MAX_SLIDES) return res.status(400).json({ success: false, message: `An app can have at most ${MAX_SLIDES} slides` });
+    const cols = Object.keys(v);
+    const r = await db.query(
+      `INSERT INTO onboarding_slides (${cols.join(', ')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(', ')}) RETURNING *`,
+      cols.map(k => v[k])
+    );
+    res.status(201).json({ success: true, data: r.rows[0] });
+  } catch (e) { err500(res, 'admin create onboarding', e); }
+};
+
+exports.adminUpdateOnboarding = async (req, res) => {
+  try {
+    const [v, error] = parseSlide(req.body || {}, true);
+    if (error) return res.status(400).json({ success: false, message: error });
+    delete v.app; // a slide stays with its app
+    const cols = Object.keys(v);
+    if (!cols.length) return res.status(400).json({ success: false, message: 'Nothing to update' });
+    if (v.is_active === false && await lastVisibleSlide(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Keep at least one slide visible' });
+    }
+    const r = await db.query(
+      `UPDATE onboarding_slides SET ${cols.map((k, i) => `${k} = $${i + 1}`).join(', ')}, updated_at = NOW()
+       WHERE id = $${cols.length + 1} RETURNING *`,
+      [...cols.map(k => v[k]), req.params.id]
+    );
+    if (!r.rows.length) return res.status(404).json({ success: false, message: 'Slide not found' });
+    res.json({ success: true, data: r.rows[0] });
+  } catch (e) { err500(res, 'admin update onboarding', e); }
+};
+
+exports.adminDeleteOnboarding = async (req, res) => {
+  try {
+    const last = await lastVisibleSlide(req.params.id);
+    if (last === null) return res.status(404).json({ success: false, message: 'Slide not found' });
+    if (last) return res.status(400).json({ success: false, message: 'Keep at least one slide visible' });
+    await db.query('DELETE FROM onboarding_slides WHERE id = $1', [req.params.id]);
+    res.json({ success: true });
+  } catch (e) { err500(res, 'admin delete onboarding', e); }
+};
+
 // ── Referrals ────────────────────────────────────────────────────────────────
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I

@@ -50,6 +50,7 @@ const SECTION_PERMISSIONS = [
   ['/pooja-bookings', 'poojas'],
   ['/pooja-support', 'poojas'],
   ['/tutorials', 'tutorials'],
+  ['/onboarding', 'onboarding'],
   ['/referrals', 'coupons'],
 ];
 router.use((req, res, next) => {
@@ -195,6 +196,10 @@ router.get('/tutorials', features.adminListTutorials);
 router.post('/tutorials', features.adminCreateTutorial);
 router.put('/tutorials/:id', features.adminUpdateTutorial);
 router.delete('/tutorials/:id', features.adminDeleteTutorial);
+router.get('/onboarding', features.adminListOnboarding);
+router.post('/onboarding', features.adminCreateOnboarding);
+router.put('/onboarding/:id', features.adminUpdateOnboarding);
+router.delete('/onboarding/:id', features.adminDeleteOnboarding);
 router.get('/referrals', features.adminGetReferral);
 router.put('/referrals', features.adminUpdateReferral);
 router.patch('/pooja-bookings/:id', pooja.adminUpdateBooking);

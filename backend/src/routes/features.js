@@ -5,6 +5,7 @@ const ctrl = require('../controllers/featuresController');
 // Store (shops.grahvarta.com) and tutorials: public
 router.get('/store/products', ctrl.storeProducts);
 router.get('/tutorials', ctrl.listTutorials);
+router.get('/onboarding', ctrl.listOnboarding);
 
 // Referrals
 router.get('/referrals/me', authenticate, ctrl.myReferral);
