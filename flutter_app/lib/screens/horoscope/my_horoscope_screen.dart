@@ -4,9 +4,11 @@ import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_shimmer.dart';
 
-/// The signed-in user's horoscope (Moon sign when birth details are saved): daily, weekly, monthly.
+/// Daily, weekly and monthly horoscope. Without [sign]: the signed-in user's own
+/// (Moon sign when birth details are saved). With [sign] (e.g. 'Leo'): that sign's.
 class MyHoroscopeScreen extends StatelessWidget {
-  const MyHoroscopeScreen({super.key});
+  final String? sign;
+  const MyHoroscopeScreen({super.key, this.sign});
 
   @override
   Widget build(BuildContext context) {
@@ -14,7 +16,7 @@ class MyHoroscopeScreen extends StatelessWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('My Horoscope'),
+          title: Text(sign == null ? 'My Horoscope' : '$sign Horoscope'),
           bottom: TabBar(
             labelColor: context.clr.accent,
             unselectedLabelColor: context.clr.txtMuted,
@@ -22,10 +24,10 @@ class MyHoroscopeScreen extends StatelessWidget {
             tabs: const [Tab(text: 'Today'), Tab(text: 'This week'), Tab(text: 'This month')],
           ),
         ),
-        body: const TabBarView(children: [
-          _HoroscopePeriod(period: 'daily'),
-          _HoroscopePeriod(period: 'weekly'),
-          _HoroscopePeriod(period: 'monthly'),
+        body: TabBarView(children: [
+          _HoroscopePeriod(period: 'daily', sign: sign),
+          _HoroscopePeriod(period: 'weekly', sign: sign),
+          _HoroscopePeriod(period: 'monthly', sign: sign),
         ]),
       ),
     );
@@ -34,14 +36,19 @@ class MyHoroscopeScreen extends StatelessWidget {
 
 class _HoroscopePeriod extends StatefulWidget {
   final String period;
-  const _HoroscopePeriod({required this.period});
+  final String? sign;
+  const _HoroscopePeriod({required this.period, this.sign});
 
   @override
   State<_HoroscopePeriod> createState() => _HoroscopePeriodState();
 }
 
 class _HoroscopePeriodState extends State<_HoroscopePeriod> with AutomaticKeepAliveClientMixin {
-  late Future<Horoscope> _future = ApiService.getMyHoroscope(period: widget.period);
+  late Future<Horoscope> _future = _load();
+
+  Future<Horoscope> _load() => widget.sign == null
+      ? ApiService.getMyHoroscope(period: widget.period)
+      : ApiService.getHoroscope(widget.sign!, widget.period);
 
   @override
   bool get wantKeepAlive => true;
@@ -60,10 +67,10 @@ class _HoroscopePeriodState extends State<_HoroscopePeriod> with AutomaticKeepAl
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Icon(Icons.cloud_off_rounded, color: context.clr.txtMuted, size: 44),
                 const SizedBox(height: 12),
-                Text('Could not load your horoscope', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600)),
+                Text(widget.sign == null ? 'Could not load your horoscope' : 'Could not load the horoscope', style: TextStyle(color: context.clr.txtPrimary, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 16),
                 ElevatedButton(
-                  onPressed: () => setState(() => _future = ApiService.getMyHoroscope(period: widget.period)),
+                  onPressed: () => setState(() => _future = _load()),
                   child: const Text('Retry'),
                 ),
               ]),
@@ -84,7 +91,7 @@ class _HoroscopePeriodState extends State<_HoroscopePeriod> with AutomaticKeepAl
             );
         return RefreshIndicator(
           onRefresh: () async {
-            setState(() => _future = ApiService.getMyHoroscope(period: widget.period));
+            setState(() => _future = _load());
             await _future.catchError((_) => h);
           },
           child: ListView(padding: const EdgeInsets.all(20), children: [
@@ -94,7 +101,7 @@ class _HoroscopePeriodState extends State<_HoroscopePeriod> with AutomaticKeepAl
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(h.zodiacSign.isEmpty ? 'Your horoscope' : h.zodiacSign, style: TextStyle(color: context.clr.txtPrimary, fontSize: 20, fontWeight: FontWeight.w700)),
-                  Text(h.signBasis == 'moon' ? 'Moon sign (Rashi) · Vedic' : 'Sun sign', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                  Text(h.signBasis == 'moon' ? 'Moon sign (Rashi) · Vedic' : h.signBasis == 'sign' ? 'Rashi · Vedic' : 'Sun sign', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
                 ]),
               ),
               if (h.overallScore != null)

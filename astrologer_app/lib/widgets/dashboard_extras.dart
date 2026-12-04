@@ -31,6 +31,11 @@ class AstroTutorialsCardState extends State<AstroTutorialsCard> {
   @override
   Widget build(BuildContext context) {
     if (_videos.isEmpty) return const SizedBox.shrink();
+    // Card = 16:9 thumbnail (200 wide) + gap + up to two title lines, sized
+    // from the real font scale so large system text doesn't overflow.
+    const cardWidth = 200.0, titleSize = 12.5, titleHeight = 1.25;
+    final titleLine = MediaQuery.textScalerOf(context).scale(titleSize) * titleHeight;
+    final rowHeight = cardWidth * 9 / 16 + 6 + titleLine * 2 + 4;
     return Container(
       margin: const EdgeInsets.only(top: 20),
       padding: const EdgeInsets.fromLTRB(16, 14, 4, 14),
@@ -39,7 +44,7 @@ class AstroTutorialsCardState extends State<AstroTutorialsCard> {
         Text('Tutorials', style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w700)),
         const SizedBox(height: 10),
         SizedBox(
-          height: 150,
+          height: rowHeight,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: _videos.length,
@@ -50,7 +55,7 @@ class AstroTutorialsCardState extends State<AstroTutorialsCard> {
               return GestureDetector(
                 onTap: () => launchUrl(Uri.parse(v['video_url'].toString()), mode: LaunchMode.externalApplication),
                 child: SizedBox(
-                  width: 200,
+                  width: cardWidth,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),
@@ -69,7 +74,7 @@ class AstroTutorialsCardState extends State<AstroTutorialsCard> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(v['title'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtPrimary, fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    Text(v['title'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: context.clr.txtPrimary, fontSize: titleSize, fontWeight: FontWeight.w600, height: titleHeight)),
                   ]),
                 ),
               );
@@ -94,11 +99,12 @@ class SecureNoteCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: context.clr.success.withValues(alpha: 0.3)),
         ),
-        child: Row(children: [
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(Icons.lock_rounded, color: context.clr.success, size: 22),
           const SizedBox(width: 12),
-          Expanded(
+          Flexible(
             child: Text('Message conversations are end-to-end encrypted, with secure data support.',
+                textAlign: TextAlign.center,
                 style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w500)),
           ),
         ]),

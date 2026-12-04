@@ -266,13 +266,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
         const SizedBox(width: 12),
-        // One line: greeting + first name, shrunk slightly if a long name still doesn't fit
+        // One line: "Hi, <first name>", shrunk slightly if a long name still doesn't fit
         Expanded(
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              '${user?.greeting ?? 'Hi'}, ${(user?.name ?? '').trim().split(RegExp(r'\s+')).first}',
+              'Hi, ${(user?.name ?? '').trim().split(RegExp(r'\s+')).first}',
               maxLines: 1,
               style: TextStyle(
                   fontSize: 18,

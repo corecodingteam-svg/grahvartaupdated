@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -85,7 +86,16 @@ class _TourOverlayState extends State<_TourOverlay> {
     final step = widget.steps[_i];
     final size = MediaQuery.sizeOf(context);
     final hole = _rectOf(step.target) ?? Rect.fromCenter(center: size.center(Offset.zero), width: 0, height: 0);
-    final below = hole.center.dy < size.height * 0.55; // put the tip below the target when it's in the top half
+    // Keep the tip inside the safe area: never under the status bar / notch or the home indicator
+    final pad = MediaQuery.paddingOf(context);
+    final safeTop = pad.top + 8, safeBottom = pad.bottom + 8;
+    const tipHeight = 220.0;
+    final roomAbove = hole.top - 16 - safeTop;
+    final roomBelow = size.height - safeBottom - hole.bottom - 16;
+    // Prefer below the target when it's in the top half, above otherwise; switch sides when there isn't room
+    final below = hole.center.dy < size.height * 0.55 ? (roomBelow >= tipHeight || roomBelow >= roomAbove) : !(roomAbove >= tipHeight || roomAbove >= roomBelow);
+    final maxTop = math.max(safeTop, size.height - safeBottom - tipHeight);
+    final maxBottom = math.max(safeBottom, size.height - safeTop - tipHeight);
     final last = _i == widget.steps.length - 1;
 
     return Material(
@@ -115,33 +125,38 @@ class _TourOverlayState extends State<_TourOverlay> {
         Positioned(
           left: 20,
           right: 20,
-          top: below ? (hole.bottom + 16).clamp(0, size.height - 220) : null,
-          bottom: below ? null : (size.height - hole.top + 16).clamp(0, size.height - 220),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(18, 16, 10, 8),
-            decoration: BoxDecoration(
-              color: context.clr.card,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 18)],
-            ),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(child: Text(step.title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w800))),
-                Text('${_i + 1}/${widget.steps.length}', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
-                const SizedBox(width: 8),
-              ]),
-              const SizedBox(height: 6),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text(step.body, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13.5, height: 1.45)),
+          top: below ? (hole.bottom + 16).clamp(safeTop, maxTop).toDouble() : null,
+          bottom: below ? null : (size.height - hole.top + 16).clamp(safeBottom, maxBottom).toDouble(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: size.height - safeTop - safeBottom),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(18, 16, 10, 8),
+              decoration: BoxDecoration(
+                color: context.clr.card,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 18)],
               ),
-              Row(children: [
-                TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('Skip', style: TextStyle(color: context.clr.txtMuted))),
-                const Spacer(),
-                if (_i > 0) TextButton(onPressed: () => _go(_i - 1), child: const Text('Back')),
-                FilledButton(onPressed: () => _go(_i + 1), child: Text(last ? 'Got it' : 'Next')),
-              ]),
-            ]),
+              child: SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text(step.title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w800))),
+                    Text('${_i + 1}/${widget.steps.length}', style: TextStyle(color: context.clr.txtMuted, fontSize: 12)),
+                    const SizedBox(width: 8),
+                  ]),
+                  const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text(step.body, style: TextStyle(color: context.clr.txtSecondary, fontSize: 13.5, height: 1.45)),
+                  ),
+                  Row(children: [
+                    TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('Skip', style: TextStyle(color: context.clr.txtMuted))),
+                    const Spacer(),
+                    if (_i > 0) TextButton(onPressed: () => _go(_i - 1), child: const Text('Back')),
+                    FilledButton(onPressed: () => _go(_i + 1), child: Text(last ? 'Got it' : 'Next')),
+                  ]),
+                ]),
+              ),
+            ),
           ),
         ),
       ]),

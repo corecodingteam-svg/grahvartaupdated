@@ -4,6 +4,7 @@ const ctrl = require('../controllers/featuresController');
 
 // Store (shops.grahvarta.com) and tutorials: public
 router.get('/store/products', ctrl.storeProducts);
+router.post('/store/session', authenticate, ctrl.storeSession); // shop single sign-on
 router.get('/tutorials', ctrl.listTutorials);
 router.get('/onboarding', ctrl.listOnboarding);
 

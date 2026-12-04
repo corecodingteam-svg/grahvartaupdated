@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import '../models/user.dart';
 import '../services/api_service.dart';
+import '../services/shop_service.dart';
 import '../services/chat_crypto.dart';
 import '../services/analytics_service.dart';
 
@@ -188,7 +189,8 @@ class AuthProvider extends ChangeNotifier {
     AnalyticsService.instance.log('logout');
     AnalyticsService.instance.clearUser();
     await ApiService.clearToken();
-      await ChatCrypto.instance.clear();
+    await ChatCrypto.instance.clear();
+    ShopService.reset(); // the shop session belongs to this user
     _user = null;
     notifyListeners();
   }

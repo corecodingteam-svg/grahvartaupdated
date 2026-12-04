@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
+import '../screens/shop/cart_screen.dart';
+import '../screens/shop/orders_screen.dart';
+import '../screens/shop/shop_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/api_service.dart';
@@ -24,7 +27,8 @@ import '../screens/notifications/notifications_screen.dart';
 ///
 /// Targets: pooja/ID-or-slug, poojas, astrologer/ID, chat/ASTROLOGER_ID, coupons, refer,
 /// kundli, horoscope, reports, book-session, bookings, pooja-bookings, wallet, live, notifications, home.
-/// Shop links (shops.grahvarta.com) and anything else open in the browser.
+/// Store links (shops.grahvarta.com: products, categories, cart, orders) open the in-app store;
+/// anything else opens in the browser.
 class DeepLinks {
   DeepLinks._();
 
@@ -70,6 +74,11 @@ class DeepLinks {
     if (uri == null) return;
     final seg = _appSegments(uri);
     if (seg == null) {
+      final shop = _shopScreenFor(uri);
+      if (shop != null) {
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => shop));
+        return;
+      }
       await launchUrl(uri, mode: LaunchMode.externalApplication);
       return;
     }
@@ -164,6 +173,30 @@ class DeepLinks {
         id = data['astrologer_id']?.toString();
     }
     if (target != null) await open(context, DeepLinks.link(target, id));
+  }
+
+  /// Store links (shops.grahvarta.com) that have an in-app screen; null for the rest
+  /// (seller/admin pages, policies…), which still open in the browser.
+  static Widget? _shopScreenFor(Uri u) {
+    if (u.host.replaceFirst('www.', '') != shopHost) return null;
+    final seg = u.pathSegments.where((s) => s.isNotEmpty).toList();
+    if (seg.isEmpty || seg.first == 'products') return const ShopScreen();
+    switch (seg.first) {
+      case 'p':
+        return seg.length > 1 ? ShopProductScreen(slug: seg[1]) : const ShopScreen();
+      case 'c':
+        return ShopScreen(categorySlug: seg.length > 1 ? seg[1] : null);
+      case 'cart':
+        return const CartScreen();
+      case 'checkout':
+        return const CheckoutScreen();
+      case 'account':
+        if (seg.length > 2 && seg[1] == 'orders') return ShopOrderScreen(orderId: seg[2]);
+        if (seg.length > 1 && seg[1] == 'orders') return const ShopOrdersScreen();
+        return null;
+      default:
+        return null;
+    }
   }
 
   static void _toast(BuildContext context, String msg) =>

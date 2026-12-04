@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../screens/shop/shop_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/astrologer.dart';
@@ -12,7 +13,6 @@ import '../screens/pooja/pooja_screens.dart';
 import '../screens/consultation/chat_history_screen.dart';
 import '../screens/consultation/thread_screen.dart';
 
-const _shopUrl = 'https://shops.grahvarta.com';
 
 Future<void> _openExternal(String url) => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
 
@@ -56,36 +56,43 @@ class HomeQuickIcons extends StatelessWidget {
     void push(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
     final items = <(IconData, String, Color, VoidCallback)>[
       (Icons.auto_awesome_rounded, 'Kundli', context.clr.accent, () => mainTabNotifier.value = 4),
-      (Icons.wb_sunny_rounded, 'My\nHoroscope', const Color(0xFFF2A93B), () => push(const MyHoroscopeScreen())),
-      (Icons.article_rounded, 'My\nReports', context.clr.video, () => push(const UnlockedReportsScreen())),
-      (Icons.event_available_rounded, 'Book\nSession', context.clr.success, () => push(const BookSessionScreen())),
-      (Icons.local_florist_rounded, 'Book\nPooja', context.clr.mystic, () => push(const PoojaListScreen())),
-      (Icons.diamond_rounded, 'Gemstones', const Color(0xFF2BA6A6), () => _openExternal('$_shopUrl/c/gemstones')),
+      (Icons.wb_sunny_rounded, 'My Horoscope', const Color(0xFFF2A93B), () => push(const MyHoroscopeScreen())),
+      (Icons.article_rounded, 'My Reports', context.clr.video, () => push(const UnlockedReportsScreen())),
+      (Icons.event_available_rounded, 'Book Session', context.clr.success, () => push(const BookSessionScreen())),
+      (Icons.local_florist_rounded, 'Book Pooja', context.clr.mystic, () => push(const PoojaListScreen())),
+      (Icons.diamond_rounded, 'Gemstones', const Color(0xFF2BA6A6), () => push(const ShopScreen(categorySlug: 'gemstones'))),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
         decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(20), border: Border.all(color: context.clr.border)),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          for (final it in items)
-            Expanded(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: it.$4,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Column(children: [
-                    CircleAvatar(radius: 21, backgroundColor: it.$3.withValues(alpha: 0.14), child: Icon(it.$1, color: it.$3, size: 21)),
-                    const SizedBox(height: 7),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(it.$2, textAlign: TextAlign.center, maxLines: 2,
-                          style: TextStyle(color: context.clr.txtPrimary, fontSize: 11, fontWeight: FontWeight.w600, height: 1.2)),
+        // Two rows of three
+        child: Column(children: [
+          for (var r = 0; r < items.length; r += 3)
+            Padding(
+              padding: EdgeInsets.only(top: r == 0 ? 0 : 10),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                for (final it in items.skip(r).take(3))
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: it.$4,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(children: [
+                          CircleAvatar(radius: 24, backgroundColor: it.$3.withValues(alpha: 0.14), child: Icon(it.$1, color: it.$3, size: 24)),
+                          const SizedBox(height: 7),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(it.$2, textAlign: TextAlign.center, maxLines: 1,
+                                style: TextStyle(color: context.clr.txtPrimary, fontSize: 12, fontWeight: FontWeight.w600, height: 1.2)),
+                          ),
+                        ]),
+                      ),
                     ),
-                  ]),
-                ),
-              ),
+                  ),
+              ]),
             ),
         ]),
       ),
@@ -226,7 +233,7 @@ class HomeStoreCardState extends State<HomeStoreCard> {
     return HomeSectionCard(
       title: 'GrahVarta Store',
       actionLabel: 'Visit store',
-      onAction: () => _openExternal(_shopUrl),
+      onAction: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopScreen())),
       padding: const EdgeInsets.fromLTRB(16, 14, 4, 14),
       child: SizedBox(
         height: 196,
@@ -241,7 +248,9 @@ class HomeStoreCardState extends State<HomeStoreCard> {
                   final price = (p['price'] as num?) ?? 0;
                   final mrp = p['compare_at_price'] as num?;
                   return GestureDetector(
-                    onTap: () => _openExternal(p['url'].toString()),
+                    onTap: () => p['slug'] != null
+                        ? Navigator.push(context, MaterialPageRoute(builder: (_) => ShopProductScreen(slug: p['slug'].toString())))
+                        : _openExternal(p['url'].toString()),
                     child: Container(
                       width: 132,
                       decoration: BoxDecoration(color: context.clr.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: context.clr.border)),
@@ -308,11 +317,16 @@ class HomeTutorialsCardState extends State<HomeTutorialsCard> {
   @override
   Widget build(BuildContext context) {
     if (_videos.isEmpty) return const SizedBox.shrink();
+    // Card = 16:9 thumbnail (200 wide) + gap + up to two title lines, sized
+    // from the real font scale so large system text doesn't overflow.
+    const cardWidth = 200.0, titleSize = 12.5, titleHeight = 1.25;
+    final titleLine = MediaQuery.textScalerOf(context).scale(titleSize) * titleHeight;
+    final rowHeight = cardWidth * 9 / 16 + 6 + titleLine * 2 + 4;
     return HomeSectionCard(
       title: 'How to use GrahVarta',
       padding: const EdgeInsets.fromLTRB(16, 14, 4, 14),
       child: SizedBox(
-        height: 150,
+        height: rowHeight,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: _videos.length,
@@ -323,7 +337,7 @@ class HomeTutorialsCardState extends State<HomeTutorialsCard> {
             return GestureDetector(
               onTap: () => _openExternal(v['video_url'].toString()),
               child: SizedBox(
-                width: 200,
+                width: cardWidth,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
@@ -346,7 +360,7 @@ class HomeTutorialsCardState extends State<HomeTutorialsCard> {
                   ),
                   const SizedBox(height: 6),
                   Text(v['title'].toString(), maxLines: 2, overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: context.clr.txtPrimary, fontSize: 12.5, fontWeight: FontWeight.w600, height: 1.25)),
+                      style: TextStyle(color: context.clr.txtPrimary, fontSize: titleSize, fontWeight: FontWeight.w600, height: titleHeight)),
                 ]),
               ),
             );
@@ -373,11 +387,12 @@ class HomeSecureNote extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: context.clr.success.withValues(alpha: 0.3)),
         ),
-        child: Row(children: [
+        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(Icons.lock_rounded, color: context.clr.success, size: 22),
           const SizedBox(width: 12),
-          Expanded(
+          Flexible(
             child: Text('Message conversations are end-to-end encrypted, with secure data support.',
+                textAlign: TextAlign.center,
                 style: TextStyle(color: context.clr.txtSecondary, fontSize: 12.5, height: 1.4, fontWeight: FontWeight.w500)),
           ),
         ]),

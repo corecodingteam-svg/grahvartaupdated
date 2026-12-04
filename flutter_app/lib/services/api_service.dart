@@ -140,7 +140,7 @@ class ApiService {
   }
 
   static Future<Horoscope> getHoroscope(String sign, String period) async {
-    final r = await http.get(Uri.parse('$baseUrl/horoscope/$sign/$period'), headers: await _headers(auth: true));
+    final r = await http.get(Uri.parse('$baseUrl/horoscope/${sign.toLowerCase()}/$period'), headers: await _headers());
     return Horoscope.fromJson((await _handle(r))['data']);
   }
 
@@ -647,6 +647,13 @@ class ApiService {
 
   // ── Store, tutorials, referrals, astrologer codes, chat card, pooja care ──
   /// Products from shops.grahvarta.com (cached by our API).
+  /// Signs the user into the shop (single sign-on): returns the shop session
+  /// (access_token, refresh_token, expires_in, customer, api_base).
+  static Future<Map<String, dynamic>> createShopSession() async {
+    final r = await http.post(Uri.parse('$baseUrl/store/session'), headers: await _headers(auth: true));
+    return Map<String, dynamic>.from((await _handle(r))['data'] as Map);
+  }
+
   static Future<List<dynamic>> getStoreProducts({int limit = 10}) async {
     final r = await http.get(Uri.parse('$baseUrl/store/products?limit=$limit'), headers: await _headers());
     return (await _handle(r))['data'] as List? ?? [];

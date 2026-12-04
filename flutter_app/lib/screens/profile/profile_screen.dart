@@ -1,6 +1,7 @@
 import '../booking/my_bookings_screen.dart';
 import '../pooja/pooja_screens.dart';
 import '../offers/coupons_screen.dart';
+import '../shop/orders_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -127,6 +128,8 @@ class ProfileScreen extends StatelessWidget {
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ChatHistoryScreen()))),
               _buildTile(context, Icons.event_available_rounded, 'My bookings', 'Advance sessions and pooja bookings', accentColor, accentColor,
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyBookingsScreen()))),
+              _buildTile(context, Icons.shopping_bag_outlined, 'My orders', 'Gemstones and store orders', accentColor, accentColor,
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShopOrdersScreen()))),
               _buildTile(context, Icons.local_offer_outlined, 'My coupons', 'Offers you can use', accentColor, accentColor,
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CouponsScreen()))),
               _buildTile(context, Icons.privacy_tip_outlined, s.privacy, '', textMuted, accentColor,

@@ -64,7 +64,7 @@ const HOROSCOPE_TEMPLATES = {
   },
 };
 
-exports.getHoroscope = async (req, res) => {
+async function templateHoroscope(req, res) {
   try {
     const { sign, period } = req.params;
     const validSign = sign.charAt(0).toUpperCase() + sign.slice(1).toLowerCase();
@@ -106,7 +106,7 @@ exports.getHoroscope = async (req, res) => {
     console.error('Horoscope error:', err);
     res.status(500).json({ success: false, message: 'Server error' });
   }
-};
+}
 
 const K = require('../utils/kundliPro');
 const { summarize } = require('../utils/kundliSummary');
@@ -133,6 +133,59 @@ async function moonSignFor(userId) {
  * KundliPro: by Moon sign when the profile has birth date + place (Vedic), else by Sun sign.
  * Falls back to the old template horoscope if KundliPro is unavailable.
  */
+/** KundliPro horoscope -> the API shape the apps and website read. */
+function shapeHoroscope(h, basis) {
+  const area = (k) => (h.areas || []).find(a => a.area === k);
+  const lt = h.lucky?.time_window;
+  return {
+    source: 'kundlipro',
+    sign_basis: basis, // 'moon' (rashi, Vedic) | 'sun' | 'sign' (picked by the user)
+    zodiac_sign: h.moon_sign_name,
+    period_type: h.period,
+    content: h.summary,
+    overall_score: h.overall_score,
+    overall_band: h.overall_band,
+    areas: (h.areas || []).map(a => ({ key: a.area, name: a.name, score: a.score, band: a.band, text: a.text })),
+    dos: h.dos || [],
+    donts: h.donts || [],
+    lucky_color: h.lucky?.colour || null,
+    lucky_number: h.lucky?.number ?? null,
+    lucky_time: lt ? `${String(lt.start).slice(0, 5)}–${String(lt.end).slice(0, 5)}` : null,
+    // Older app versions show three rings: real KundliPro area scores now
+    love_score: area('love_marriage')?.score ?? null,
+    friendship_score: area('family')?.score ?? null,
+    work_score: area('career')?.score ?? null,
+    disclaimer: h.disclaimer,
+  };
+}
+
+// Same for everyone with that sign, so keep each sign+period for an hour (per day)
+const signCache = new Map();
+const SIGN_TTL_MS = 60 * 60 * 1000;
+
+/**
+ * GET /api/horoscope/:sign/:period — horoscope for any sign (the Kundli tab's sign grid),
+ * from KundliPro. Falls back to the old template text if KundliPro is unavailable.
+ */
+exports.getHoroscope = async (req, res) => {
+  const signKey = String(req.params.sign || '').toLowerCase();
+  const period = ['daily', 'weekly', 'monthly'].includes(req.params.period) ? req.params.period : 'daily';
+  if (!SIGN_KEYS.includes(signKey)) return res.status(400).json({ success: false, message: 'Unknown zodiac sign' });
+  const key = `${signKey}|${period}|${new Date().toISOString().slice(0, 10)}`;
+  const hit = signCache.get(key);
+  if (hit && Date.now() - hit.at < SIGN_TTL_MS) return res.json({ success: true, data: hit.data });
+  try {
+    if (!K.configured()) throw new Error('kundli not configured');
+    const data = shapeHoroscope(await K.horoscope(signKey, { period }), 'sign');
+    signCache.set(key, { at: Date.now(), data });
+    if (signCache.size > 200) signCache.delete(signCache.keys().next().value);
+    return res.json({ success: true, data });
+  } catch (err) {
+    console.error('[horoscope] KundliPro unavailable for sign, using templates:', err.message);
+    return templateHoroscope(req, res);
+  }
+};
+
 exports.getUserHoroscope = async (req, res) => {
   const period = ['daily', 'weekly', 'monthly'].includes(req.query.period) ? req.query.period : 'daily';
   try {
@@ -144,35 +197,11 @@ exports.getUserHoroscope = async (req, res) => {
       signKey = SIGN_KEYS.includes(String(req.user.sun_sign || '').toLowerCase()) ? String(req.user.sun_sign).toLowerCase() : 'aries';
     }
     const h = await K.horoscope(signKey, { period });
-    const area = (k) => (h.areas || []).find(a => a.area === k);
-    const lt = h.lucky?.time_window;
-    return res.json({
-      success: true,
-      data: {
-        source: 'kundlipro',
-        sign_basis: basis, // 'moon' (rashi, Vedic) | 'sun'
-        zodiac_sign: h.moon_sign_name,
-        period_type: h.period,
-        content: h.summary,
-        overall_score: h.overall_score,
-        overall_band: h.overall_band,
-        areas: (h.areas || []).map(a => ({ key: a.area, name: a.name, score: a.score, band: a.band, text: a.text })),
-        dos: h.dos || [],
-        donts: h.donts || [],
-        lucky_color: h.lucky?.colour || null,
-        lucky_number: h.lucky?.number ?? null,
-        lucky_time: lt ? `${String(lt.start).slice(0, 5)}–${String(lt.end).slice(0, 5)}` : null,
-        // Older app versions show three rings: real KundliPro area scores now
-        love_score: area('love_marriage')?.score ?? null,
-        friendship_score: area('family')?.score ?? null,
-        work_score: area('career')?.score ?? null,
-        disclaimer: h.disclaimer,
-      },
-    });
+    return res.json({ success: true, data: shapeHoroscope(h, basis) });
   } catch (err) {
     console.error('[horoscope] KundliPro unavailable, using templates:', err.message);
     req.params = { sign: req.user.sun_sign || 'Aries', period };
-    return exports.getHoroscope(req, res);
+    return templateHoroscope(req, res);
   }
 };
 

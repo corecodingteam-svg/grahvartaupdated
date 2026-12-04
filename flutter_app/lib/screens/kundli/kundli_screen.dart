@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../horoscope/my_horoscope_screen.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/api_service.dart';
@@ -131,18 +132,27 @@ class _KundliScreenState extends State<KundliScreen> {
       itemCount: signs.length,
       itemBuilder: (_, i) {
         final s = signs[i];
-        return Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: context.clr.border)),
-          // Fixed-size grid cell: scale the content down rather than overflow at large text sizes
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(s['symbol']!, style: const TextStyle(fontSize: 24)),
-              const SizedBox(height: 4),
-              Text(s['sign']!, style: TextStyle(color: context.clr.txtPrimary, fontSize: 12, fontWeight: FontWeight.w600)),
-              Text(s['dates']!, style: TextStyle(color: context.clr.txtMuted, fontSize: 9), textAlign: TextAlign.center),
-            ]),
+        // Tap a sign: its daily / weekly / monthly horoscope
+        return Material(
+          color: context.clr.card,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MyHoroscopeScreen(sign: s['sign']!))),
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: context.clr.border)),
+              // Fixed-size grid cell: scale the content down rather than overflow at large text sizes
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Text(s['symbol']!, style: const TextStyle(fontSize: 24)),
+                  const SizedBox(height: 4),
+                  Text(s['sign']!, style: TextStyle(color: context.clr.txtPrimary, fontSize: 12, fontWeight: FontWeight.w600)),
+                  Text(s['dates']!, style: TextStyle(color: context.clr.txtMuted, fontSize: 9), textAlign: TextAlign.center),
+                ]),
+              ),
+            ),
           ),
         );
       },
@@ -168,12 +178,14 @@ class _ServiceCard extends StatelessWidget {
         decoration: BoxDecoration(color: context.clr.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: context.clr.border)),
         child: Row(children: [
           Container(
-            width: 52, height: 52,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(color: color.withOpacity(0.15), borderRadius: BorderRadius.circular(14)),
             child: Center(child: Text(icon, style: const TextStyle(fontSize: 26))),
           ),
           const SizedBox(width: 14),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: TextStyle(color: context.clr.txtPrimary, fontSize: 16, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Text(subtitle, style: TextStyle(color: context.clr.txtSecondary, fontSize: 12, height: 1.4), maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -184,7 +196,6 @@ class _ServiceCard extends StatelessWidget {
     );
   }
 }
-
 
 /// Lagna, Moon sign (Rashi), Nakshatra and Vedic Sun sign from KundliPro for the signed-in
 /// user's profile birth details. Without a birth date and place it shows the Sun sign from the

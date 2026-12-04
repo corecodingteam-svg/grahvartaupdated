@@ -95,6 +95,57 @@ exports.storeProducts = async (req, res) => {
   }
 };
 
+/**
+ * POST /api/store/session — signs the GrahVarta user into the shop (single sign-on).
+ * We vouch for the signed-in user to the shop API with the shared SHOP_SSO_SECRET;
+ * the shop finds or creates the linked customer and returns its normal session,
+ * which the app then uses to call the shop API directly (cart, checkout, orders).
+ */
+exports.storeSession = async (req, res) => {
+  const secret = process.env.SHOP_SSO_SECRET || '';
+  if (secret.length < 32) {
+    return res.status(503).json({ success: false, message: 'Shopping is not available right now' });
+  }
+  try {
+    const u = (await db.query('SELECT id, email, name, phone FROM users WHERE id = $1', [req.user.id])).rows[0];
+    const r = await fetch(`${SHOP_BASE}/api/v1/auth/customer/sso`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-SSO-Secret': secret },
+      body: JSON.stringify({
+        externalUserId: u.id,
+        email: u.email,
+        name: String(u.name || '').trim() || 'GrahVarta user',
+        ...(u.phone ? { phone: String(u.phone).slice(0, 20) } : {}),
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      console.warn('[store] sso failed:', r.status, body?.message || body?.error?.message || '');
+      const blocked = r.status === 403;
+      return res.status(blocked ? 403 : 502).json({
+        success: false,
+        message: blocked ? 'Your shop account is not active. Please contact support.' : 'Could not open the shop. Please try again.',
+      });
+    }
+    const d = body.data || body;
+    res.json({
+      success: true,
+      data: {
+        access_token: d.accessToken,
+        refresh_token: d.refreshToken,
+        expires_in: d.expiresIn,
+        customer: d.customer,
+        api_base: `${SHOP_BASE}/api/v1`,
+        shop_url: SHOP_BASE,
+      },
+    });
+  } catch (e) {
+    console.warn('[store] sso error:', e.message);
+    res.status(502).json({ success: false, message: 'Could not open the shop. Please try again.' });
+  }
+};
+
 // ── Tutorial videos ──────────────────────────────────────────────────────────
 
 function youTubeId(url) {
