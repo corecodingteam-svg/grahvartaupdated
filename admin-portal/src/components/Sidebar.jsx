@@ -4,27 +4,40 @@ import { LayoutDashboard, Users, Star, FileText, Wallet, Bell, LogOut, ArrowDown
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 
-const navItems = [
-  { to: '/',              icon: LayoutDashboard,  label: 'Dashboard',           permission: 'dashboard' },
-  { to: '/users',         icon: Users,            label: 'Users',               permission: 'users' },
-  { to: '/astrologers',   icon: Star,             label: 'Astrologers',         permission: 'astrologers' },
-  { to: '/withdrawals',   icon: ArrowDownCircle,  label: 'Withdrawals',         permission: 'withdrawals' },
-  { to: '/reports',       icon: FileText,         label: 'Reports',             permission: 'reports' },
-  { to: '/transactions',  icon: Wallet,           label: 'Transactions',        permission: 'transactions' },
-  { to: '/community',     icon: MessageSquare,    label: 'Community',           permission: 'community' },
-  { to: '/notifications', icon: Bell,             label: 'Notifications',       permission: 'notifications' },
-  { to: '/hirings',       icon: UserCheck,        label: 'Hirings',             permission: 'hirings' },
-  { to: '/agent-messages', icon: Inbox,           label: 'Agent Messages',      permission: 'hirings' },
-  { to: '/recharge-offers', icon: Gift,           label: 'Recharge Offers',    permission: 'recharge_offers' },
-  { to: '/coupons',       icon: TicketPercent,    label: 'Coupons & Offers',    permission: 'coupons' },
-  { to: '/scheduled-sessions', icon: CalendarClock, label: 'Advance Sessions',  permission: 'scheduled_sessions' },
-  { to: '/poojas',        icon: Flower2,          label: 'Pooja',               permission: 'poojas' },
-  { to: '/referrals',     icon: Share2,           label: 'Refer & Earn',        permission: 'coupons' },
-  { to: '/tutorials',     icon: PlayCircle,       label: 'Tutorial Videos',     permission: 'tutorials' },
-  { to: '/onboarding',    icon: Smartphone,       label: 'App Onboarding',      permission: 'onboarding' },
-  { to: '/violators',     icon: ShieldAlert,      label: 'Rule Violators',      permission: 'moderation' },
-  { to: '/sub-admins',    icon: ShieldCheck,      label: 'Sub-admins',          permission: null }, // null = superadmin only
-  { to: '/audit-logs',    icon: ScrollText,       label: 'Audit Log',           permission: null },
+// Shown as one A–Z list (Dashboard first); the groups below just keep the source tidy.
+const navGroups = [
+  { title: null, items: [
+    { to: '/',                   icon: LayoutDashboard, label: 'Dashboard',        permission: 'dashboard', end: true },
+  ] },
+  { title: 'People', items: [
+    { to: '/agent-messages',     icon: Inbox,           label: 'Agent Messages',   permission: 'hirings' },
+    { to: '/astrologers',        icon: Star,            label: 'Astrologers',      permission: 'astrologers' },
+    { to: '/hirings',            icon: UserCheck,       label: 'Hirings',          permission: 'hirings' },
+    { to: '/users',              icon: Users,           label: 'Users',            permission: 'users' },
+  ] },
+  { title: 'Bookings', items: [
+    { to: '/scheduled-sessions', icon: CalendarClock,   label: 'Advance Sessions', permission: 'scheduled_sessions' },
+    { to: '/poojas',             icon: Flower2,         label: 'Pooja',            permission: 'poojas' },
+  ] },
+  { title: 'Money & Offers', items: [
+    { to: '/coupons',            icon: TicketPercent,   label: 'Coupons & Offers', permission: 'coupons' },
+    { to: '/recharge-offers',    icon: Gift,            label: 'Recharge Offers',  permission: 'recharge_offers' },
+    { to: '/referrals',          icon: Share2,          label: 'Refer & Earn',     permission: 'coupons' },
+    { to: '/transactions',       icon: Wallet,          label: 'Transactions',     permission: 'transactions' },
+    { to: '/withdrawals',        icon: ArrowDownCircle, label: 'Withdrawals',      permission: 'withdrawals' },
+  ] },
+  { title: 'Content & App', items: [
+    { to: '/onboarding',         icon: Smartphone,      label: 'App Onboarding',   permission: 'onboarding' },
+    { to: '/community',          icon: MessageSquare,   label: 'Community',        permission: 'community' },
+    { to: '/notifications',      icon: Bell,            label: 'Notifications',    permission: 'notifications' },
+    { to: '/reports',            icon: FileText,        label: 'Reports',          permission: 'reports' },
+    { to: '/tutorials',          icon: PlayCircle,      label: 'Tutorial Videos',  permission: 'tutorials' },
+  ] },
+  { title: 'Safety & Admin', items: [
+    { to: '/audit-logs',         icon: ScrollText,      label: 'Audit Log',        permission: null }, // null = superadmin only
+    { to: '/violators',          icon: ShieldAlert,     label: 'Rule Violators',   permission: 'moderation' },
+    { to: '/sub-admins',         icon: ShieldCheck,     label: 'Sub-admins',       permission: null },
+  ] },
 ];
 
 export default function Sidebar() {
@@ -37,12 +50,16 @@ export default function Sidebar() {
     navigate('/login');
   };
 
-  const visibleNavItems = navItems.filter(item => {
-    if (item.permission === null) {
-      return admin?.role === 'superadmin';
-    }
-    return hasPermission(item.permission);
-  });
+  const canSee = (item) => (item.permission === null ? admin?.role === 'superadmin' : hasPermission(item.permission));
+  // One flat list: Dashboard pinned on top, everything else A–Z by label
+  const allItems = navGroups.flatMap(g => g.items).filter(canSee);
+  const visibleGroups = [{
+    title: null,
+    items: [
+      ...allItems.filter(i => i.to === '/'),
+      ...allItems.filter(i => i.to !== '/').sort((a, b) => a.label.localeCompare(b.label)),
+    ],
+  }].filter(g => g.items.length);
 
   return (
     <aside className="w-60 min-h-screen bg-surface border-r border-border flex flex-col shrink-0">
@@ -56,8 +73,12 @@ export default function Sidebar() {
         </div>
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-1">
-        {visibleNavItems.map(({ to, icon: Icon, label, end }) => (
+      <nav className="flex-1 px-3 py-4 overflow-y-auto">
+        {visibleGroups.map(group => (
+          <div key={group.title || 'main'} className="mb-3">
+            {group.title && <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted">{group.title}</p>}
+            <div className="space-y-1">
+        {group.items.map(({ to, icon: Icon, label, end }) => (
           <NavLink
             key={to}
             to={to}
@@ -73,6 +94,9 @@ export default function Sidebar() {
             <Icon size={18} />
             {label}
           </NavLink>
+        ))}
+            </div>
+          </div>
         ))}
       </nav>
 
