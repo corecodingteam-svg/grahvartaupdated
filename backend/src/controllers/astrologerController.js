@@ -1,5 +1,6 @@
 const db = require('../config/database');
 const { recordEnd } = require('../utils/consultationEnd');
+const { ensureReferralCode } = require('../utils/referralCode');
 
 exports.listAstrologers = async (req, res) => {
   try {
@@ -41,13 +42,13 @@ exports.listAstrologers = async (req, res) => {
 exports.getAstrologer = async (req, res) => {
   try {
     const result = await db.query(`
-      SELECT a.*, u.name, u.email, u.sun_sign, u.avatar_url,
+      SELECT a.*, u.name, u.email, u.sun_sign, u.avatar_url, u.referral_code,
              COALESCE(json_agg(DISTINCT ar.*) FILTER (WHERE ar.id IS NOT NULL), '[]') AS reviews
       FROM astrologers a
       JOIN users u ON a.user_id = u.id
       LEFT JOIN astrologer_reviews ar ON ar.astrologer_id = a.id
       WHERE a.id = $1
-      GROUP BY a.id, u.name, u.email, u.sun_sign, u.avatar_url
+      GROUP BY a.id, u.name, u.email, u.sun_sign, u.avatar_url, u.referral_code
     `, [req.params.id]);
 
     if (!result.rows.length) return res.status(404).json({ success: false, message: 'Astrologer not found' });
@@ -197,6 +198,8 @@ exports.registerAsAstrologer = async (req, res) => {
 
     // Mark user role as astrologer so login enforcement works
     await db.query(`UPDATE users SET role = 'astrologer' WHERE id = $1`, [req.user.id]);
+    // Refer & Earn code from day one (non-fatal: it is also created on first use)
+    await ensureReferralCode(req.user.id).catch(e => console.error('Referral code (non-fatal):', e.message));
 
     res.status(201).json({ success: true, data: result.rows[0] });
   } catch (err) {

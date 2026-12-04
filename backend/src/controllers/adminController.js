@@ -229,7 +229,7 @@ exports.listAstrologers = async (req, res) => {
 
     params.push(limit, offset);
     const result = await db.query(`
-      SELECT a.*, u.name, u.email, u.phone,
+      SELECT a.*, u.name, u.email, u.phone, u.referral_code,
              COALESCE((SELECT SUM(astrologer_earning) FROM consultations c WHERE c.astrologer_id = a.id AND c.status = 'completed'), 0) AS total_earnings
       FROM astrologers a
       JOIN users u ON a.user_id = u.id
@@ -1037,7 +1037,7 @@ const ASTRO_FIELDS = {
   per_minute_rate_chat: 'money', per_minute_rate_call: 'money', per_minute_rate_video: 'money',
   is_verified: 'bool', is_chat_available: 'bool', is_call_available: 'bool', is_video_available: 'bool',
 };
-const USER_FIELDS = { phone: 'text', email: 'text' };
+const USER_FIELDS = { phone: 'text', email: 'text', referral_code: 'text' };
 
 function normalizeField(kind, v) {
   if (kind === 'array') {
@@ -1063,7 +1063,7 @@ exports.updateAstrologerProfile = async (req, res) => {
   try {
     const { id } = req.params;
     const cur = await client.query(
-      `SELECT a.*, u.email, u.phone FROM astrologers a JOIN users u ON u.id = a.user_id WHERE a.id = $1`, [id]
+      `SELECT a.*, u.email, u.phone, u.referral_code FROM astrologers a JOIN users u ON u.id = a.user_id WHERE a.id = $1`, [id]
     );
     if (!cur.rows.length) return res.status(404).json({ success: false, message: 'Astrologer not found' });
     const before = cur.rows[0];
@@ -1087,6 +1087,10 @@ exports.updateAstrologerProfile = async (req, res) => {
         if (field === 'email') {
           v = (v || '').toLowerCase();
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) throw new Error('Invalid email address');
+        }
+        if (field === 'referral_code') {
+          v = (v || '').toUpperCase();
+          if (!/^[A-Z0-9]{4,16}$/.test(v)) throw new Error('Referral code must be 4–16 letters or numbers');
         }
         if (sameValue(before[field], v)) continue;
         changes[field] = { from: before[field], to: v };
@@ -1113,7 +1117,7 @@ exports.updateAstrologerProfile = async (req, res) => {
     await client.query('COMMIT');
 
     const after = await db.query(
-      `SELECT a.*, u.name, u.email, u.phone FROM astrologers a JOIN users u ON u.id = a.user_id WHERE a.id = $1`, [id]
+      `SELECT a.*, u.name, u.email, u.phone, u.referral_code FROM astrologers a JOIN users u ON u.id = a.user_id WHERE a.id = $1`, [id]
     );
     if (['is_chat_available', 'is_call_available', 'is_video_available'].some(k => changes[k])) {
       const a = after.rows[0];
@@ -1127,7 +1131,10 @@ exports.updateAstrologerProfile = async (req, res) => {
     res.json({ success: true, data: after.rows[0] });
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});
-    if (err.code === '23505') return res.status(409).json({ success: false, message: 'That email is already used by another account' });
+    if (err.code === '23505') {
+      const msg = /referral/.test(err.constraint || '') ? 'That referral code is already used by another account' : 'That email is already used by another account';
+      return res.status(409).json({ success: false, message: msg });
+    }
     console.error('updateAstrologerProfile error:', err);
     res.status(500).json({ success: false, message: 'Server error' });
   } finally {

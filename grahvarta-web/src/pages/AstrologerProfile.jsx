@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, Navigate } from 'react-router-dom'
-import { ArrowLeft, MessageCircle, Phone, Video, CheckCircle2, Ticket, Copy } from 'lucide-react'
+import { ArrowLeft, MessageCircle, Phone, Video, CheckCircle2, Ticket, Copy, Gift } from 'lucide-react'
 import toast from 'react-hot-toast'
 import Badge from '../components/ui/Badge'
 import StarRating from '../components/ui/StarRating'
@@ -24,6 +24,7 @@ export default function AstrologerProfile() {
   const [notFound, setNotFound] = useState(false)
   const [code, setCode] = useState(null)
   const [useCode, setUseCode] = useState(true)
+  const [referralCode, setReferralCode] = useState(null)
 
   useEffect(() => { fetchAstrologerCode(id).then(setCode).catch(() => setCode(null)) }, [id])
 
@@ -40,6 +41,7 @@ export default function AstrologerProfile() {
           return
         }
         setAstrologer(normalizeAstrologer(raw))
+        setReferralCode(raw.referral_code || null)
         setReviews(rawReviews.map(normalizeReview))
       })
       .catch(() => {
@@ -211,6 +213,19 @@ export default function AstrologerProfile() {
                   <input type="checkbox" checked={useCode} onChange={(e) => setUseCode(e.target.checked)} className="accent-orange" />
                   Apply to my next chat or call
                 </label>
+              </div>
+            )}
+            {referralCode && (
+              <div className="rounded-xl border border-dashed border-orange/60 bg-orange/5 p-3">
+                <div className="flex items-center gap-2">
+                  <Gift size={16} className="text-orange shrink-0" />
+                  <p className="text-xs text-text-secondary flex-1">Referral code</p>
+                  <button type="button" onClick={() => navigator.clipboard?.writeText(referralCode).then(() => toast.success('Code copied')).catch(() => {})}
+                    className="font-mono font-bold text-sm inline-flex items-center gap-1">{referralCode} <Copy size={12} /></button>
+                </div>
+                <p className="text-xs text-text-secondary mt-1">
+                  New to GrahVarta? <Link to={`/register?ref=${encodeURIComponent(referralCode)}`} className="text-orange font-medium">Sign up with this code</Link>
+                </p>
               </div>
             )}
             <button type="button" onClick={startChat} className="btn-primary w-full">

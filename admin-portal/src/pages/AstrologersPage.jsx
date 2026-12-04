@@ -60,6 +60,7 @@ function EditProfileModal({ astrologer, onClose, onSaved }) {
     display_name: astrologer.display_name || '',
     email: astrologer.email || '',
     phone: astrologer.phone || '',
+    referral_code: astrologer.referral_code || '',
     bio: astrologer.bio || '',
     avatar_url: astrologer.avatar_url || '',
     experience_years: astrologer.experience_years ?? 0,
@@ -92,6 +93,8 @@ function EditProfileModal({ astrologer, onClose, onSaved }) {
         per_minute_rate_video: parseFloat(f.per_minute_rate_video),
         avatar_url: f.avatar_url.trim() || null,
         phone: f.phone.trim() || null,
+        // Blank leaves the current code as it is
+        referral_code: f.referral_code.trim() ? f.referral_code.trim().toUpperCase() : undefined,
       });
       toast.success(res.data.message === 'No changes' ? 'No changes to save' : 'Profile updated');
       onSaved();
@@ -129,6 +132,10 @@ function EditProfileModal({ astrologer, onClose, onSaved }) {
             {field('Experience (years)', 'experience_years', { type: 'number', min: 0 })}
             {field('Login email', 'email', { type: 'email' })}
             {field('Phone', 'phone')}
+          </div>
+          <div>
+            {field('Refer & Earn code', 'referral_code', { placeholder: 'e.g. ACHARYA108', maxLength: 16, style: { textTransform: 'uppercase' } })}
+            <p className="text-xs text-text-muted mt-1">4–16 letters or numbers. People enter it when they sign up. Changing it stops the old code (and links already shared with it) from working; friends who already joined stay linked.</p>
           </div>
           {field('Avatar image URL', 'avatar_url', { placeholder: 'https://…' })}
           <div>
@@ -273,6 +280,7 @@ export default function AstrologersPage() {
                     <div>
                       <p className="font-medium text-white">{a.display_name}</p>
                       <p className="text-text-muted text-xs">{a.email}</p>
+                      {a.referral_code && <p className="text-text-muted text-xs font-mono">Refer code: {a.referral_code}</p>}
                       {a.is_banned && a.ban_reason && (
                         <p className="text-red-400 text-xs mt-0.5">Reason: {a.ban_reason}</p>
                       )}

@@ -18,6 +18,7 @@ const fs = require('fs');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { sendAstrologerWelcome, sendHiringOtp } = require('../utils/mailer');
+const { ensureReferralCode } = require('../utils/referralCode');
 
 const VALID_STATUSES = ['pending', 'shortlisted', 'round1', 'round2', 'activated', 'rejected'];
 
@@ -354,6 +355,9 @@ exports.activateAsAstrologer = async (req, res) => {
 
     await client.query('COMMIT');
     committed = true;
+
+    // Refer & Earn code from day one (non-fatal: it is also created on first use)
+    await ensureReferralCode(userId).catch(e => console.error('Referral code (non-fatal):', e.message));
 
     // Send welcome email (non-fatal — DB changes already committed)
     let emailSent = false;
