@@ -18,6 +18,12 @@
 }
 
 @layer base {
+  /* Grid items default to min-width:auto, so one wide child (a chip row, a table)
+     stretches the whole column past the screen on phones. */
+  .grid > * {
+    min-width: 0;
+  }
+
   :root {
     /* Dark theme (default) */
     --color-background: 13 13 13;

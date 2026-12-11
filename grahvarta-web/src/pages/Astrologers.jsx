@@ -246,7 +246,7 @@ export default function Astrologers() {
 
         {/* Results */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-3 mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <button
               type="button"
               onClick={() => setFiltersOpen((v) => !v)}
@@ -261,7 +261,7 @@ export default function Astrologers() {
               aria-label="Sort by"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="input-field w-auto !py-2 text-sm"
+              className="input-field w-auto max-w-full !py-2 text-sm"
             >
               {sortOptions.map((opt) => (
                 <option key={opt.id} value={opt.id}>Sort: {opt.label}</option>

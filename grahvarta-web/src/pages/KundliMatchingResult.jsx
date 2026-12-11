@@ -101,7 +101,7 @@ export default function KundliMatchingResult() {
         </p>
       )}
 
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-1 flex flex-col items-center justify-center text-center gap-4">
           <CompatibilityMeter percentage={match.percentage} label="Compatible" />
           <p className="text-lg font-bold text-gold">

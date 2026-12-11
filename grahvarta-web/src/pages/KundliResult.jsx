@@ -135,16 +135,16 @@ export default function KundliResult() {
         </p>
       )}
 
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Birth info + chart */}
-        <div className="lg:col-span-1 flex flex-col gap-6">
+        <div className="lg:col-span-1 flex flex-col gap-6 min-w-0">
           <Card>
             <h2 className="text-sm font-semibold text-text-secondary mb-3 uppercase tracking-wide">Birth Details</h2>
             <dl className="flex flex-col gap-2 text-sm">
-              <div className="flex justify-between"><dt className="text-text-secondary">Name</dt><dd className="font-medium">{fallback.name}</dd></div>
-              <div className="flex justify-between"><dt className="text-text-secondary">Date of Birth</dt><dd className="font-medium">{fallback.dob}</dd></div>
-              <div className="flex justify-between"><dt className="text-text-secondary">Time of Birth</dt><dd className="font-medium">{fallback.tob}</dd></div>
-              <div className="flex justify-between"><dt className="text-text-secondary">Birth Place</dt><dd className="font-medium text-right">{fallback.place}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-text-secondary">Name</dt><dd className="font-medium text-right break-words min-w-0">{fallback.name}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-text-secondary">Date of Birth</dt><dd className="font-medium text-right break-words min-w-0">{fallback.dob}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-text-secondary">Time of Birth</dt><dd className="font-medium text-right break-words min-w-0">{fallback.tob}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-text-secondary">Birth Place</dt><dd className="font-medium text-right break-words min-w-0">{fallback.place}</dd></div>
             </dl>
           </Card>
 
@@ -176,13 +176,13 @@ export default function KundliResult() {
             <h2 className="text-sm font-semibold text-text-secondary mb-3 uppercase tracking-wide">Rashi &amp; Nakshatra</h2>
             <dl className="flex flex-col gap-2 text-sm">
               {ai?.ascendant && (
-                <div className="flex justify-between"><dt className="text-text-secondary">Ascendant (Lagna)</dt><dd className="font-semibold text-gold">{ai.ascendant}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-text-secondary">Ascendant (Lagna)</dt><dd className="font-semibold text-gold">{ai.ascendant}</dd></div>
               )}
-              <div className="flex justify-between"><dt className="text-text-secondary">Rashi (Moon Sign)</dt><dd className="font-semibold text-gold">{rashi}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-text-secondary">Rashi (Moon Sign)</dt><dd className="font-semibold text-gold">{rashi}</dd></div>
               {ai?.sunSign && (
-                <div className="flex justify-between"><dt className="text-text-secondary">Sun Sign</dt><dd className="font-semibold text-gold">{ai.sunSign}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-text-secondary">Sun Sign</dt><dd className="font-semibold text-gold">{ai.sunSign}</dd></div>
               )}
-              <div className="flex justify-between"><dt className="text-text-secondary">Nakshatra</dt><dd className="font-semibold text-gold">{nakshatra}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-text-secondary">Nakshatra</dt><dd className="font-semibold text-gold">{nakshatra}</dd></div>
             </dl>
           </Card>
 
@@ -196,17 +196,17 @@ export default function KundliResult() {
           <Card>
             <h2 className="text-sm font-semibold text-text-secondary mb-3 uppercase tracking-wide">Lucky Details</h2>
             <dl className="flex flex-col gap-2 text-sm">
-              <div className="flex justify-between"><dt className="text-text-secondary">Lucky Number</dt><dd className="font-semibold text-gold">{ai?.luckyNumber ?? '—'}</dd></div>
-              <div className="flex justify-between"><dt className="text-text-secondary">Lucky Color</dt><dd className="font-semibold text-gold">{ai?.luckyColor ?? '—'}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-text-secondary">Lucky Number</dt><dd className="font-semibold text-gold">{ai?.luckyNumber ?? '—'}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-text-secondary">Lucky Color</dt><dd className="font-semibold text-gold">{ai?.luckyColor ?? '—'}</dd></div>
               {ai?.luckyGemstone && (
-                <div className="flex justify-between"><dt className="text-text-secondary">Lucky Gemstone</dt><dd className="font-semibold text-gold">{ai.luckyGemstone}</dd></div>
+                <div className="flex justify-between gap-3"><dt className="text-text-secondary">Lucky Gemstone</dt><dd className="font-semibold text-gold">{ai.luckyGemstone}</dd></div>
               )}
             </dl>
           </Card>
         </div>
 
         {/* Planet positions + dasha + dosha + AI reading */}
-        <div className="lg:col-span-2 flex flex-col gap-6">
+        <div className="lg:col-span-2 flex flex-col gap-6 min-w-0">
           <Card>
             <h2 ref={planetsRef} className="text-sm font-semibold text-text-secondary mb-4 uppercase tracking-wide">Planet Positions</h2>
             <div className="overflow-x-auto">
@@ -321,7 +321,7 @@ export default function KundliResult() {
           )}
 
           {(ai?.career || ai?.relationships || ai?.health) && (
-            <div className="grid sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {ai?.career && (
                 <Card>
                   <h3 className="text-xs font-semibold text-text-secondary uppercase tracking-wide mb-2 flex items-center gap-1.5">
