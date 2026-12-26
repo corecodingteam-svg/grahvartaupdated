@@ -55,7 +55,7 @@ export function HomeRecentSessions() {
   if (!user || !rows?.length) return null
   const icon = { chat: MessageCircle, voice: PhoneCall, video: Video }
   return (
-    <Reveal as="section" className="container-page py-10">
+    <Reveal as="section" className="container-page py-7 sm:py-9">
       <SectionHeading title="Your recent sessions" actionLabel="View all" actionTo="/account?tab=chats" />
       <div className="flex gap-3 overflow-x-auto pb-2 snap-x">
         {rows.map((c) => {
@@ -85,7 +85,7 @@ export function HomeStore() {
   useEffect(() => { fetchStoreProducts(6).then(setItems).catch(() => setItems([])) }, [])
   if (items !== null && !items.length) return null
   return (
-    <Reveal as="section" className="py-12 sm:py-16 bg-gradient-to-b from-orange/5 via-gold/5 to-transparent">
+    <Reveal as="section" className="py-7 sm:py-9 bg-gradient-to-b from-orange/5 via-gold/5 to-transparent">
       <div className="container-page">
         <SectionHeading
           eyebrow="GrahVarta Store"
@@ -147,7 +147,7 @@ export function HomeTutorials() {
   }
 
   return (
-    <Reveal as="section" className="container-page py-10">
+    <Reveal as="section" className="container-page py-7 sm:py-9">
       <SectionHeading eyebrow="Watch & learn" title="Videos from the GrahVarta app" subtitle="Short guides to get the most from your consultations, kundli and horoscope." />
       {/* Compact cards, like the store row: up to five in one row on wide screens */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">

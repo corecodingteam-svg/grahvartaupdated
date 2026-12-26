@@ -175,7 +175,7 @@ export default function Home() {
 
       {/* Live astrologers; when nobody is online, top-rated astrologers instead (and nothing if there are none) */}
       {!(astrologersError || (liveAstrologers?.length === 0 && !topAstrologers?.length)) && (
-      <Reveal as="section" className="container-page py-12 sm:py-16">
+      <Reveal as="section" className="container-page py-7 sm:py-9">
         {liveAstrologers?.length === 0 ? (
           <SectionHeading
             eyebrow="Top Rated"
@@ -214,7 +214,7 @@ export default function Home() {
       <HomeTutorials />
 
       {/* How it works */}
-      <Reveal as="section" className="container-page py-12 sm:py-16">
+      <Reveal as="section" className="container-page py-7 sm:py-9">
         <SectionHeading eyebrow="Simple" title="How it works" subtitle="From sign-up to your first consultation in three steps." />
         <ol className="relative grid md:grid-cols-3 gap-5 stagger-children">
           <div className="hidden md:block absolute top-9 left-[16%] right-[16%] border-t-2 border-dashed border-orange/30" aria-hidden="true" />
@@ -234,7 +234,7 @@ export default function Home() {
       </Reveal>
 
       {/* Browse by category */}
-      <Reveal as="section" className="container-page py-12 sm:py-16">
+      <Reveal as="section" className="container-page py-7 sm:py-9">
         <SectionHeading eyebrow="Explore" title="What's on your mind?" subtitle="Pick a topic to find astrologers who specialise in it." />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 stagger-children">
           {categories.map((cat, i) => {
@@ -260,7 +260,7 @@ export default function Home() {
       </Reveal>
 
       {/* Services */}
-      <Reveal as="section" className="container-page py-12 sm:py-16">
+      <Reveal as="section" className="container-page py-7 sm:py-9">
         <SectionHeading eyebrow="What we offer" title="Tools & Services" />
         <div className="grid md:grid-cols-3 gap-4 mb-4 stagger-children">
           {featuredServices.map((service) => {
@@ -300,7 +300,7 @@ export default function Home() {
       </Reveal>
 
       {/* Daily horoscope */}
-      <Reveal as="section" className="container-page py-12 sm:py-16">
+      <Reveal as="section" className="container-page py-7 sm:py-9">
         <SectionHeading eyebrow="Zodiac" title="Daily Horoscope" subtitle="Tap your sign to see today's outlook." actionLabel="All signs" actionTo="/horoscope" />
         <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 stagger-children">
           {zodiacSigns.map((sign) => (
@@ -315,7 +315,7 @@ export default function Home() {
       </Reveal>
 
       {/* Why GrahVarta */}
-      <Reveal as="section" className="container-page py-12 sm:py-16">
+      <Reveal as="section" className="container-page py-7 sm:py-9">
         <SectionHeading eyebrow="Why GrahVarta" title="Built to be trusted" />
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger-children">
           {whyUs.map(({ icon: Icon, title, text }) => (
@@ -331,13 +331,13 @@ export default function Home() {
       </Reveal>
 
       {/* Testimonials */}
-      <Reveal as="section" className="container-page py-12 sm:py-16">
+      <Reveal as="section" className="container-page py-7 sm:py-9">
         <SectionHeading eyebrow="Reviews" title="What our users say" />
         <TestimonialSlider items={testimonials} />
       </Reveal>
 
       {/* App download */}
-      <Reveal as="section" className="container-page py-12 sm:py-16">
+      <Reveal as="section" className="container-page py-7 sm:py-9">
         <div className="relative overflow-hidden rounded-3xl border border-border">
           <div className="absolute inset-0 bg-gradient-to-br from-orange/10 via-transparent to-gold/10" aria-hidden="true" />
           <div className="relative grid lg:grid-cols-2 gap-10 items-center p-8 sm:p-12">
@@ -448,7 +448,7 @@ export default function Home() {
       </Reveal>
 
       {/* Blog teasers */}
-      <Reveal as="section" className="container-page py-12 sm:py-16">
+      <Reveal as="section" className="container-page py-7 sm:py-9">
         <SectionHeading eyebrow="Learn" title="Astrology Insights" actionLabel="View all" actionTo="/blog" />
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger-children">
           {blogTeasers.map((post) => (
@@ -465,7 +465,7 @@ export default function Home() {
         </div>
       </Reveal>
       {/* Closing call to action */}
-      <Reveal as="section" className="container-page py-12 sm:py-16">
+      <Reveal as="section" className="container-page py-7 sm:py-9">
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-orange-dark via-orange to-orange-light px-6 py-12 sm:px-12 sm:py-14 text-center text-white shadow-xl">
           <Sparkles size={160} className="absolute -left-6 -top-8 text-white/10" aria-hidden="true" />
           <Sparkles size={120} className="absolute -right-4 -bottom-6 text-white/10" aria-hidden="true" />
