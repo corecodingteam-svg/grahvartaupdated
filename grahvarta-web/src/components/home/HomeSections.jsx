@@ -82,7 +82,7 @@ export function HomeRecentSessions() {
 /** Products from shops.grahvarta.com. */
 export function HomeStore() {
   const [items, setItems] = useState(null)
-  useEffect(() => { fetchStoreProducts(8).then(setItems).catch(() => setItems([])) }, [])
+  useEffect(() => { fetchStoreProducts(6).then(setItems).catch(() => setItems([])) }, [])
   if (items !== null && !items.length) return null
   return (
     <Reveal as="section" className="py-12 sm:py-16 bg-gradient-to-b from-orange/5 via-gold/5 to-transparent">
@@ -92,30 +92,32 @@ export function HomeStore() {
           title="Shop gemstones, rudraksha & more"
           subtitle="Lab-certified gemstones and sacred items recommended by our astrologers, delivered to your door."
         />
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-          {(items || Array.from({ length: 4 }, (_, k) => ({ id: `s${k}` }))).map((p) => (
+        {/* Compact catalogue cards: six in one row on wide screens, a short picture area and
+            the product shown whole with breathing room, rather than filling a large square */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+          {(items || Array.from({ length: 6 }, (_, k) => ({ id: `s${k}` }))).map((p) => (
             p.name ? (
               <a key={p.id} href={p.url} target="_blank" rel="noreferrer"
-                className="card group !p-0 overflow-hidden flex flex-col hover:border-orange/50 transition-colors">
-                <div className="relative aspect-square bg-surface-light overflow-hidden">
+                className="card group !p-0 overflow-hidden flex flex-col hover:border-orange/50 hover:shadow-md transition-all">
+                <div className="relative aspect-[4/3] bg-white overflow-hidden border-b border-divider">
                   {p.image
-                    ? <img src={p.image} alt={p.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />
-                    : <div className="w-full h-full flex items-center justify-center"><ShoppingBag className="text-text-muted" /></div>}
+                    ? <img src={p.image} alt={p.name} className="absolute inset-0 m-auto max-w-[62%] max-h-[72%] object-contain rounded-lg group-hover:scale-[1.06] transition-transform duration-300" loading="lazy" />
+                    : <div className="w-full h-full flex items-center justify-center"><ShoppingBag size={22} className="text-text-muted" /></div>}
                   {p.compare_at_price > p.price && (
-                    <span className="absolute top-2 left-2 badge-orange !text-[11px]">{Math.round((1 - p.price / p.compare_at_price) * 100)}% off</span>
+                    <span className="absolute top-2 left-2 rounded-full bg-orange/10 text-orange font-semibold text-[10px] px-2 py-0.5">{Math.round((1 - p.price / p.compare_at_price) * 100)}% off</span>
                   )}
                 </div>
-                <div className="p-3 flex flex-col gap-1.5 flex-1">
-                  <p className="text-sm font-semibold line-clamp-2 min-h-[2.5rem]">{p.name}</p>
-                  <div className="flex items-center gap-2 mt-auto">
-                    <span className="font-bold text-orange">{rs(p.price)}</span>
-                    {p.compare_at_price > p.price && <span className="text-xs text-text-muted line-through">{rs(p.compare_at_price)}</span>}
+                <div className="px-3 py-2.5 flex flex-col gap-1 flex-1">
+                  <p className="text-[13px] font-medium leading-snug line-clamp-2 min-h-[2.25rem]">{p.name}</p>
+                  <div className="flex items-baseline gap-1.5 mt-auto">
+                    <span className="text-sm font-bold text-orange">{rs(p.price)}</span>
+                    {p.compare_at_price > p.price && <span className="text-[11px] text-text-muted line-through">{rs(p.compare_at_price)}</span>}
                     {p.rating > 0 && <span className="ml-auto text-xs inline-flex items-center gap-0.5"><Star size={11} className="fill-gold text-gold" />{Number(p.rating).toFixed(1)}</span>}
                   </div>
-                  <span className="text-xs font-semibold text-orange inline-flex items-center gap-1 group-hover:gap-1.5 transition-all">Shop now <ChevronRight size={14} /></span>
+                  <span className="text-[11px] font-semibold text-orange inline-flex items-center gap-0.5 group-hover:gap-1 transition-all">Shop now <ChevronRight size={12} /></span>
                 </div>
               </a>
-            ) : <div key={p.id} className="card !p-0 aspect-[3/4] animate-pulse" />
+            ) : <div key={p.id} className="card !p-0 aspect-[4/5] animate-pulse" />
           ))}
         </div>
         <div className="text-center mt-6">

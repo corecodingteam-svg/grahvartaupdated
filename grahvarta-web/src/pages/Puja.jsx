@@ -87,17 +87,22 @@ export default function Puja() {
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
           {filtered.map((puja) => (
             <Card key={puja.id} className="flex flex-col gap-3 overflow-hidden hover:border-orange/50 transition-colors">
-              {puja.image_url ? (
-                <div className="-mt-5 -mx-5 mb-1 overflow-hidden bg-surface-light">
-                  {/* Pooja banners are wide (about 3.8 : 1): show the whole banner, never crop its text */}
-                  <img src={puja.image_url} alt={puja.name} className="block w-full aspect-[795/209] object-cover" loading="lazy" />
-                </div>
-              ) : (
-                <div className="-mt-5 -mx-5 mb-1 aspect-[795/209] bg-gradient-to-br from-orange/20 to-gold/10 flex items-center justify-center">
-                  <Flower2 size={40} className="text-orange" />
-                </div>
-              )}
-              <h3 className="font-semibold text-lg line-clamp-2">{puja.name}</h3>
+              {/* The banner books the puja: it opens the puja's page with the booking form open */}
+              <Link to={`/puja/${puja.slug || puja.id}?book=1`} aria-label={`Book ${puja.name}`} className="group block -mt-5 -mx-5 mb-1">
+                {puja.image_url ? (
+                  <div className="overflow-hidden bg-surface-light">
+                    {/* Pooja banners are wide (about 3.8 : 1): show the whole banner, never crop its text */}
+                    <img src={puja.image_url} alt={puja.name} className="block w-full aspect-[795/209] object-cover transition-transform duration-300 group-hover:scale-[1.02]" loading="lazy" />
+                  </div>
+                ) : (
+                  <div className="aspect-[795/209] bg-gradient-to-br from-orange/20 to-gold/10 flex items-center justify-center">
+                    <Flower2 size={40} className="text-orange" />
+                  </div>
+                )}
+              </Link>
+              <h3 className="font-semibold text-lg line-clamp-2">
+                <Link to={`/puja/${puja.slug || puja.id}`} className="hover:text-orange transition-colors">{puja.name}</Link>
+              </h3>
               <p className="text-sm text-text-secondary leading-relaxed line-clamp-2">{puja.short_description}</p>
               {(puja.duration || puja.temple) && (
                 <div className="flex items-center gap-1.5 text-xs text-text-muted">

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { ArrowLeft, CheckCircle2, Clock, Sparkles, Flower2, Landmark, Loader2, Ticket, X } from 'lucide-react'
 import Card from '../components/ui/Card'
@@ -132,6 +132,8 @@ export default function PujaDetail() {
   const [puja, setPuja] = useState(null)
   const [missing, setMissing] = useState(false)
   const [booking, setBooking] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const openBooking = () => requireAuth(() => setBooking(true), 'Log in to book this puja.')
 
   useEffect(() => {
     let live = true
@@ -150,6 +152,14 @@ export default function PujaDetail() {
   }, [puja])
 
   useEffect(() => { if (missing) navigate('/puja', { replace: true }) }, [missing, navigate])
+
+  // Arrived from a puja banner (?book=1): open the booking form straight away
+  useEffect(() => {
+    if (!puja || params.get('book') !== '1') return
+    setParams((p) => { p.delete('book'); return p }, { replace: true })
+    openBooking()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [puja])
 
   if (!puja) {
     return (
@@ -170,7 +180,9 @@ export default function PujaDetail() {
       <div className="grid lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 flex flex-col gap-8">
           {image ? (
-            <img src={image} alt={name} className="w-full h-auto rounded-2xl border border-border" />
+            <button type="button" onClick={openBooking} aria-label={`Book ${name}`} className="block w-full rounded-2xl overflow-hidden border border-border hover:border-orange/60 transition-colors">
+              <img src={image} alt={name} className="block w-full h-auto" />
+            </button>
           ) : (
             <div className="w-full h-64 sm:h-80 rounded-2xl border border-border bg-gradient-to-br from-orange/20 to-gold/10 flex items-center justify-center">
               <Flower2 size={64} className="text-orange" />
@@ -224,7 +236,7 @@ export default function PujaDetail() {
 
             <button
               type="button"
-              onClick={() => requireAuth(() => setBooking(true), 'Log in to book this puja.')}
+              onClick={openBooking}
               className="btn-primary w-full"
             >
               Book Now
