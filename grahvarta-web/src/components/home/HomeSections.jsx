@@ -149,18 +149,19 @@ export function HomeTutorials() {
   return (
     <Reveal as="section" className="container-page py-10">
       <SectionHeading eyebrow="Watch & learn" title="Videos from the GrahVarta app" subtitle="Short guides to get the most from your consultations, kundli and horoscope." />
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {videos.slice(0, 6).map((v) => (
-          <button key={v.id} type="button" onClick={() => play(v)} className="card group !p-0 overflow-hidden text-left flex flex-col hover:border-orange/50 transition-colors">
+      {/* Compact cards, like the store row: up to five in one row on wide screens */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+        {videos.slice(0, 5).map((v) => (
+          <button key={v.id} type="button" onClick={() => play(v)} className="card group !p-0 overflow-hidden text-left flex flex-col hover:border-orange/50 hover:shadow-md transition-all">
             <div className="relative w-full aspect-video overflow-hidden bg-surface-light">
               {v.thumbnail_url && <img src={v.thumbnail_url} alt="" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" />}
               <span className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
-                <span className="w-14 h-14 rounded-full bg-white/90 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform"><PlayCircle size={32} className="text-orange" /></span>
+                <span className="w-9 h-9 rounded-full bg-white/90 flex items-center justify-center shadow-md group-hover:scale-110 transition-transform"><PlayCircle size={22} className="text-orange" /></span>
               </span>
             </div>
-            <div className="p-4 flex flex-col gap-1">
-              <p className="text-sm font-semibold line-clamp-2">{v.title}</p>
-              {v.description && <p className="text-xs text-text-muted line-clamp-2">{v.description}</p>}
+            <div className="px-3 py-2.5 flex flex-col gap-0.5">
+              <p className="text-[13px] font-medium leading-snug line-clamp-2">{v.title}</p>
+              {v.description && <p className="text-[11px] text-text-muted leading-snug line-clamp-2">{v.description}</p>}
             </div>
           </button>
         ))}

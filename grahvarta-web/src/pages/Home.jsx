@@ -80,12 +80,19 @@ export default function Home() {
   const { user } = useAuth()
   const [liveAstrologers, setLiveAstrologers] = useState(null)
   const [astrologersError, setAstrologersError] = useState(false)
+  // Nobody online: show the top-rated astrologers instead, under their own heading
+  const [topAstrologers, setTopAstrologers] = useState(null)
 
   useEffect(() => {
     let cancelled = false
     fetchAstrologers({ limit: 8, sort: 'popular', onlineOnly: true })
-      .then(({ list }) => {
-        if (!cancelled) setLiveAstrologers(list.map(normalizeAstrologer))
+      .then(async ({ list }) => {
+        if (cancelled) return
+        if (list.length) return setLiveAstrologers(list.map(normalizeAstrologer))
+        const top = await fetchAstrologers({ limit: 4, sort: 'popular' }).then((r) => r.list).catch(() => [])
+        if (cancelled) return
+        setTopAstrologers(top.map(normalizeAstrologer))
+        setLiveAstrologers([])
       })
       .catch(() => {
         if (!cancelled) setAstrologersError(true)
@@ -166,33 +173,41 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Live astrologers */}
+      {/* Live astrologers; when nobody is online, top-rated astrologers instead (and nothing if there are none) */}
+      {!(astrologersError || (liveAstrologers?.length === 0 && !topAstrologers?.length)) && (
       <Reveal as="section" className="container-page py-12 sm:py-16">
-        <SectionHeading
-          eyebrow="Available Now"
-          title="Live Astrologers"
-          subtitle="Connect instantly with astrologers who are online right now."
-          actionLabel="View all"
-          actionTo="/astrologers"
-        />
+        {liveAstrologers?.length === 0 ? (
+          <SectionHeading
+            eyebrow="Top Rated"
+            title="Our Top Astrologers"
+            subtitle="No one is online this minute. Meet our top-rated astrologers and connect when they're back online."
+            actionLabel="View all"
+            actionTo="/astrologers"
+          />
+        ) : (
+          <SectionHeading
+            eyebrow="Available Now"
+            title="Live Astrologers"
+            subtitle="Connect instantly with astrologers who are online right now."
+            actionLabel="View all"
+            actionTo="/astrologers"
+          />
+        )}
         {liveAstrologers === null ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger-children">
             {Array.from({ length: 4 }).map((_, i) => (
               <AstrologerCardSkeleton key={i} />
             ))}
           </div>
-        ) : astrologersError ? (
-          <p className="text-sm text-text-muted">Could not load live astrologers right now.</p>
-        ) : liveAstrologers.length === 0 ? (
-          <p className="text-sm text-text-muted">No astrologers are online right now — check back soon.</p>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 stagger-children">
-            {liveAstrologers.map((a) => (
+            {(liveAstrologers.length ? liveAstrologers : topAstrologers).map((a) => (
               <AstrologerCard key={a.id} astrologer={a} />
             ))}
           </div>
         )}
       </Reveal>
+      )}
 
       <HomeRecentSessions />
       <HomeStore />
