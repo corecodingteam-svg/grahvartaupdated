@@ -212,6 +212,9 @@ class ChatCrypto {
     if (type != 'e2e' && !isEnvelope(content)) return content;
     final p = open(content);
     if (p == null) return '🔒 Encrypted message';
+    if (p['t'] == 'tarot') return '🔮 Tarot reading';
+    if (p['t'] == 'palm') return '🖐 Palm photos';
+    if (p['t'] == 'palm_req') return '🖐 Palm photos requested';
     return p['t'] == 'image' ? '📷 Photo' : (p['b'] as String? ?? '');
   }
 
@@ -251,6 +254,15 @@ class ChatCrypto {
     } else if (p['t'] == 'image') {
       newType = 'e2e_image';
       text = jsonEncode(p);
+    } else if (p['t'] == 'palm' && p['h'] is List) {
+      newType = 'palm'; // palm photos from the guided camera screen (widgets/palm)
+      text = jsonEncode(p);
+    } else if (p['t'] == 'palm_req') {
+      newType = 'palm_req'; // astrologer asked for palm photos; text = which hands
+      text = '${p['s'] ?? 'both'}';
+    } else if (p['t'] == 'tarot' && p['r'] is Map) {
+      newType = 'tarot'; // a tarot spread the astrologer drew (widgets/tarot)
+      text = jsonEncode(p['r']);
     } else {
       newType = 'text';
       text = (p['b'] as String?) ?? '';

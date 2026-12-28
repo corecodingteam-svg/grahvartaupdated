@@ -1,5 +1,9 @@
 import { useEffect, useState, useRef } from 'react'
-import { MessageSquare, Send, Clock, Phone, Video, PhoneOff, Lock, ImagePlus, Square, Megaphone, Pin } from 'lucide-react'
+import { MessageSquare, Send, Clock, Phone, Video, PhoneOff, Lock, ImagePlus, Square, Megaphone, Pin, Layers } from 'lucide-react'
+import TarotDraw from '../../components/tarot/TarotDraw'
+import { TarotChatCard, parseTarot, tarotPayload, tarotAsText } from '../../components/tarot/TarotReading'
+import { PalmPhotosCard, PalmRequestCard, PalmIcon, palmSides } from '../../components/palm/Palm'
+import PalmReadingDraft from '../../components/palm/PalmReadingDraft'
 import { ApproachUserDialog, PinCardDialog } from '../../components/chat/ClientTools'
 import toast from 'react-hot-toast'
 import { astrologerAPI } from '../../services/api'
@@ -18,6 +22,7 @@ export default function ChatPage() {
   const [selected, setSelected] = useState(null)
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
+  const [draftHands, setDraftHands] = useState(null) // palm photos being drafted into a reading
   const [loading, setLoading] = useState(true)
   const [incomingRequest, setIncomingRequest] = useState(null)
   const [showGreetings, setShowGreetings] = useState(false)
@@ -32,12 +37,15 @@ export default function ChatPage() {
   const lastSentRef = useRef(null)
   const [notice, setNotice] = useState('')
   const [sendingImage, setSendingImage] = useState(false)
+  const [drawingTarot, setDrawingTarot] = useState(false)
+  const [askingPalm, setAskingPalm] = useState(false)
   const fileRef = useRef(null)
   const [activeCall, setActiveCall] = useState(null) // voice/video accepted here: { id, type, user_name, socket }
   const [ending, setEnding] = useState(false)
   const [tool, setTool] = useState(null) // 'approach' | 'pin'
   // The socket handlers are registered once, so they read these through refs
   const selectedRef = useRef(null)
+  useEffect(() => { setDraftHands(null) }, [selected?.id]) // a draft belongs to one chat
   const activeCallRef = useRef(null)
   useEffect(() => { selectedRef.current = selected }, [selected])
   useEffect(() => { activeCallRef.current = activeCall }, [activeCall])
@@ -238,6 +246,19 @@ export default function ChatPage() {
     } finally {
       setSendingImage(false)
     }
+  }
+
+  // Ask the user for palm photos; their app / the website opens a guided camera
+  function askPalm(sides) {
+    setAskingPalm(false)
+    const plain = `Please send a clear photo of your ${sides === 'both' ? 'left and right palms' : `${sides} palm`}: open palm, good light, whole hand in the frame.`
+    if (!emitPayload({ t: 'palm_req', s: sides }, plain)) setNotice('Request could not be sent. Please try again.')
+  }
+
+  // A tarot spread from TarotDraw, with every card's meaning
+  function shareTarot(reading) {
+    setDrawingTarot(false)
+    if (!emitPayload({ t: 'tarot', r: tarotPayload(reading) }, tarotAsText(reading))) setNotice('Tarot reading could not be sent. Please try again.')
   }
 
   function rejectRequest() {
@@ -477,7 +498,13 @@ export default function ChatPage() {
                     ? 'bg-orange text-white rounded-br-sm'
                     : 'bg-surface-light text-text-primary rounded-bl-sm border border-border'
                 }`}>
-                  {m.type === 'e2e_image'
+                  {m.type === 'palm'
+                    ? <PalmPhotosCard payload={m.payload} fromMe={m.sender_type === 'astrologer'} onDraft={setDraftHands} />
+                    : m.type === 'palm_req'
+                    ? <PalmRequestCard sides={m.content} />
+                    : m.type === 'tarot' && parseTarot(m.payload)
+                    ? <TarotChatCard reading={parseTarot(m.payload)} fromMe={m.sender_type === 'astrologer'} />
+                    : m.type === 'e2e_image'
                     ? <EncryptedImage payload={m.payload} />
                     : m.type === 'image'
                       ? <img src={m.content || m.message} alt="Shared in chat" className="max-w-[240px] max-h-[240px] rounded-xl object-cover" />
@@ -495,8 +522,34 @@ export default function ChatPage() {
           {selected.status === 'active' && notice && (
             <p className="mt-3 rounded-xl bg-error/10 border border-error/20 px-3 py-2 text-xs text-error">{notice}</p>
           )}
+          {draftHands && (
+            <PalmReadingDraft hands={draftHands} userName={selected.user_name}
+              onUse={selected.status === 'active' ? setInput : undefined}
+              onClose={() => setDraftHands(null)} />
+          )}
           {selected.status === 'active' && (
             <div className="flex items-center gap-3 pt-4 border-t border-border mt-4">
+              <button onClick={() => setDrawingTarot(true)} aria-label="Tarot reading" title="Tarot reading"
+                className="w-12 h-12 bg-surface-light border border-border rounded-xl flex items-center justify-center text-text-secondary hover:text-orange">
+                <Layers size={18} />
+              </button>
+              <div className="relative">
+                <button onClick={() => setAskingPalm((v) => !v)} aria-label="Ask for palm photos" title="Ask for palm photos"
+                  className="w-12 h-12 bg-surface-light border border-border rounded-xl flex items-center justify-center text-text-secondary hover:text-orange">
+                  <PalmIcon left={false} size={18} color="currentColor" />
+                </button>
+                {askingPalm && (
+                  <div className="absolute bottom-14 left-0 z-20 w-52 rounded-xl border border-border bg-card p-1.5 shadow-xl">
+                    <p className="px-2.5 py-1.5 text-xs text-text-muted">Ask for palm photos</p>
+                    {[['both', 'Both palms'], ['right', 'Right palm'], ['left', 'Left palm']].map(([s, label]) => (
+                      <button key={s} onClick={() => askPalm(s)} className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-sm text-left hover:bg-surface-light">
+                        <span className="flex">{palmSides(s).map((x) => <PalmIcon key={x} left={x === 'left'} size={16} />)}</span>{label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+              {drawingTarot && <TarotDraw userName={selected.user_name || 'the user'} onShare={shareTarot} onClose={() => setDrawingTarot(false)} />}
               {peerKey && (
                 <>
                   <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={sendImage} />

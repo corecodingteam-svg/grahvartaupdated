@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import '../../services/chat_crypto.dart';
 import '../../widgets/chat_pin_sheet.dart';
 import '../../widgets/encrypted_image.dart';
+import '../../widgets/tarot/tarot_widgets.dart';
+import '../../widgets/palm/palm_widgets.dart';
 import '../../widgets/secure_chat_notice.dart';
 import '../../widgets/app_shimmer.dart';
 import '../../widgets/chat_pinned_card.dart';
@@ -281,7 +284,15 @@ class _ThreadScreenState extends State<ThreadScreen> {
     );
 
     Widget bubbleContent;
-    if (type == 'e2e_image') {
+    if (type == 'palm') {
+      bubbleContent = PalmPhotosCard.fromContent(content, fromMe: isUser) ?? const Text('🖐 Palm photos');
+    } else if (type == 'palm_req') {
+      bubbleContent = PalmRequestCard(sides: content);
+    } else if (type == 'tarot') {
+      TarotReading? r;
+      try { r = TarotReading.parse(jsonDecode(content)); } catch (_) {}
+      bubbleContent = r == null ? const Text('🔮 Tarot reading') : TarotChatCard(reading: r, fromMe: isUser);
+    } else if (type == 'e2e_image') {
       bubbleContent = EncryptedImage(payloadJson: content, borderRadius: bubbleBorderRadiusE2e);
     } else if (isImage) {
       bubbleContent = GestureDetector(

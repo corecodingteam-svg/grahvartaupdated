@@ -43,6 +43,8 @@ export const authAPI = {
 }
 
 export const astrologerAPI = {
+  // Draft palm reading from decrypted palm photos: { images: [{ side, mime, data }], name }
+  palmReadingDraft: (data) => api.post('/astrologers/me/palm-reading', data, { timeout: 120000 }),
   register: (data) => api.post('/astrologers/register', data),
   getDashboard: () => api.get('/astrologers/me/dashboard'),
   updateAvailability: (is_available) => api.patch('/astrologers/availability', { is_available }).then((r) => {

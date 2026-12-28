@@ -1,3 +1,4 @@
+import '../widgets/tarot/tarot_widgets.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -137,6 +138,35 @@ class ChatCubit extends Cubit<ChatState> {
     addMessage({
       'sender_type': 'astrologer',
       'content': text,
+      'created_at': DateTime.now().toIso8601String(),
+    });
+  }
+
+  /// Asks the user for palm photos ('left' / 'right' / 'both'); their app opens a guided camera.
+  void sendPalmRequest(String sides) {
+    if (state.isEnded) return;
+    astrologerHasSpoken = true;
+    final plain = 'Please send a clear photo of your ${sides == 'both' ? 'left and right palms' : '$sides palm'}: open palm, good light, whole hand in the frame.';
+    _send({'t': 'palm_req', 's': sides}, plain: plain);
+    addMessage({
+      'sender_type': 'astrologer',
+      'content': e2e ? sides : plain,
+      'type': e2e ? 'palm_req' : 'text',
+      'created_at': DateTime.now().toIso8601String(),
+    });
+  }
+
+  /// Shares a tarot spread drawn in TarotDrawScreen, with each card's meaning.
+  void sendTarot(TarotReading reading) {
+    if (state.isEnded) return;
+    astrologerHasSpoken = true;
+    final r = reading.toPayload();
+    _send({'t': 'tarot', 'r': r}, plain: reading.asText());
+    addMessage({
+      'sender_type': 'astrologer',
+      // Encrypted chats show the card spread; others get the plain-text version
+      'content': e2e ? jsonEncode(r) : reading.asText(),
+      'type': e2e ? 'tarot' : 'text',
       'created_at': DateTime.now().toIso8601String(),
     });
   }

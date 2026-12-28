@@ -18,6 +18,9 @@ import '../../services/chat_crypto.dart';
 import '../../utils/contact_filter.dart';
 import 'chat_history_screen.dart';
 import '../../widgets/chat_pinned_card.dart';
+import '../../widgets/tarot/tarot_widgets.dart';
+import '../../widgets/palm/palm_widgets.dart';
+import '../../widgets/palm/palm_capture_screen.dart';
 
 class ChatMessage {
   final String id;
@@ -86,6 +89,9 @@ class _ChatScreenState extends State<ChatScreen> {
     final p = content == null ? null : ChatCrypto.instance.open(content);
     if (p == null) return (content: '🔒 This message can\'t be shown on this device', type: 'text');
     if (p['t'] == 'image') return (content: jsonEncode(p), type: 'e2e_image');
+    if (p['t'] == 'tarot' && p['r'] is Map) return (content: jsonEncode(p['r']), type: 'tarot');
+    if (p['t'] == 'palm' && p['h'] is List) return (content: jsonEncode(p), type: 'palm');
+    if (p['t'] == 'palm_req') return (content: '${p['s'] ?? 'both'}', type: 'palm_req');
     return (content: p['b'] as String? ?? '', type: 'text');
   }
 
@@ -340,7 +346,7 @@ class _ChatScreenState extends State<ChatScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(color: context.clr.handle, borderRadius: BorderRadius.circular(2))),
-              const Text('Send Image', style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
+              const Text('Send', style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
               const SizedBox(height: 16),
               ListTile(
                 leading: CircleAvatar(backgroundColor: context.clr.accent, child: Icon(Icons.photo_library, color: context.clr.onAccent)),
@@ -360,11 +366,51 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
                 onTap: () { Navigator.pop(context); _pickAndSendImage(ImageSource.camera); },
               ),
+              ListTile(
+                leading: CircleAvatar(backgroundColor: context.clr.accent, child: Icon(Icons.front_hand_outlined, color: context.clr.onAccent)),
+                title: const Text('Palm photos'),
+                subtitle: const Text('Guided photos of your palms for a palm reading'),
+                onTap: () { Navigator.pop(context); _sendPalmPhotos(null); },
+              ),
             ]),
           ),
         ),
       ),
     );
+  }
+
+  /// Guided palm photos (widgets/palm), sent as one encrypted {'t':'palm'} message.
+  /// [requested] is the astrologer's request ('left' / 'right' / 'both'), or null.
+  Future<void> _sendPalmPhotos(String? requested) async {
+    final cid = _bloc.state.consultationId;
+    if (cid == null) return;
+    final photos = await PalmCaptureScreen.open(context, requested: requested);
+    if (photos == null || photos.isEmpty || !mounted) return;
+    final localId = DateTime.now().millisecondsSinceEpoch.toString();
+    _bloc.add(ChatMessageSent('__uploading__', type: 'image_uploading', id: localId));
+    _scrollToBottom();
+    try {
+      if (_e2e) {
+        final hands = <Map<String, dynamic>>[];
+        for (final p in photos) {
+          final bytes = await File(p.file.path).readAsBytes();
+          hands.add({'side': p.side, 'i': await ChatCrypto.instance.uploadEncryptedImage(bytes, p.file.mimeType ?? 'image/jpeg')});
+        }
+        final payload = {'t': 'palm', 'h': hands};
+        _bloc.add(ChatImageUploaded(localId, jsonEncode(payload), type: 'palm'));
+        _sendPayload(cid, payload);
+      } else {
+        String? last;
+        for (final p in photos) {
+          last = await ApiService.uploadChatImage(File(p.file.path));
+          _socket.sendMessage(cid, '🖐 ${palmSideLabel(p.side)}', type: 'text');
+          _socket.sendMessage(cid, last, type: 'image');
+        }
+        if (last != null) _bloc.add(ChatImageUploaded(localId, last));
+      }
+    } catch (_) {
+      _bloc.add(ChatImageUploadFailed(localId));
+    }
   }
 
   Future<void> _pickAndSendImage(ImageSource source) async {
@@ -800,6 +846,14 @@ class _ChatScreenState extends State<ChatScreen> {
         decoration: BoxDecoration(color: isUser ? context.clr.accent : context.clr.card, borderRadius: borderRadius),
         child: Center(child: CircularProgressIndicator(color: context.clr.onAccent, strokeWidth: 2)),
       );
+    } else if (msg.type == 'palm') {
+      bubbleContent = PalmPhotosCard.fromContent(msg.content, fromMe: isUser) ?? const Text('🖐 Palm photos');
+    } else if (msg.type == 'palm_req') {
+      bubbleContent = PalmRequestCard(sides: msg.content, onRespond: isUser ? null : () => _sendPalmPhotos(msg.content));
+    } else if (msg.type == 'tarot') {
+      TarotReading? r;
+      try { r = TarotReading.parse(jsonDecode(msg.content)); } catch (_) {}
+      bubbleContent = r == null ? const Text('🔮 Tarot reading') : TarotChatCard(reading: r, fromMe: isUser);
     } else if (isE2eImage) {
       bubbleContent = EncryptedImage(payloadJson: msg.content, borderRadius: borderRadius);
     } else if (isImage) {

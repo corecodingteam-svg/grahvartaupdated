@@ -558,6 +558,16 @@ class ApiService {
     return _handle(r);
   }
 
+  /// Draft palm reading from decrypted palm photos ([{side, mime, data(base64)}]).
+  static Future<String> palmReadingDraft(List<Map<String, String>> images, {String? name}) async {
+    final r = await http
+        .post(Uri.parse('$baseUrl/astrologers/me/palm-reading'),
+            headers: await _headers(auth: true), body: jsonEncode({'images': images, if (name != null) 'name': name}))
+        .timeout(const Duration(seconds: 120));
+    final data = await _handle(r);
+    return '${(data['data'] as Map?)?['text'] ?? ''}';
+  }
+
   static Future<Map<String, dynamic>> getNotificationPrefs() async {
     final r = await http.get(Uri.parse('$baseUrl/astrologers/me/notification-prefs'), headers: await _headers(auth: true));
     return _handle(r);

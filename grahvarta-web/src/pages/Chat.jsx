@@ -9,6 +9,8 @@ import { useAuth } from '../context/AuthContext'
 import Avatar from '../components/ui/Avatar'
 import { setPageMeta } from '../lib/demo'
 import { useChatUnlock } from '../lib/useChatUnlock'
+import { TarotChatCard, parseTarot } from '../components/tarot/TarotReading'
+import { PalmPhotosCard, PalmRequestCard, PalmCapture, PalmIcon } from '../components/palm/Palm'
 import EncryptedImage from '../lib/EncryptedImage'
 import ChatPinnedCard from '../components/chat/ChatPinnedCard'
 
@@ -45,6 +47,7 @@ export default function Chat() {
   // Chats are end-to-end encrypted: unlock this browser's chat key (asking for
   // the chat PIN if needed) before the consultation is requested.
   const { ensure, modal } = useChatUnlock()
+  const [palmFor, setPalmFor] = useState(null) // which palms the guided photo window asks for
   const [unlocked, setUnlocked] = useState(false)
   useEffect(() => {
     let live = true
@@ -58,7 +61,7 @@ export default function Chat() {
   }, [])
 
   const {
-    socket, status, errorMessage, messages, peerTyping, elapsedSeconds, sendMessage, sendImage, notice, endToEnd, setTyping, endConsultation,
+    socket, status, errorMessage, messages, peerTyping, elapsedSeconds, sendMessage, sendImage, sendPalm, notice, endToEnd, setTyping, endConsultation,
   } = useConsultation({ astrologerId: id, type: 'chat', enabled: unlocked, couponCode })
 
   useEffect(() => {
@@ -222,7 +225,13 @@ export default function Chat() {
                       : 'self-start bg-surface-light text-text-primary rounded-tl-sm'
                   }`}
                 >
-                  {msg.type === 'e2e_image'
+                  {msg.type === 'palm'
+                    ? <PalmPhotosCard payload={msg.payload} fromMe={own} />
+                    : msg.type === 'palm_req'
+                    ? <PalmRequestCard sides={msg.content} onRespond={!own && status === 'active' && endToEnd ? () => setPalmFor(msg.content) : undefined} />
+                    : msg.type === 'tarot' && parseTarot(msg.payload)
+                    ? <TarotChatCard reading={parseTarot(msg.payload)} fromMe={own} />
+                    : msg.type === 'e2e_image'
                     ? <EncryptedImage payload={msg.payload} />
                     : msg.type === 'image'
                       ? <img src={msg.content} alt="Shared in chat" className="max-w-[240px] max-h-[240px] rounded-xl object-cover" />
@@ -255,7 +264,21 @@ export default function Chat() {
                 >
                   <ImagePlus size={16} />
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setPalmFor('both')}
+                  className="w-10 h-10 rounded-xl bg-surface-light text-text-secondary flex items-center justify-center shrink-0"
+                  aria-label="Send palm photos" title="Palm photos"
+                >
+                  <PalmIcon left={false} size={16} color="currentColor" />
+                </button>
               </>
+            )}
+            {palmFor && (
+              <PalmCapture requested={palmFor} onClose={() => setPalmFor(null)}
+                onSend={async (photos) => {
+                  try { await sendPalm(photos); setPalmFor(null) } catch { /* upload failed; the window stays open to retry */ }
+                }} />
             )}
             <input
               type="text"

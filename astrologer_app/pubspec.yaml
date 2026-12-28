@@ -97,6 +97,7 @@ flutter:
     - assets/sounds/
     - assets/fonts/
     - assets/lottie/
+    - assets/tarot_deck.json
 
   fonts:
     - family: CinzelDecorative

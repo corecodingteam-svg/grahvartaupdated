@@ -28,6 +28,8 @@ router.put('/me/notification-prefs', authenticate, tools.updateNotificationPrefs
 router.get('/me/performance', authenticate, tools.getPerformance);
 router.get('/me/earnings', authenticate, tools.getEarnings);
 router.get('/me/schedule', authenticate, tools.getSchedule);
+// Draft palm reading from the user's palm photos (astrologer only)
+router.post('/me/palm-reading', authenticate, require('../controllers/palmReadingController').generate);
 router.put('/me/schedule', authenticate, tools.updateSchedule);
 router.get('/threads/:userId/messages', authenticate, ctrl.getUserThreadMessages);
 

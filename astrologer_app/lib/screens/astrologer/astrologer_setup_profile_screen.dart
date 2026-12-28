@@ -5,7 +5,7 @@ import '../../services/api_service.dart';
 import '../../theme/app_theme.dart';
 import 'astrologer_main_screen.dart';
 
-const _specializations = ['Vedic Astrology', 'Tarot', 'Numerology', 'KP Astrology', 'Western Astrology', 'Face Reading', 'Vastu', 'Prashna'];
+const _specializations = ['Vedic Astrology', 'Tarot', 'Numerology', 'Palmistry', 'KP Astrology', 'Western Astrology', 'Face Reading', 'Vastu', 'Prashna'];
 const _languages = ['Hindi', 'English', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Bengali', 'Marathi', 'Gujarati'];
 
 class AstrologerSetupProfileScreen extends StatefulWidget {

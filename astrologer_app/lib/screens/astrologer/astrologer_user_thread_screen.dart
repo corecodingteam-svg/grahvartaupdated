@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 import '../../services/api_service.dart';
@@ -5,6 +6,9 @@ import '../../theme/app_theme.dart';
 import '../../services/chat_crypto.dart';
 import '../../widgets/chat_pin_sheet.dart';
 import '../../widgets/encrypted_image.dart';
+import '../../widgets/tarot/tarot_widgets.dart';
+import '../../widgets/palm/palm_widgets.dart';
+import '../../widgets/palm/palm_reading_draft.dart';
 import '../../widgets/secure_chat_notice.dart';
 import '../../utils/block_user.dart';
 import 'consultation_transcript_screen.dart';
@@ -324,7 +328,16 @@ class _AstrologerUserThreadScreenState extends State<AstrologerUserThreadScreen>
     );
 
     Widget bubbleChild;
-    if (type == 'e2e_image') {
+    if (type == 'palm') {
+      bubbleChild = PalmPhotosCard.fromContent(content as String, fromMe: isMe,
+          onDraft: (hands) => showPalmReadingDraft(context, hands: hands, userName: widget.userName)) ?? const Text('🖐 Palm photos');
+    } else if (type == 'palm_req') {
+      bubbleChild = PalmRequestCard(sides: '$content');
+    } else if (type == 'tarot') {
+      TarotReading? r;
+      try { r = TarotReading.parse(jsonDecode(content as String)); } catch (_) {}
+      bubbleChild = r == null ? const Text('🔮 Tarot reading') : TarotChatCard(reading: r, fromMe: isMe);
+    } else if (type == 'e2e_image') {
       bubbleChild = EncryptedImage(payloadJson: content as String, borderRadius: bubbleBorderRadius);
     } else if (isImage) {
       bubbleChild = GestureDetector(

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -16,6 +17,10 @@ import '../../utils/block_user.dart';
 import '../../utils/contact_filter.dart';
 import '../kundli/kundli_view_screen.dart';
 import '../../widgets/client_tools.dart';
+import '../../widgets/tarot/tarot_widgets.dart';
+import '../../widgets/tarot/tarot_draw_screen.dart';
+import '../../widgets/palm/palm_widgets.dart';
+import '../../widgets/palm/palm_reading_draft.dart';
 
 class AstrologerChatScreen extends StatefulWidget {
   final String consultationId;
@@ -285,6 +290,41 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
     _scrollBottom();
   }
 
+  Future<void> _askPalm() async {
+    if (_cubit.state.isEnded) return;
+    final sides = await showModalBottomSheet<String>(
+      context: context,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Which palm?', style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 12),
+          for (final o in const [('both', 'Both palms', 'Left and right hand'), ('right', 'Right palm', ''), ('left', 'Left palm', '')])
+            ListTile(
+              leading: Row(mainAxisSize: MainAxisSize.min, children: [
+                for (final s in palmSides(o.$1)) PalmIcon(left: s == 'left', size: 24),
+              ]),
+              title: Text(o.$2),
+              subtitle: o.$3.isEmpty ? null : Text(o.$3),
+              onTap: () => Navigator.pop(ctx, o.$1),
+            ),
+        ]),
+      )),
+    );
+    if (sides == null || !mounted || _cubit.state.isEnded) return;
+    _cubit.sendPalmRequest(sides);
+    _scrollBottom();
+  }
+
+  Future<void> _drawTarot() async {
+    if (_cubit.state.isEnded) return;
+    final reading = await TarotDrawScreen.open(context, userName: widget.userName);
+    if (reading == null || !mounted || _cubit.state.isEnded) return;
+    _cubit.sendTarot(reading);
+    _scrollBottom();
+  }
+
   void _showImageOptions() {
     if (_cubit.state.isEnded) return;
     showModalBottomSheet(
@@ -297,7 +337,7 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 40, height: 4, margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))),
-              const Text('Send Image', style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
+              const Text('Send', style: TextStyle(fontSize: AppFontSize.large, fontWeight: FontWeight.w600)),
               const SizedBox(height: 16),
               ListTile(
                 leading: CircleAvatar(backgroundColor: context.clr.accent, child: const Icon(Icons.photo_library, color: Colors.white)),
@@ -319,6 +359,12 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
                   },
                 ),
                 onTap: () { Navigator.pop(context); _pickAndSendImage(ImageSource.camera); },
+              ),
+              ListTile(
+                leading: CircleAvatar(backgroundColor: context.clr.accent, child: const Icon(Icons.front_hand_outlined, color: Colors.white)),
+                title: const Text('Ask for palm photos'),
+                subtitle: Text('${widget.userName} gets a guided camera for a palm reading'),
+                onTap: () { Navigator.pop(context); _askPalm(); },
               ),
             ]),
           ),
@@ -529,6 +575,24 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
         decoration: BoxDecoration(color: isMe ? context.clr.accent : context.clr.card, borderRadius: borderRadius),
         child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
       );
+    } else if (msgType == 'palm') {
+      content = Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: PalmPhotosCard.fromContent((msg['content'] ?? msg['message'] ?? '') as String, fromMe: isMe,
+            onDraft: (hands) => showPalmReadingDraft(context, hands: hands, userName: widget.userName, onUse: (text) {
+                  _ctrl.text = text;
+                  _ctrl.selection = TextSelection.collapsed(offset: text.length);
+                })) ?? const Text('🖐 Palm photos'),
+      );
+    } else if (msgType == 'palm_req') {
+      content = Padding(padding: const EdgeInsets.only(bottom: 8), child: PalmRequestCard(sides: '${msg['content'] ?? msg['message'] ?? 'both'}'));
+    } else if (msgType == 'tarot') {
+      TarotReading? r;
+      try { r = TarotReading.parse(jsonDecode((msg['content'] ?? msg['message'] ?? '') as String)); } catch (_) {}
+      content = Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: r == null ? const Text('🔮 Tarot reading') : TarotChatCard(reading: r, fromMe: isMe),
+      );
     } else if (isE2eImage) {
       content = EncryptedImage(payloadJson: (msg['content'] ?? msg['message'] ?? '') as String, borderRadius: borderRadius);
     } else if (isImage) {
@@ -614,6 +678,11 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
         IconButton(
           icon: Icon(Icons.add_circle_outline, color: context.clr.txtMuted),
           onPressed: _showImageOptions,
+        ),
+        IconButton(
+          tooltip: 'Tarot reading',
+          icon: Icon(Icons.style_outlined, color: context.clr.accent),
+          onPressed: _drawTarot,
         ),
         IconButton(
           tooltip: 'Send a remedy',

@@ -5,7 +5,7 @@ import { astrologerAPI } from '../../services/api'
 import { useAuth } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
 
-const SPECIALIZATIONS = ['Vedic Astrology', 'Tarot', 'Numerology', 'KP Astrology', 'Western Astrology', 'Face Reading', 'Vastu', 'Prashna']
+const SPECIALIZATIONS = ['Vedic Astrology', 'Tarot', 'Numerology', 'Palmistry', 'KP Astrology', 'Western Astrology', 'Face Reading', 'Vastu', 'Prashna']
 const LANGUAGES = ['Hindi', 'English', 'Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Bengali', 'Marathi', 'Gujarati']
 
 export default function SetupProfilePage() {

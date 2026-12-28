@@ -180,6 +180,9 @@ export function decodeMessage(msg) {
   const p = open(raw)
   if (!p) return { ...msg, type: 'text', content: LOCKED_TEXT }
   if (p.t === 'image') return { ...msg, type: 'e2e_image', content: JSON.stringify(p), payload: p }
+  if (p.t === 'tarot' && p.r) return { ...msg, type: 'tarot', content: JSON.stringify(p.r), payload: p.r } // see components/tarot
+  if (p.t === 'palm' && Array.isArray(p.h)) return { ...msg, type: 'palm', content: JSON.stringify(p), payload: p } // see components/palm
+  if (p.t === 'palm_req') return { ...msg, type: 'palm_req', content: p.s || 'both', payload: p }
   return { ...msg, type: 'text', content: p.b || '' }
 }
 
@@ -188,6 +191,9 @@ export function previewOf(text) {
   if (!isEnvelope(text)) return text || ''
   const p = open(text)
   if (!p) return '🔒 Encrypted message'
+  if (p.t === 'tarot') return '🔮 Tarot reading'
+  if (p.t === 'palm') return '🖐 Palm photos'
+  if (p.t === 'palm_req') return '🖐 Palm photos requested'
   return p.t === 'image' ? '📷 Photo' : p.b || ''
 }
 

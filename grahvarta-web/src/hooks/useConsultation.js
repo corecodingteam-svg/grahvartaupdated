@@ -171,6 +171,15 @@ export function useConsultation({ astrologerId, type, enabled = true, couponCode
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  /** Sends guided palm photos [{side, file}] as one encrypted {t:'palm'} message (see components/palm). */
+  const sendPalm = useCallback(async (photos) => {
+    if (!socketRef.current || !consultationIdRef.current || !isChatReady() || !peerKeyRef.current || !photos.length) return false
+    const h = []
+    for (const p of photos) h.push({ side: p.side, i: await uploadEncryptedImage(p.file) })
+    return emitPayload({ t: 'palm', h })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const setTyping = useCallback((typing) => {
     if (!socketRef.current || !consultationIdRef.current) return
     socketRef.current.emit(typing ? 'typing_start' : 'typing_stop', {
@@ -194,6 +203,7 @@ export function useConsultation({ astrologerId, type, enabled = true, couponCode
     elapsedSeconds,
     sendMessage,
     sendImage,
+    sendPalm,
     notice,
     endToEnd: !!peerKey,
     setTyping,

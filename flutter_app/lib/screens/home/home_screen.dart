@@ -17,6 +17,7 @@ import '../../widgets/coupon_widgets.dart';
 import '../offers/coupons_screen.dart';
 import 'package:flutter/rendering.dart';
 import '../../widgets/home_sections.dart';
+import '../tools/free_tools_section.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -81,9 +82,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: CustomScrollView(
                   slivers: [
                     SliverToBoxAdapter(child: _buildHeader(user, s)),
-                    // Order: coupons → quick icons → astrologers → your sessions → store → tutorials → privacy note
+                    // Order: coupons → quick icons → free tools → astrologers → your sessions → store → tutorials → privacy note
                     SliverToBoxAdapter(child: _couponBanner()),
                     const SliverToBoxAdapter(child: HomeQuickIcons()),
+                    const SliverToBoxAdapter(child: HomeFreeTools()),
                     if (state is HomeLoading || state is HomeInitial)
                       SliverToBoxAdapter(child: _buildShimmer())
                     else if (state is HomeError)
